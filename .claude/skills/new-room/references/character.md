@@ -67,10 +67,10 @@ blender -b --factory-startup -P figure_look.py -- ../../app/packs/characters/duc
 
 ```python
 s['garment'] = 'kit.plush:Plush'
-s['plush'] = {'offset': 0.020, 'pile': 0.013, 'hem': -0.30, 'neck': None, 'hood': 1.16, 'arm_end': 0.72, 'faces': 7000}
+s['plush'] = {'offset': 0.020, 'pile': 0.013, 'hem': -0.30, 'neck': None, 'hood': 1.13, 'arm_end': 0.72, 'faces': 7000}
 ```
 
-- `hood` は開口の大きさ（顔の開口に対する倍率）。1.16 で、顔のまわりに体の毛が指 1 本ぶん残る
+- `hood` は開口の大きさ（顔の開口に対する倍率）。1.13 で、顔のまわりに体の毛が指 1 本ぶん残る
 - `arm_end` は 1.3 で手まで隠れる。`None` で袖なし
 - `pile` を 0 にすると、毛の無いなめらかな布になる。材質はクラスの `material` で変える
 - 毛の見た目はパックの `furs.plush`。書かないと起動時に `needs furs.plush` で止まる
@@ -184,8 +184,8 @@ uv run --with numpy python3 scripts/arm_ik.py duck -0.20 -0.25 0.40 out --hand R
 **口の高さが変わったときの飲む・食べる**: Jolly の手の点を出し、口がずれた分だけ動かして、自分の体の角度に戻す。
 
 ```sh
-uv run --with numpy python3 scripts/arm_ik.py jolly --of 1.33 -0.53 0.90 0.59     # everyday の drink、口元の時刻 2.3 の lift out bend in → 0.152 0.193 0.432
-uv run --with numpy python3 scripts/arm_ik.py duck 0.152 0.090 0.43 low        # 口（face の mouth の 1 つ目）が 10 cm 低い子
+uv run --with numpy python3 scripts/arm_ik.py jolly --of 1.40 -0.69 1.04 0.44     # everyday の drink、口元の時刻 2.3 の lift out bend in → 0.152 0.216 0.455
+uv run --with numpy python3 scripts/arm_ik.py duck 0.152 0.116 0.455 low        # 口（face の mouth の 1 つ目）が 10 cm 低い子
 ```
 
 出た角度を、その時刻（`drink` なら左手 2.3 と 3.9、右手 2.25 と 3.95）の値と入れ替えて `behaviors/<id>-day` の `motion.clips` に書く。`eat` も同じ。手が膝やテーブルにある時刻の値はそのまま。横から `midway("drink", 3)` で撮って確かめる。
