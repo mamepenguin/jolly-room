@@ -25,6 +25,8 @@ blender -b --factory-startup -P studio.py -- bake   diorama --spp 160  # 光 →
 uv run --with numpy --with pillow --with scipy python3 pack_light.py diorama   # → app/packs/rooms/diorama/light/
 ```
 
+GLB は書き出しのときに `scripts/pack_glb.mjs` が劣化なしで圧縮する（要 `npm i`）。圧縮できなければそう表示し、元のまま残す。圧縮済みの物を素の GLB に戻すには `node scripts/pack_glb.mjs --open FILE.glb > plain.glb`。
+
 形か `lm`（アトラスの密度）を変えるとアトラスの配置が変わる。`export` と `bake`（全レイヤー）を必ず両方やり直す。
 色は `materials.json` を変えるだけで画面に反映されるが、照り返しの色は焼き直すまで古いまま残る。
 

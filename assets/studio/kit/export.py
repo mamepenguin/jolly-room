@@ -4,9 +4,13 @@ A node per object keeps its name, place and extras; the mesh below it carries th
 Materials go out by name only; the browser builds them from materials.json.
 """
 import json
+import os
 import struct
+import subprocess
 
 import numpy as np
+
+PACK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'scripts', 'pack_glb.mjs')
 
 
 def _axes(p):
@@ -121,6 +125,10 @@ class Glb:
         with open(path, 'wb') as f:
             f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(self.bin)))
             f.write(struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(self.bin), 0x004E4942) + self.bin)
+        try:
+            subprocess.run(['node', PACK, os.path.abspath(path)], check=True, capture_output=True, text=True)
+        except (OSError, subprocess.CalledProcessError) as e:
+            print(f'{path} is left unpacked: it works, but is about twice the download. Run `npm i`, then `node scripts/pack_glb.mjs {path}`.', (getattr(e, 'stderr', '') or str(e)).strip()[-300:])
 
 
 def quat(yaw):

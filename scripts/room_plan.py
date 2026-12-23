@@ -13,6 +13,7 @@ import json
 import math
 import os
 import struct
+import subprocess
 import sys
 
 import numpy as np
@@ -45,6 +46,8 @@ def pack_of(path):
 def opened(path):
     """the GLB's JSON, and what reads an accessor of it"""
     d = open(path, 'rb').read()
+    if b'EXT_meshopt_compression' in d[20:20 + struct.unpack('<I', d[12:16])[0]]:
+        d = subprocess.run(['node', os.path.join(APP, '..', 'scripts', 'pack_glb.mjs'), '--open', path], check=True, capture_output=True).stdout
     n = struct.unpack('<I', d[12:16])[0]
     j, b = json.loads(d[20:20 + n]), d[28 + n:]
 

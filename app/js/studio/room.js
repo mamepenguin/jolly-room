@@ -32,7 +32,7 @@ export function pickTier() {
   const touch = matchMedia('(pointer: coarse)').matches;
   const name = q === 'phone' || q === 'desk' ? q : touch ? 'phone' : 'desk';
   return name === 'phone'
-    ? { name, max: 1024, atlas: 2048, shells: 0.75, samples: 4, env: 128, pixels: 2.4e6, ratio: 2.5, sky: 0.34 }
+    ? { name, max: 1024, atlas: 2048, shells: 0.75, samples: 4, env: 128, pixels: 1.6e6, ratio: 2.5, sky: 0.34 }
     : { name, max: 2048, atlas: 2048, shells: 1, samples: 4, env: 256, pixels: 5.0e6, ratio: 2, sky: 0.45 };
 }
 

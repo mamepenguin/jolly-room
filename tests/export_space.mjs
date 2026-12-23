@@ -1,0 +1,73 @@
+// A room written by scripts/export_space.mjs, made in a copy without node_modules and served with nothing else beside it, under a policy that
+// lets it ask for its own files only: it opens, and every season, weather and hour finds what it asks for.
+//   node tests/export_space.mjs [INSTANCE ...]        without names: the samples, and rooms begun with start_instance.py
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { chromium } from './browser.mjs';
+import { bundle } from '../scripts/bundle.mjs';
+
+const from = path.resolve(import.meta.dirname, '..'), at = fs.mkdtempSync(path.join(os.tmpdir(), 'space-'));
+const results = [];
+const check = (name, ok, detail) => { results.push(Boolean(ok)); console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : String(detail).slice(0, 800)); };
+const start = (...args) => execFileSync('python3', ['scripts/start_instance.py', ...args], { cwd: at, encoding: 'utf8', stdio: 'pipe' });
+const write = (...args) => spawnSync('node', ['scripts/export_space.mjs', ...args], { cwd: at, encoding: 'utf8' });
+const POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:";
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const SKIES = [['2027-04-10', 'sunny'], ['2027-04-10', 'rain'], ['2027-07-20', 'sunny'], ['2026-10-30', 'cloudy'], ['2026-12-18', 'snow'], ['2027-01-02', 'sunny']];
+const HOURS = ['06:00', '10:00', '12:30', '16:00', '17:30', '21:30'];
+
+for (const d of ['app', 'scripts', 'assets/studio/figures']) fs.cpSync(path.join(from, d), path.join(at, d), { recursive: true });
+fs.mkdirSync(path.join(at, 'kit'));
+const shipped = path.join(from, 'kit/engine.js');
+fs.writeFileSync(path.join(at, 'kit/engine.js'), fs.existsSync(shipped) ? fs.readFileSync(shipped) : await bundle());
+const server = http.createServer((q, r) => {
+  const f = path.join(at, 'space', decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404).end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'content-security-policy': POLICY }); fs.createReadStream(f).pipe(r);
+});
+await new Promise((ok) => { server.listen(0, '127.0.0.1', ok); });
+const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+
+async function tour(id) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 640 } }), said = [];
+  page.on('pageerror', (e) => said.push(e.message));
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) said.push(m.text()); });
+  page.on('response', (r) => { if (r.status() >= 400) said.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+  for (const [date, weather] of SKIES) {
+    await page.goto(`http://127.0.0.1:${server.address().port}/${id}/index.html?date=${date}&weather=${weather}`);
+    const state = await page.waitForFunction(() => ['loaded', 'failed'].includes(window.__museStatus) && window.__museStatus, null, { timeout: 45000 }).then((h) => h.jsonValue(), () => 'slow');
+    if (state !== 'loaded') { said.push(`${date} ${weather}: ${state}`); break; }
+    for (const h of HOURS) { await page.evaluate((t) => window.__museLife.setTime(t), h); await page.waitForTimeout(250); }
+    // the light's files are fetched behind the picture
+    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => said.push(`${date}: still loading`));
+  }
+  await page.close();
+  return [...new Set(said)].join(' | ');
+}
+
+try {
+  let ids = process.argv.slice(2);
+  if (!ids.length) {
+    start('hers', '--name', 'A & <b>', '--body', 'cat', '--paint'); start('guest', '--name', 'こ', '--body', 'bear', '--room', 'loft');
+    ids = ['jolly', 'mint', 'cat', 'bear', 'hers', 'guest'];
+  }
+  for (const id of ids) { const r = write(id); check(`${id} is written`, r.status === 0, r.stderr); if (r.status === 0) console.log('    ', r.stdout.trim()); }
+  const queue = [...ids];
+  await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const id = queue.shift(), wrong = await tour(id); check(`${id} opens and lacks nothing`, !wrong, wrong); } }));
+  const again = write(ids[0]);
+  check('a second export takes the place of the first', again.status === 0, again.stderr);
+  fs.mkdirSync(path.join(at, 'mine')); fs.writeFileSync(path.join(at, 'mine/index.html'), 'mine');
+  check('a folder that is no export is left alone', write(ids[0], 'mine').status !== 0 && fs.readFileSync(path.join(at, 'mine/index.html'), 'utf8') === 'mine', 'overwritten');
+  fs.appendFileSync(path.join(at, 'app/js/core/mood.js'), '\n// changed\n');
+  const stale = write(ids[0]);
+  check('an engine older than app/js is not used', stale.status !== 0 && /bundle\.mjs/.test(stale.stderr), stale.stderr || stale.stdout);
+} finally {
+  await browser.close(); server.close();
+  fs.rmSync(at, { recursive: true, force: true });
+}
+const failed = results.filter((ok) => !ok).length;
+console.log(failed ? `FAIL ${failed}` : 'PASS', `${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

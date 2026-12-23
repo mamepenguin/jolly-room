@@ -1,6 +1,7 @@
 """The files a new character's room begins with. Everything runs at once with Jolly's body in the shipped room, and is then changed piece by piece.
 
     python3 scripts/start_instance.py duck --name あひる              a character of its own in the shipped room
+    python3 scripts/start_instance.py duck --name あひる --body cat   the same, begun from another body that ships (jolly, cat, bear)
     python3 scripts/start_instance.py duck --name あひる --paint      and colours of its own on the shipped room: no Blender, no new light
     python3 scripts/start_instance.py duck --name あひる --room       or a room of its own, a copy to rebuild
     python3 scripts/start_instance.py duck --name あひる --room pond  the same, the room under another name; one that exists is moved into
@@ -15,14 +16,14 @@ import shutil
 import packs
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-FIGURE = '''"""{name}. Metres before the instance's scale; what is not named here is Jolly's (figures/jolly.py, figures/bear.py for more)."""
+FIGURE = '''"""{name}. Metres before the instance's scale; what is not named here is as in figures/{body}.py (figures/bear.py for more)."""
 import copy
 
-from figures import jolly
+from figures import {body}
 
 
 def spec():
-    s = copy.deepcopy(jolly.spec())
+    s = copy.deepcopy({body}.spec())
     return s
 '''
 
@@ -84,6 +85,7 @@ def rewrite(path, change):
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('id'); ap.add_argument('--name', required=True); ap.add_argument('--room', nargs='?', const='', metavar='ID'); ap.add_argument('--paint', action='store_true')
+ap.add_argument('--body', default='jolly', metavar='ID', help='a character with a model of its own to begin from')
 a = ap.parse_args()
 if a.paint and a.room is not None:
     raise SystemExit('--paint keeps the shape of the shipped room, --room is for another: one of them')
@@ -91,14 +93,16 @@ room = a.id if a.paint else 'diorama' if a.room is None else a.room or a.id
 for name in (a.id, room):
     if not re.fullmatch('[a-z0-9][a-z0-9-]*', name):
         raise SystemExit(f'an id is a-z, 0-9 and -, not {name}')
+if not re.fullmatch('[a-z0-9][a-z0-9-]*', a.body) or a.body == a.id or not all(os.path.exists(os.path.join(ROOT, p)) for p in (f'app/packs/characters/{a.body}/{a.body}.glb', f'assets/studio/figures/{a.body}.py')):
+    raise SystemExit(f'--body {a.body}: no character that ships with a model of its own')
 base = json.load(open(os.path.join(ROOT, 'app/instances/jolly.json'), encoding='utf-8'))
 its = {'character': f'../packs/characters/{a.id}/pack.json', 'room': f'../packs/rooms/{room}/pack.json',
        'behavior': f'../packs/behaviors/{a.id}-day/pack.json', 'memory': f'../packs/memories/{a.id}-diary/pack.json'}
 put(f'app/instances/{a.id}.json', {**base, 'name': a.name, 'title': f'{a.name}の部屋', 'packs': its, 'ui': {**base['ui'], 'closer': f'{a.name}に寄る'}})
-put(f'app/packs/characters/{a.id}/pack.json', {'id': a.id, 'extends': '../jolly/pack.json'})
+put(f'app/packs/characters/{a.id}/pack.json', {'id': a.id, 'extends': f'../{a.body}/pack.json'})
 put(f'app/packs/behaviors/{a.id}-day/pack.json', {'id': f'{a.id}-day', 'extends': '../everyday/pack.json'})
 put(f'app/packs/memories/{a.id}-diary/pack.json', {'id': f'{a.id}-diary', 'memories': [], 'keepsakes': []})
-put(f'assets/studio/figures/{a.id}.py', FIGURE.format(name=a.name))
+put(f'assets/studio/figures/{a.id}.py', FIGURE.format(name=a.name, body=a.body))
 if a.paint:
     put(f'app/packs/rooms/{room}/pack.json', {'id': room, 'extends': '../diorama/pack.json', 'materials': {}})
 elif a.room is not None and os.path.exists(os.path.join(ROOT, f'app/packs/rooms/{room}')):

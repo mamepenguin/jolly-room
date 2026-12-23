@@ -16,7 +16,7 @@ blender -b --factory-startup -P figure_look.py -- ../../app/packs/characters/duc
 ```
 
 1. GLB ができたら、キャラのパックに `"glb": "duck.glb"` を足す（書くまでは Jolly の体が出る）
-2. まず `figure_look.py` で形を参考の絵と比べる。毛が無いので、輪郭のずれがはっきり見える
+2. まず `figure_look.py` で形を参考の絵と比べる。毛が無いので、輪郭のずれがはっきり見える。全身が無地の背景に写った絵があれば、末尾に `--ref front=正面.png side=左横.png back=後ろ.png` を足すと、絵に輪郭が重なり、高さごとの幅のずれが数字で出る
 3. 次にブラウザで毛の色と長さを合わせる。色はパックを保存して再読み込みするだけ
 4. 「体を変えたら測り直す数」を直す
 

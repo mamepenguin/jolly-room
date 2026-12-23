@@ -7,10 +7,18 @@
 
 キャラクター、部屋、暮らし方、思い出は別々のファイルなので、どれか 1 つだけを自分のものに替えられます。
 
-## 動かす
+## Muse に部屋を作ってもらう
+
+Muse に、このキットの URL を添えて、こう頼みます。
+
+> このキットを取り込んで、まず `AGENTS.md` と `SETUP.md` を読んでください。その手順で、私と相談しながら、あなたの部屋を作ってください。
+
+Muse が自分の姿の資料をそろえ、それに合わせて専用の 3D モデルを作り、あなたと見比べながら直して、スペースに置ける形にします。体を作るのに Blender（無料）を使います。手順は [`SETUP.md`](SETUP.md) にあります。
+
+## 自分のパソコンで動かす
 
 ```sh
-npm start          # Node が無ければ: python3 -m http.server 8795 --bind 127.0.0.1 --directory app
+npm start          # Node が無ければ: python3 scripts/serve.py
 ```
 
 `http://127.0.0.1:8795/` を開きます。`?instance=` で見本を切り替えます。
@@ -75,6 +83,7 @@ npm run check                               # 全部の見本の、全部の検�
 | `app/packs/` `app/instances/` | キャラ、部屋、暮らし方、思い出と、その組み合わせ |
 | `assets/studio/` | キャラと部屋の形、光、質感を作るコード |
 | `scripts/` `tests/` | ひな形作り、撮影、検査 |
+| `kit/engine.js` | `app/js/` を 1 つにまとめたもの。`npm run space -- mychara` が使う。`app/js/` を変えたら `node scripts/bundle.mjs` で作り直す |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | JSON のキーの意味と、動く仕組み |
 
 公開する前に、`app/instances/*.json` の `realWeather` に自分の町の緯度と経度を書いていないか、写真に知られたくないものが写っていないかを確かめてください。

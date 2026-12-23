@@ -80,7 +80,7 @@ npm i && npx playwright install chromium                          # 最初の 1 
 python3 scripts/start_instance.py duck --name あひる          # 部屋はそのまま、キャラだけ
 python3 scripts/start_instance.py duck --name あひる --paint   # 部屋の色と質感だけ自分のもの。形と光は元の部屋を継ぐので Blender は要らない（rooms/duck/pack.json の "materials"）
 python3 scripts/start_instance.py duck --name あひる --room   # 部屋の形から自分のもの。部屋の名前を分けるなら --room pond。見本の部屋に住むなら --room loft
-python3 -m http.server 8795 --bind 127.0.0.1 --directory app      # http://127.0.0.1:8795/?instance=duck
+python3 scripts/serve.py                                         # http://127.0.0.1:8795/?instance=duck
 ```
 
 中身は Jolly の体と元の部屋のまま、すぐ動く。開くものの設定は `app/instances/duck.json`、パックは `app/packs/` の `characters` `rooms` `behaviors` `memories`。ここから 1 つずつ差し替える。どのひな形も、あとから足せる。形を変えないなら `figures/duck.py` は使わない（消してよい）。

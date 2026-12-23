@@ -13,6 +13,7 @@ names() { for f in "$1"/*"$2"; do basename "$f" "$2"; done; }
   for m in $(names app/packs/memories ''); do echo "memory_$m node scripts/verify_memory.mjs app/packs/memories/$m/pack.json"; done
   echo "recover node tests/studio_recover.mjs $U/index.html"
   echo "behavior node tests/behavior_pack.mjs $U/index.html"
+  echo "space node tests/export_space.mjs"
   echo "starter node tests/start_instance.mjs"
 } | xargs -P 2 -L 1 sh -c 'n=$0; if "$@" > "logs/check/$n.txt" 2>&1; then echo "PASS $n"; else echo "FAIL $n  (logs/check/$n.txt)"; fi' | tee logs/check/all.txt
 ! grep -q ^FAIL logs/check/all.txt

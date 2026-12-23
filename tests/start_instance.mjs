@@ -24,7 +24,7 @@ await new Promise((ok) => { server.listen(0, '127.0.0.1', ok); });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 
 const ways = {
-  plain: [[]], paint: [['--paint']], own: [['--room']], later: [[], ['--room', 'annex']],
+  plain: [[]], eared: [['--body', 'cat', '--paint']], round: [['--body', 'bear']], paint: [['--paint']], own: [['--room']], later: [[], ['--room', 'annex']],
   guest: [['--room', 'loft']], back: [['--room', 'loft'], ['--room', 'diorama']],
   bare: [['--room', 'loft'], ['without', 'tidy'], ['--room']], owned: [[], ['write'], ['--room', 'loft']],
 };
@@ -59,7 +59,7 @@ try {
   check('what the owner wrote stays, beside what the loft has not', ['tree', 'bed', 'telescope'].every((k) => kept.includes(k)), kept);
   const room = (id) => read(path.join(at, 'app/instances', `${id}.json`)).packs.room.split('/').at(-2);
   const lives = Object.keys(ways).map(room).join(' ');
-  check('each lives where it was told to', lives === 'diorama paint own annex loft diorama bare loft', lives);
+  check('each lives where it was told to', lives === 'diorama eared diorama paint own annex loft diorama bare loft', lives);
   await Promise.all([0, 1].map(async (k) => { for (const id of Object.keys(ways).filter((_, i) => i % 2 === k)) { const wrong = await opens(id); check(`${id} opens`, !wrong, wrong); } }));
 } finally {
   await browser.close(); server.close();

@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { loadConfig, packFile } from './config.js';
+import { loadModule } from './modules.js';
 import { fitBox, applyOffset } from './framing.js';
 import { makeRig } from './rig.js';
 import { makeDirector, checkMotion, seededRandom } from './director.js';
@@ -957,7 +959,7 @@ function checkContracts() {
   }
 }
 
-const loadGLB = (url) => new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_DECODER)).loadAsync(url);
+const loadGLB = (url) => new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_DECODER)).setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
 
 installHooks({
   THREE, renderer, scene, camera, controls, characterGroup, camGoal, cfg,
@@ -1066,8 +1068,8 @@ installHooks({
 });
 
 Promise.all([
-  import(packFile(RP, RP.module)).then((m) => m.loadRoom({ scene, renderer, pack: RP, loadGLB, file: (rel) => packFile(RP, rel), words: cfg.behavior.screen })),
-  import(packFile(CP, CP.module)).then((m) => m.loadCharacter(CP)),
+  loadModule(RP).then((m) => m.loadRoom({ scene, renderer, pack: RP, loadGLB, file: (rel) => packFile(RP, rel), words: cfg.behavior.screen })),
+  loadModule(CP).then((m) => m.loadCharacter(CP)),
 ]).then(([r, c]) => {
   room = r;
   character = c;
