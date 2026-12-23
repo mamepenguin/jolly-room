@@ -22,6 +22,7 @@ def spec():
     s['plush'] = {'offset': 0.020, 'pile': 0.013, 'hem': -0.30, 'neck': None, 'hood': 1.16, 'arm_end': 0.72, 'faces': 7000}
     s['extras'] = ['figures.bear:nose']
     s['head_top'] = 0.70
+    s['brow'] = None         # a hood holds the pile down; standing out, it would break through the hood's edge
     s['accessories'] = ['Headphones']
     return s
 

@@ -11,6 +11,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import kit.stop  # noqa: E402,F401
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 

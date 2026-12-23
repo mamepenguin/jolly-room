@@ -11,8 +11,12 @@ SECTION = [(1.02, -0.002), (0.985, 0.0030), (0.93, 0.0058), (0.70, 0.0068), (0.4
 
 
 class Cardigan:
+    """spec['cardigan'] may also give: neck, the heights between which the cloth closes in on the body, and tuck, by what share of its
+    offset; shoulder, how softly the shoulder runs into the body; rib, how thick the front band and the cuffs are; crook, how deep the elbow creases;
+    over, how far up under the neck band the skin ends, for a band that lies too close to hold the pile; meet, how far from the edges the pile has its full length again."""
     def __init__(self, fig):
         self.fig, self.c = fig, fig.s['cardigan']
+        self.meet = self.c.get('meet', 0.062)
         arm = fig.arm
         mir = [(-x, y, z, r) for x, y, z, r in arm]
         self.sh = [arm[:5], mir[:5]]
@@ -27,14 +31,14 @@ class Cardigan:
         """The body under the garment, shoulders drawn in; the cloth lies at `offset` from it."""
         f = self.fig.torso(p)
         for s in self.sh:
-            f = sdf.smin(f, sdf.chain(p, s), 0.085)
+            f = sdf.smin(f, sdf.chain(p, s), self.c.get('shoulder', 0.085))
         # slack: it hangs in shallow folds and stands off a little towards the hem
         low = smooth(0.05, -0.45, p[:, 1])
         a = np.arctan2(p[:, 0], p[:, 2])
         fold = 0.0045 * np.sin(a * 11 + 2.2 * noise3(p, 0.22, 11)) * low + 0.005 * noise3(p, 0.13, 12)
         # it closes in on the neck, where the pile swells over its edge
-        neck = smooth(0.02, 0.19, p[:, 1])
-        off = self.c['offset'] * (1 - 0.48 * neck)
+        neck = smooth(*self.c.get('neck', (0.02, 0.19)), p[:, 1])
+        off = self.c['offset'] * (1 - self.c.get('tuck', 0.48) * neck)
         return f - off - fold * (1 - neck) - 0.006 * low
 
     def at(self, ang, y):
@@ -80,7 +84,7 @@ class Cardigan:
         """Which points of the skin the garment's cut lies over, whatever way the skin faces there."""
         turn = np.abs(np.arctan2(v[:, 0], v[:, 2]))
         up = self.edge[np.argmin(self.edge[:, 0]):]                                 # the edge from the front round to the nape
-        out = (turn > up[0, 0]) & (v[:, 1] > self.c['hem']) & (v[:, 1] < np.interp(turn, up[:, 0], up[:, 1]))
+        out = (turn > up[0, 0]) & (v[:, 1] > self.c['hem']) & (v[:, 1] < np.interp(turn, up[:, 0], up[:, 1]) + self.c.get('over', 0.0))
         for k in range(2):
             out = np.where(part == 1 + k, self.fig.along(v, k) < self.c['arm_end'] - 0.03, out)
         return out
@@ -106,7 +110,7 @@ class Cardigan:
         P = o + d * r[:, None]
         # cloth gathers at the crook and rides up above the cuff
         crook = np.exp(-((s - 0.50) / 0.17) ** 2)
-        ring = 0.0050 * crook * np.sin(s * 46 + 2.4 * np.sin(phi * 2 + k) + 1.5 * noise3(P, 0.12, 21 + k))
+        ring = self.c.get('crook', 0.0050) * crook * np.sin(s * 46 + 2.4 * np.sin(phi * 2 + k) + 1.5 * noise3(P, 0.12, 21 + k))
         puff = 0.010 * np.exp(-((s - self.c['arm_end'] + 0.17) / 0.09) ** 2) + 0.004 * noise3(P, 0.11, 23 + k)
         shut = 1 - 0.42 * smooth(self.c['arm_end'] - 0.10, self.c['arm_end'], s)      # the cuff closes on the paw
         off = self.c['sleeve'] * (0.55 + 0.45 * smooth(0.0, 0.35, s)) * shut + ring + puff + extra
@@ -165,7 +169,7 @@ class Cardigan:
             # B leads out of the cloth, so the free edge lies a band's width beyond it and the other laps over it
             w = p + B * (self.c['band'] * 0.86 - x)[:, None]
             w = sdf.project(self.cloth, w, steps=4)
-            return self.push(w, h)
+            return self.push(w, h * self.c.get('rib', 1.0))
         return self.strip('Cardigan_Band', at, 150, self.c['band'], False, self.hold)
 
     def hem_band(self):
@@ -180,7 +184,7 @@ class Cardigan:
         L = self.spine(k)[0][-1]
 
         def at(u, x, h):
-            return self.sleeve_at(k, u * 2 * np.pi, self.c['arm_end'] - x / L, h + 0.001)
+            return self.sleeve_at(k, u * 2 * np.pi, self.c['arm_end'] - x / L, h * self.c.get('rib', 1.0) + 0.001)
         return self.strip(f'Cuff_{"LR"[k]}', at, 44, self.c['cuff'], True, lambda v: self.fig.weights(v, k))
 
     def edges(self):

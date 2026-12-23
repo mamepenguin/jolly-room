@@ -33,7 +33,7 @@ class Plush:
 
     spec['plush'] = {
         'offset': 0.020,       how far it stands off the skin; more than half its pile, or the body's hair shows through
-        'pile': 0.012,         the length of its hair; how it looks is furs.plush of the character pack
+        'pile': 0.012,         the length of its hair, 0 for a smooth cloth; how it looks is furs.plush of the character pack
         'hem': -0.42,          the height it ends at below
         'neck': 0.12,          the height it ends at above; None with a hood
         'hood': None,          or the size of the hood's opening against the face's: 1.12 leaves a finger of the body's fur round the face
@@ -86,7 +86,7 @@ class Plush:
                                   lambda v: (self.fig.arms[0](v) < -0.012) | (self.fig.trunk(v) < -0.03))
                 flip = np.array([-1, 1, 1])
                 right = Piece('Plush_Sleeve_R', self.material, left.v * flip, [t[::-1] for t in left.f], left.n * flip, left.uv,
-                              left.skin + [1, 0, 0], left.flow * [-1, 1, 1, 1])
+                              left.skin + [1, 0, 0], None if left.flow is None else left.flow * [-1, 1, 1, 1])
                 self.made += [left, right]
         return self.made
 

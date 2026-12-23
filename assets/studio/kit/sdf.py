@@ -65,10 +65,12 @@ def ellipsoid(p, c, r):
 
 
 class Ear:
-    """A pointed ear: base and tip in space, half width and thickness at the base, hollow to the front."""
+    """A pointed ear: base and tip in space, half width and thickness at the base, hollow to the front.
+    mouth: the share of the width that is hollow; without it a rim of 24 mm is left.
+    root: by what share the ear draws in at its foot, so that it stands on the head and does not run down its side."""
 
-    def __init__(self, base, tip, width, thick, hollow=0.0, turn=0.0):
-        self.o, self.width, self.thick, self.hollow = np.array(base, float), width, thick, hollow
+    def __init__(self, base, tip, width, thick, hollow=0.0, turn=0.0, mouth=None, root=0.0):
+        self.o, self.width, self.thick, self.hollow, self.mouth, self.root = np.array(base, float), width, thick, hollow, mouth, root
         ax = np.array(tip, float) - self.o
         self.h = np.linalg.norm(ax)
         self.y = ax / self.h
@@ -80,17 +82,28 @@ class Ear:
         q = p - self.o
         return q @ self.x, q @ self.y, q @ self.z
 
+    def depth(self, p):
+        """How far a point lies below the front the ear would have without its hollow, as a share of the hollow."""
+        x, y, z = self.local(p)
+        a = np.clip(y / self.h, 0, 1)
+        w, t = self.width * (1 - a) ** 0.86 * (1 + 0.30 * a) + 0.012, self.thick * (1 - a) ** 0.95 + 0.012
+        front = t * np.sqrt(np.maximum(1 - np.abs(x / w) ** 2.3, 0))
+        return np.clip((front - z) / max(self.hollow, 1e-3), 0, 1) * (y > 0) * (y < self.h)
+
     def __call__(self, p):
         x, y, z = self.local(p)
         a = np.clip(y / self.h, -0.6, 1.0)
         # sides bow out a little; the tip is round
         w = self.width * np.where(a < 0, 1.0, np.maximum(1 - a, 0) ** 0.86 * (1 + 0.30 * np.maximum(a, 0))) + 0.012
         t = self.thick * np.where(a < 0, 1.0, np.maximum(1 - a, 0) ** 0.95) + 0.012
+        if self.root:
+            s = np.clip((0.075 - y) / 0.125, 0, 1); s = 1 - self.root * s * s * (3 - 2 * s)
+            w, t = w * s, t * s
         q = (np.abs(x / w) ** 2.3 + np.abs(z / t) ** 2.0) ** (1 / 2.15)
         f = np.maximum((q - 1) * t * 0.9, np.maximum(y - self.h - 0.004, -0.09 - y))
         if self.hollow:
             # an oval scoop out of the front, shallower towards the tip
-            wi = np.maximum(w - 0.024, 1e-3)
+            wi = w * self.mouth if self.mouth else np.maximum(w - 0.024, 1e-3)
             cup = (np.sqrt((x / wi) ** 2 + ((y - self.h * 0.40) / (self.h * 0.53)) ** 2 + ((z - t * 1.05) / (self.hollow * (1 - 0.50 * np.clip(a, 0, 1)) + t * 0.10)) ** 2) - 1) * self.hollow
             f = smax(f, -cup, 0.016)
         return f

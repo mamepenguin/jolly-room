@@ -19,6 +19,7 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import kit.stop  # noqa: E402,F401
 from kit import export, geo, lm  # noqa: E402
 from kit.mats import APP, Mats, table  # noqa: E402
 

@@ -29,6 +29,7 @@ def spec():
                  'eye': (0.139, 0.357, 0.0285), 'mouth': (0.299, 0.082, 0.017), 'blush': (0.170, 0.283, 0.060)},
         'fur': {'length': 0.031, 'head': 0.030, 'arm': 0.027, 'hand': 0.017, 'foot': 0.024, 'ear': 0.024, 'rim': 0.013, 'tilt': 0.75},
         'faces': 8000,
+        'brow': {'rise': 0.016, 'hair': 0.030},     # the pile stands out over the face like the brim of a hood; None for a flat one
         'lumps': [],                     # {'chain': [(x, y, z, radius), ...], 'blend': m}: a tail, a muzzle
         'garment': None,                 # 'module:Class', made with the Figure: see kit/knitwear.py, kit/plush.py
         'extras': [],                    # 'module:function' of the Figure, a list of pieces that are always there: a beak, toes, a badge

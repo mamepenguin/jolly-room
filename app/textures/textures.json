@@ -89,6 +89,16 @@
   "normal": true,
   "size": 2.1
  },
+ "handknit": {
+  "alpha": false,
+  "mean": [
+   0.3008,
+   0.3008,
+   0.3008
+  ],
+  "normal": true,
+  "size": 0.152
+ },
  "herring": {
   "alpha": false,
   "mean": [

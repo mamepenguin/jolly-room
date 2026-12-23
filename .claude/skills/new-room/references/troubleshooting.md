@@ -22,6 +22,11 @@
 | `… cut open by the box it is meshed in (z low)`（Blender） | `solid_piece` の箱 `lo` `hi` を、書いてある側へ広げる |
 | インスタンスが開かない | 名前に使えるのは a-z 0-9 と `-` |
 
+| `the skin could not be remeshed into quads`（Blender） | 体のどこかが 1 cm より薄いか、切れている。たいていは耳。`width` を広げる、`hollow` を浅くする、耳先に小さい玉を足す（`lumps`。玉は 2 つ要る） |
+| `Cannot find package '@playwright/test'` | `snap.mjs` などの検査はブラウザの部品を使う。`npm ci` のあと `npx playwright install chromium`。部屋を開くだけなら要らない |
+
+Blender の道具は、失敗すると最後に `FAILED` と出て、終了コード 1 で終わる。GLB は前のまま残っているので、そのまま見比べない。
+
 ## エラーは出ないが、おかしい
 
 | 症状 | 原因と直し方 |
@@ -49,6 +54,8 @@
 | 家具を外して時間帯を減らしたら朝が夜になる | `prune_pack.py` の `lookByHour is now …` の行。残った見え方の時刻を書き直す |
 | 部品が毛に埋もれる | 毛の長さだけ手前に出す |
 | 腕の付け根に隙間、膜 | 腕を動かしたのに `joints` が元のまま |
+| 耳の片方だけ先が欠ける | 先が細すぎる。耳先に小さい玉を足す（`lumps`。左右とも、玉は 2 つずつ） |
+| 耳の外側が頭の横まで流れる、根元がくびれる | `ears` の `root`（character.md） |
 | 長い耳の縁が崩れる | `hollow` を小さくするか 0 に。高さとくぼみを両方大きくすることはできない |
 | 黒い毛や服がただの黒い塊 | 色が暗すぎる。`color` を 2 段、`tip` を 4 段明るく |
 | 白い毛が夜に橙色 | `adapt` を 0.5〜0.6 に |

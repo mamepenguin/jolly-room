@@ -223,11 +223,15 @@ def fleck(n):
     return out
 
 
-def knit():
-    """Stocking stitch: columns of V loops built as yarn segments with ply twist. 10 x 13 stitches."""
-    n, nx, ny = 1024, 10, 13
+def knit(name='knit', nx=10, ny=13, size=0.30, hand=0.0):
+    """Stocking stitch: columns of V loops built as yarn segments with ply twist.
+    hand, 0 to 1: how far it is from even: stitches out of line, each its own shade, pale hairs in the yarn, shallow furrows."""
+    n = 1024
     sx, sy = n / nx, n / ny
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    if hand:
+        xx = xx + hand * 0.4 * sx * (tile_noise(n, nx, 21, 2) - 0.5); yy = yy + hand * 0.8 * sy * (tile_noise(n, nx, 22, 2) - 0.5)
+        shade = np.random.default_rng(23).random((ny, nx * 2)) ** 2.2
     h = np.zeros((n, n), np.float32); tw = np.zeros((n, n), np.float32); sid = np.zeros((n, n), np.float32)
     for side in (-1, 1):
         for row in (-1, 0, 1):
@@ -249,11 +253,17 @@ def knit():
     fibre = ndi.gaussian_filter(rng.random((n, n)), (2.2, 0.6), mode='wrap'); fibre = (fibre - fibre.mean()) / fibre.std()
     hh = ndi.gaussian_filter(h + 0.10 * tw * (h > 0) + 0.035 * fibre, 0.8, mode='wrap')
     # the furrow between two columns is what the eye reads first
+    if hand:
+        s = shade[np.floor(yy / sy).astype(int) % ny, np.floor(xx / sx * 2).astype(int) % (nx * 2)]
+        # only the crown of a loop catches the light
+        s = s * np.exp(-(((xx / sx * 2) % 1 - 0.5) ** 2 / 0.07 + ((yy / sy) % 1 - 0.5) ** 2 / 0.06))
     furrow = np.clip((0.5 - np.abs((xx / sx) % 1 - 0.5)) / 0.13, 0, 1)
-    occ = ndi.gaussian_filter(np.clip(h * 1.05, 0, 1) ** 1.3 * (0.35 + 0.65 * furrow), 1.2, mode='wrap')
+    occ = ndi.gaussian_filter(np.clip(h * 1.05, 0, 1) ** 1.3 * (0.35 + 0.65 * (furrow + (1 - furrow) * hand * 0.7)), 1.2, mode='wrap')
     melange = np.clip(1 + 0.24 * fibre + 0.10 * tw + 0.30 * (sid - 0.5), 0.3, 2) + 1.5 * fleck(n)
+    if hand:
+        melange = melange * (1 - 0.55 * hand + 2.6 * hand * ndi.gaussian_filter(s, 1.5, mode='wrap')) + 0.6 * hand * fleck(n)
     col = np.ones((n, n, 3)) * (0.045 * melange + 0.46 * occ * melange)[..., None]
-    emit('knit', col.astype(np.float32), normal_of(hh, 15), 0.96 - 0.1 * occ, 0.30)
+    emit(name, col.astype(np.float32), normal_of(hh, 15), 0.96 - 0.1 * occ, size)
 
 
 def quilt():
@@ -677,7 +687,7 @@ SETS = {
     'hessian': lambda: scan('hessian', 'hessian_230', 0.2, 512),
     'leather': lambda: scan('leather', 'brown_leather', 0.5, 1024, gray=1, contrast=1.25, rough=(0.25, 0.7)),
     'herring': herring,
-    'wallpaper': wallpaper, 'paint': paint, 'ceramic': ceramic, 'terracotta': terracotta, 'knit': knit, 'rib': rib, 'quilt': quilt,
+    'wallpaper': wallpaper, 'paint': paint, 'ceramic': ceramic, 'terracotta': terracotta, 'knit': knit, 'handknit': lambda: knit('handknit', 16, 21, 0.152, 1.0), 'rib': rib, 'quilt': quilt,
     'wicker': wicker, 'cork': cork, 'soil': soil, 'books': books,
 }
 

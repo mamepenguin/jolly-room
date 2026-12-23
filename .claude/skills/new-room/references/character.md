@@ -43,8 +43,9 @@ blender -b --factory-startup -P figure_look.py -- ../../app/packs/characters/duc
 
 ## 耳・しっぽ・出っ張り
 
-- **とがった耳・長い耳**: `ears = {base, tip, width, thick, hollow, turn}`。`base` `tip` は左耳の根元と先、`hollow` は前のくぼみの深さ。ぴくっと動く。
+- **とがった耳・長い耳**: `ears = {base, tip, width, thick, hollow, turn}`。`base` `tip` は左耳の根元と先、`hollow` は前のくぼみの深さ。ぴくっと動く。任意で `mouth`（くぼみの幅の割合）、`root`（付け根を絞る割合。耳が頭の横まで流れて見えるとき 0.1〜0.2。大きいと根元がくびれる）、`dusk`（くぼみの影の濃さ。0.6 前後）
   パックの `rig` に耳の軸を足す（`characters/cat/pack.json` の `rig` を丸ごと写す。`"absent": null` も要る）。書かないと動かないだけで、エラーにはならない
+- **おでこの張り出し**: `brow = {'rise': 0.016, 'hair': 0.030}`。顔の上の縁が、フードのふちのように前へ出る。Jolly に共通の形で、`jolly.spec()` から受け継ぐ。`rise` は張り出す量、`hair` はそこの毛の長さ（m）。フードの服を着る子は `None` にする（毛がフードの縁を突き抜ける）
 - **丸い耳・しっぽ・鼻先・こぶ**: `lumps = [{'chain': [(x, y, z, 半径), …], 'blend': 0.03}]`。玉をつないだ形が体に溶け込む。左右は自動で写らないので両方書く。
   体と一緒に動くだけで、しっぽだけを振ることはできない
 - `lumps` は体の一部なので、**服を着せると服に包まれる**。服の外に出す物（裾から出るしっぽ、フードの上のくちばし）は `solid_piece` で作る（下の「くちばし・指・メガネ」。材質を `fur` にすれば体と同じ毛が生える）
@@ -71,6 +72,7 @@ s['plush'] = {'offset': 0.020, 'pile': 0.013, 'hem': -0.30, 'neck': None, 'hood'
 
 - `hood` は開口の大きさ（顔の開口に対する倍率）。1.16 で、顔のまわりに体の毛が指 1 本ぶん残る
 - `arm_end` は 1.3 で手まで隠れる。`None` で袖なし
+- `pile` を 0 にすると、毛の無いなめらかな布になる。材質はクラスの `material` で変える
 - 毛の見た目はパックの `furs.plush`。書かないと起動時に `needs furs.plush` で止まる
 
 ```json
@@ -79,7 +81,10 @@ s['plush'] = {'offset': 0.020, 'pile': 0.013, 'hem': -0.30, 'neck': None, 'hood'
 
 `furs` には `fur` の設定が下敷きに入るので、違うところだけ書けばよい。ボア（もこもこ）は `lie` を小さく `lock` を大きく、起毛（なめらか）は逆にする。
 
-**編んだカーディガン**は `kit/knitwear.py` の `Cardigan`（寸法は `figures/cat.py` の `cardigan`）。布の服の手本。
+**編んだカーディガン**は `kit/knitwear.py` の `Cardigan`（寸法は `figures/cat.py` の `cardigan`）。布の服の手本。前立て・裾・袖口のゴム編みも付く。
+
+- 襟を低くしたら、布を体に寄せる高さ `neck`（下と上）も下げる。元のままだと、襟が棚のように浮いて厚く見える。肩先は `shoulder`、縁の厚みは `rib`（意味は `Cardigan` の説明）
+- 編み目は 2 種類。太くそろった `knit`（何も書かないとこれ）と、細かく不ぞろいな `handknit`: `"materials": { "cardigan": { "map": "handknit", "size": 0.152, "normal": 2.2, "color": "#12161f" } }`
 
 **どちらでもない服**は、`Plush` を継いで `whole()` か `sleeve()` を書き換えるのが早い。ポケットや V 字の開口は、`whole()` の中で距離の関数を足し引きする。
 

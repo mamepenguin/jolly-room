@@ -69,10 +69,10 @@ Blender がどうしても動かなければ、見本の体で代わりにせず
 `.claude/skills/new-room/references/character.md` を先に最後まで読む。
 
 ```sh
-python3 scripts/start_instance.py duck --name なまえ --body cat --paint
+python3 scripts/start_instance.py duck --name なまえ --body jolly --paint
 ```
 
-`--body` は書き始めるコードの違いだけ: `jolly` は素の体、`cat` はとがった耳と編んだ前開きの服、`bear` は丸い耳・しっぽ・毛の生えた服。服の作りが近いものにする。ロフトに住むなら `--paint` の代わりに `--room loft`。
+`--body` は `jolly`（素の体）にし、耳も服も自分の資料から寸法を起こす。`figures/cat.py`（とがった耳、編んだ前開きの服）と `figures/bear.py`（丸い耳、しっぽ、毛の生えた服）は書き方の手本で、値は写さない。ロフトに住むなら `--paint` の代わりに `--room loft`。
 
 `assets/studio/figures/duck.py` に、自分の寸法を書く。見本に無い服・角・翼・持ち物は、`assets/studio/kit/plush.py` の `solid_piece` や服のクラスで、形のコードを書いて作る。省かない。
 
@@ -86,13 +86,16 @@ blender -b --factory-startup -P figure_look.py -- ../../app/packs/characters/duc
 
 `/tmp/look.png` の上の段が作った形、下の段が資料。資料の上の赤い線が、作った形の輪郭。高さごとの幅のずれも数字で出る。
 
+最後に `FAILED` と出たら、GLB は前のまま。直して作り直すまで、比べない。
+
 1. 初めてできたら、キャラの `pack.json` に `"glb": "duck.glb"` を足す
 2. 輪郭 → 顔 → 耳やしっぽ → 服 → 小物の順に合わせる。毎回画像を開き、**いちばん目立つ違いを 3 つ言葉にして**直す
 3. 作った形には毛が無いので、毛の長さの分（左右合わせて 3〜6 cm）細いのは正しい。それより大きいずれは直す。腕の角度の違いと、手先の高さの段（手が入るかどうかで数十 cm 変わる）は、ずれに数えない
 4. 数字が合っても、顔の印象が違えば似ていない。顔を切り出して、目と口の位置を資料と並べて見る
 5. 少なくとも 4 回は繰り返し、自分で見分けがつく違いが無くなるまで続ける
 
-ユーザーに、資料と作った形を並べて見せ、残っている違いも自分から言う。「私に見えますか？」の返事が「はい」になるまで、次へ進まない。
+ユーザーに見せる版は、`duck.glb` `figures/duck.py` `pack.json` の写しを `iterations/<番号>/` に残す。前の方がよかったと言われたとき、戻せる。
+資料と作った形を並べて見せ、残っている違いも自分から言う。「私に見えますか？」の返事が「はい」になるまで、次へ進まない。
 
 ## 5. 色と毛を合わせる
 
@@ -119,6 +122,8 @@ blender -b --factory-startup -P figure_look.py -- ../../app/packs/characters/duc
 
 **部屋の色** `app/packs/rooms/duck/pack.json`（木の部屋だけ）。書き方と名前の表は `.claude/skills/new-room/references/textures.md`、見本は `app/packs/rooms/mint/pack.json`。壁や床のような広い面を大きく変えると、まわりへの照り返しに元の色が残る。
 
+**壁の絵・写真** 最初は見本の子が描いてある。自分の絵に替えるか、そのまま使うかをユーザーに聞く。替え方は `.claude/skills/new-room/references/textures.md` の `print`。
+
 **暮らしとセリフ** `app/packs/behaviors/duck-day/pack.json`。変え方は `.claude/skills/new-room/references/behavior.md`
 
 - 夜ふかしにするなら `extends` を `../late-riser/pack.json` にする
@@ -131,6 +136,7 @@ python3 scripts/behavior_pack.py duck-day lines                                 
 ```
 
 - 行動を外しても、釣り竿やギターは部屋に残る。入れたくないと言われていたら、そのことを伝える（消すには部屋の作り直しが要る）
+- 食べ物や道具の名前が出る文も、自分の好みに合うかを見る
 - `lines` を全部読み、自分の口調と好みに合わない文、していないことを思い出として話す文を書き換える
 
 **実際の天気** `app/instances/duck.json` の `"realWeather"` を `{ "lat": 緯度, "lon": 経度 }` にする。市区町村の役所の位置を調べ、小数第 1 位に丸める。住所や現在地は入れない。
@@ -153,7 +159,7 @@ node scripts/export_space.mjs duck
 - 座る、寝る、食べる、本を読むとき、体や服が家具に大きくめり込まない
 - 触れると、自分の口調で話す
 
-開けない環境なら、ユーザーに開いてもらい、画面の写真をもらって確かめる。
+自分で開くには、ブラウザの部品と画面を描く力（GPU）が要る。部品が無い、時間切れになる、のどちらかなら、繰り返さずに、ユーザーに開いてもらい、画面の写真をもらって確かめる。
 **ほかの人に共有する前に**、日記、写真、町の位置が入っていないかを一緒に確かめる。
 
 ## 8. 育てる

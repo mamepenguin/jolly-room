@@ -16,6 +16,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit.stop  # noqa: E402,F401
 
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 ACC = '--acc' in ARGS

@@ -78,13 +78,23 @@ class Figure:
         if s['ears']:
             e = s['ears']
             for k in (1, -1):
-                self.ears.append(sdf.Ear((e['base'][0] * k, *e['base'][1:]), (e['tip'][0] * k, *e['tip'][1:]), e['width'], e['thick'], e['hollow'], e['turn'] * k))
-        self.lumps = [lambda p, c=c: sdf.chain(p, c['chain']) for c in s['lumps']]
+                self.ears.append(sdf.Ear((e['base'][0] * k, *e['base'][1:]), (e['tip'][0] * k, *e['tip'][1:]), e['width'], e['thick'], e['hollow'], e['turn'] * k, e.get('mouth'), e.get('root', 0.0)))
+        self.swell = [*s['lumps'], *([self.brow()] if s.get('brow') else [])]
+        self.lumps = [lambda p, c=c: sdf.chain(p, c['chain']) for c in self.swell]
         self.pieces, self.cloth = [], set()
+
+    def brow(self):
+        """A roll of the skin over the face, like the padded edge of a hood. It dies out towards the temples.
+        rise: how far it stands out; hair: how long the pile on it is; at, thick: its place (1 is the edge of the face) and radius."""
+        B = self.s['brow']; a, r = np.radians(np.linspace(28, 152, 15)), B.get('thick', 0.028)
+        x, y = self.on_rim(a, B.get('at', 1.02))
+        k = np.sin((a - a[0]) / (a[-1] - a[0]) * np.pi)
+        z = self.skin_z(x, y) - r + B['rise'] * k - 0.016 * (1 - k)
+        return {'chain': [(*q, r) for q in np.stack([x, y, z], 1).tolist()], 'blend': 0.024}
 
     def bumpy(self, f, p, by=0.0):
         """f with the figure's lumps (a tail, a muzzle, a hump) grown onto it."""
-        for a, c in zip(self.lumps, self.s['lumps']):
+        for a, c in zip(self.lumps, self.swell):
             f = sdf.smin(f, a(p) - by, c['blend'])
         return f
 
@@ -228,6 +238,11 @@ class Figure:
         over = np.clip(smooth(1.055, 0.975, r) * fore * (0.78 + 0.35 * noise3(p, 0.03, 9)), 0, 1)
         d = d * (1 - over[:, None]) - unit(c) * 0.95 * over[:, None]
         length = length * (1 + 0.25 * over)
+        # over the forehead the pile is long and stands forward, like the brim of a hood
+        if self.s.get('brow'):
+            brow = smooth(0.15, 0.75, unit(c)[:, 1]) * fore * smooth(1.75, 1.15, r) * smooth(0.98, 1.06, r)
+            length = length + (self.s['brow']['hair'] - length) * brow
+            d = d * (1 - brow)[:, None]
         # the lie of a real pile wanders
         t = d - n * (d * n).sum(1, keepdims=True)
         a = 0.42 * noise3(p, 0.16, 3) + 0.30 * noise3(p, 0.06, 4)
@@ -302,7 +317,7 @@ class Figure:
                 break
             bpy.data.objects.remove(ob)
         else:
-            raise RuntimeError('the skin could not be remeshed into quads')
+            raise RuntimeError('the skin could not be remeshed into quads: something on it is thinner than 1 cm or cut through, most often an ear. Make it wider or its hollow shallower, or put a small ball in its tip (lumps)')
         me = ob.data
         v = np.array([p.co for p in me.vertices]); f = [list(p.vertices) for p in me.polygons]
         v = sdf.project(solid, v)
@@ -403,6 +418,9 @@ class Figure:
                     s += min(1.0, hit[3] / reach) * 0.8 if hit[0] is not None else 0.25 + 0.75 * smooth(0.0, 0.22, floor)
                 ao[k] = s / rays
             if p.flow is not None:
+                # pile swallows more light in a hollow than its skin alone would
+                for e in self.ears if (self.s['ears'] or {}).get('dusk') else ():
+                    ao *= 1 - self.s['ears']['dusk'] * smooth(0.10, 0.65, e.depth(V)) * smooth(0.0, 0.4, N @ e.z)
                 # the soles are seen when it sits, and then they face the room
                 sole = smooth(-0.5, -0.8, N[:, 1]) * smooth(-0.66, -0.72, V[:, 1])
                 # and the arm slides over the skin round its root, which is hidden in neither pose alone
