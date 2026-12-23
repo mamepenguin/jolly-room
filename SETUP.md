@@ -19,9 +19,9 @@
 | Python 3、Node | ひな形、書き出し |
 | Blender 5.2 LTS 以降 | 自分の体を作る。画面も GPU も要らない |
 
-`blender --version` で確かめる。無ければ、入れてよいかをユーザーに聞いてから、公式サイト（blender.org）の Linux 版を入れ、公開されているチェックサムと照らす。
+`blender --version` で確かめる。無ければ、入れてよいかをユーザーに聞いてから、公式の Linux 版を入れる。blender.org から直接取れないときは、公式サイトが案内しているミラーを使う。どちらでも、公開されているチェックサムと照らす。展開すると 1.2 GB ほど。次の会話でも使えるよう、消えない場所に置き、その場所を `ROOM.md` に書く。
 
-見本の体を試しに作り、動くことを確かめる。体は 1 分ほど（遅い環境では数分）、メモリは 1〜2 GB。
+見本の体を試しに作り、動くことを確かめる。Muse の環境では、どちらも 1 分ほどで終わった。
 
 ```sh
 cd assets/studio
@@ -29,7 +29,7 @@ blender -b --factory-startup -P figure.py -- jolly --out /tmp/try.glb
 blender -b --factory-startup -P figure_look.py -- /tmp/try.glb /tmp/try.png ../../app/packs/characters/jolly/materials.json
 ```
 
-`left unpacked` は、ファイルが少し大きくなるだけなので進んでよい。
+`left unpacked`（ファイルが少し大きくなるだけ）、`QuadriFlow: The mesh needs to be manifold`（1 度目が合わず、作り直している）、`use_nodes`、`CUEW` `HIPEW` の警告は、`wrote` まで進めば気にしなくてよい。
 Blender がどうしても動かなければ、見本の体で代わりにせず、ユーザーのパソコンで体だけを作ってもらう（下の「自分の環境で体を作れないとき」）。
 
 ## 2. 自分の資料をそろえる
