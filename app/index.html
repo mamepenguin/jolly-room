@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>部屋</title>
+<!-- which instances/<name>.json this page shows; ?instance=<name> overrides it -->
+<meta name="muse-instance" content="jolly">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #eef0f4; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+  canvas { display: block; width: 100vw !important; height: 100vh !important; }
+
+  #ui-top {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: 16px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #time-display {
+    display: inline-block;
+    background: rgba(70,68,84,0.62);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    border-radius: 18px;
+    padding: 12px 18px;
+    pointer-events: none;
+  }
+  #time-display .date-line { font-size: 12px; opacity: 0.75; }
+  #time-display .clock { font-size: 32px; font-weight: 700; letter-spacing: 1px; }
+  #time-display .clock .sec { font-size: 18px; vertical-align: super; opacity: 0.7; }
+  #time-display .activity { font-size: 13px; margin-top: 2px; }
+  #time-display .next-activity { font-size: 11px; opacity: 0.6; margin-top: 1px; }
+  #mood-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 6px; padding: 2px 9px;
+    background: rgba(255,255,255,0.14);
+    border: none; border-radius: 999px;
+    color: rgba(255,255,255,0.92);
+    font-size: 11px; font-weight: 600;
+    cursor: pointer; pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s;
+  }
+  #mood-chip:hover, #mood-chip[aria-expanded="true"] { background: rgba(255,255,255,0.26); }
+  #mood-chip[hidden] { display: none; }
+  #mood-popover {
+    margin-top: 6px;
+    width: min(230px, calc(100vw - 48px));
+    background: rgba(54,52,66,0.86);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 11px;
+    pointer-events: auto;
+  }
+  #mood-popover[hidden] { display: none; }
+  #mood-popover .mood-head { font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+  #mood-popover .buff-list { display: flex; flex-direction: column; gap: 5px; }
+  #mood-popover .buff-item {
+    background: rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 5px 8px;
+    line-height: 1.35;
+  }
+  #mood-popover .buff-title { display: flex; justify-content: space-between; font-weight: 600; }
+  #mood-popover .buff-time { opacity: 0.65; font-weight: 400; font-variant-numeric: tabular-nums; }
+  #mood-popover .buff-reason { opacity: 0.8; font-size: 10px; margin-top: 1px; }
+  #ui-top-right {
+    position: absolute; top: 16px; right: 16px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    pointer-events: none;
+  }
+  /* the weather and the season, apart from the time card so that the card keeps its height */
+  #weather-chip {
+    background: rgba(70,68,84,0.62);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    border-radius: 14px;
+    padding: 6px 12px;
+    font-size: 13px; font-weight: 600;
+    text-align: center;
+    pointer-events: none;
+  }
+  #weather-chip:empty { display: none; }
+  #weather-chip .season { display: block; font-size: 10px; font-weight: 400; opacity: 0.75; }
+  #weather-chip .pseudo { display: block; font-size: 9px; font-weight: 400; opacity: 0.6; letter-spacing: 0.3px; }
+  #view-shortcuts {
+    display: flex; flex-direction: column; gap: 5px;
+    pointer-events: auto;
+  }
+  #view-shortcuts button {
+    background: rgba(70,68,84,0.52);
+    backdrop-filter: blur(8px);
+    color: rgba(255,255,255,0.9);
+    border: none; border-radius: 12px;
+    padding: 5px 10px;
+    font-size: 11px; font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s;
+  }
+  #view-shortcuts button:hover, #view-shortcuts button:active { background: rgba(70,68,84,0.8); }
+  #view-shortcuts button.on { background: #f5a623; color: #fff; }
+  #view-shortcuts button[hidden] { display: none; }
+
+  .side-panel {
+    position: fixed; top: 16px; right: 100px;
+    width: min(290px, calc(100vw - 120px));
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    background: rgba(54,52,66,0.82);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    border-radius: 16px;
+    padding: 0 14px 12px;
+    z-index: 12;
+    pointer-events: auto;
+    font-size: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.28) transparent;
+  }
+  .side-panel::-webkit-scrollbar, .side-panel .sched-list::-webkit-scrollbar { width: 5px; }
+  .side-panel::-webkit-scrollbar-thumb, .side-panel .sched-list::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.26); border-radius: 999px;
+  }
+  .side-panel::-webkit-scrollbar-track, .side-panel .sched-list::-webkit-scrollbar-track { background: transparent; }
+  @media (max-width: 640px) {
+    .side-panel {
+      left: 16px; right: 16px; top: auto; bottom: 132px;
+      width: auto; max-height: 44vh;
+    }
+  }
+  .side-panel[hidden] { display: none; }
+  .side-panel .panel-head {
+    position: sticky; top: 0;
+    background: rgba(54,52,66,0.94);
+    margin: 0 -14px 8px; padding: 12px 14px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 700; font-size: 13px;
+    z-index: 1;
+  }
+  .side-panel .panel-close {
+    background: transparent; border: none; color: rgba(255,255,255,0.8);
+    font-size: 16px; cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+  .side-panel .section-title {
+    font-size: 10px; font-weight: 700; opacity: 0.7;
+    margin: 10px 0 5px; letter-spacing: 0.4px;
+  }
+  .side-panel .sched-list { display: flex; flex-direction: column; gap: 3px; max-height: 210px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.24) transparent; }
+  .side-panel .sched-row {
+    display: flex; gap: 8px; align-items: center; width: 100%;
+    background: rgba(255,255,255,0.06); border: none; border-radius: 8px;
+    color: #fff; padding: 5px 8px; font-size: 12px; text-align: left; cursor: pointer;
+  }
+  .side-panel .sched-row:hover { background: rgba(255,255,255,0.14); }
+  .side-panel .sched-row.now { background: rgba(245,166,35,0.34); font-weight: 700; }
+  .side-panel .sched-time { font-variant-numeric: tabular-nums; opacity: 0.75; min-width: 38px; }
+  .side-panel .diary-list { display: flex; flex-direction: column; gap: 6px; }
+  .side-panel .diary-item {
+    background: rgba(255,255,255,0.06); border-radius: 8px; padding: 6px 8px; line-height: 1.4;
+  }
+  .side-panel .diary-meta { font-size: 10px; opacity: 0.7; margin-bottom: 2px; }
+  .side-panel .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  #action-menu {
+    position: fixed;
+    min-width: 170px; max-width: min(260px, calc(100vw - 24px));
+    background: rgba(46,44,58,0.88);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    border-radius: 14px;
+    padding: 8px;
+    z-index: 16;
+    pointer-events: auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+  }
+  #action-menu[hidden] { display: none; }
+  #action-menu .am-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; opacity: 0.78;
+    padding: 2px 6px 6px;
+  }
+  #action-menu .am-close {
+    background: transparent; border: none; color: rgba(255,255,255,0.8);
+    font-size: 15px; line-height: 1; cursor: pointer; padding: 0 3px;
+  }
+  #action-menu .am-list { display: flex; flex-direction: column; gap: 4px; }
+  #action-menu .am-btn {
+    width: 100%; text-align: left;
+    background: rgba(255,255,255,0.1);
+    border: none; border-radius: 9px;
+    color: #fff; font-size: 12px; font-weight: 600;
+    padding: 7px 10px; cursor: pointer;
+    transition: background 0.12s;
+  }
+  #action-menu .am-btn:hover, #action-menu .am-btn:active { background: rgba(245,166,35,0.42); }
+  #action-queue {
+    position: fixed; left: 16px; bottom: 132px;
+    display: flex; flex-wrap: wrap; gap: 5px;
+    max-width: min(320px, calc(100vw - 32px));
+    z-index: 11; pointer-events: auto;
+  }
+  #action-queue[hidden] { display: none; }
+  #action-queue .aq-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(54,52,66,0.78);
+    backdrop-filter: blur(8px);
+    color: #fff; border-radius: 999px;
+    padding: 4px 9px; font-size: 11px; font-weight: 600;
+  }
+  #action-queue .aq-chip.active { background: rgba(245,166,35,0.82); }
+  #action-queue .aq-cancel {
+    background: transparent; border: none; color: rgba(255,255,255,0.85);
+    font-size: 13px; line-height: 1; cursor: pointer; padding: 0 2px;
+  }
+  @media (max-width: 640px) {
+    #action-queue {
+      left: 16px; right: 16px; bottom: 132px; max-width: none;
+      flex-wrap: nowrap; overflow-x: auto;
+    }
+    #action-queue .aq-chip { flex: 0 0 auto; white-space: nowrap; }
+    #action-menu {
+      left: 16px !important; right: 16px; top: auto !important; bottom: 174px;
+      max-width: none;
+    }
+  }
+  .side-panel .sky-chip {
+    background: rgba(255,255,255,0.12); border: none; border-radius: 12px;
+    color: #fff; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .side-panel .sky-chip.active { background: #f5a623; color: #fff; }
+
+  /* a line the character says, placed over its head from script */
+  #bubble {
+    position: fixed; left: 0; top: 0;
+    z-index: 9;
+    max-width: 62vw;
+    background: rgba(70,68,84,0.62);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    border-radius: 18px;
+    padding: 9px 16px;
+    font-size: 14px; font-weight: 600; line-height: 1.4;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    white-space: pre-line;
+  }
+  #bubble.on { opacity: 1; }
+
+  /* a tapped photo's day, place and diary words, placed by the photo from script */
+  #memory-card {
+    position: fixed; left: 0; top: 0;
+    z-index: 9;
+    width: min(240px, 64vw);
+    background: rgba(70,68,84,0.62);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    border-radius: 14px;
+    padding: 8px 28px 10px 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  #memory-card.on { opacity: 1; pointer-events: auto; }
+  #memory-card .close {
+    position: absolute; top: 4px; right: 6px;
+    width: 22px; height: 22px;
+    background: transparent; border: none; border-radius: 50%;
+    color: rgba(255,255,255,0.82);
+    font-size: 16px; line-height: 22px; text-align: center;
+    cursor: pointer; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #memory-card .close:hover, #memory-card .close:active { background: rgba(255,255,255,0.16); color: #fff; }
+  #memory-card .date { font-size: 10px; opacity: 0.75; }
+  #memory-card .place { font-size: 13px; font-weight: 700; margin-top: 1px; }
+  #memory-card .text { font-size: 12px; line-height: 1.45; margin-top: 3px; }
+
+  #ui-bottom {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    padding: 0 16px 32px;
+    display: flex; flex-direction: column; gap: 10px; align-items: center;
+    z-index: 10;
+  }
+
+  .btn-row {
+    display: flex; gap: 10px;
+  }
+
+  /* a phone on its side: one low row, clear of the room */
+  @media (orientation: landscape) and (max-height: 500px) {
+    #ui-bottom { flex-direction: row; justify-content: center; padding-bottom: 14px; }
+  }
+
+  .btn {
+    background: rgba(70,68,84,0.68);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    border: none;
+    border-radius: 24px;
+    padding: 11px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s;
+  }
+  .btn:active { background: rgba(70,68,84,0.88); }
+  .btn.on { background: #f5a623; color: #fff; }
+
+  .time-tabs {
+    display: flex;
+    background: rgba(70,68,84,0.62);
+    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .time-tab {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.7);
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .time-tab.active {
+    background: #f5a623;
+    color: #fff;
+  }
+
+  /* above the canvas, which shows the room from a default camera until everything has loaded, and under the UI */
+  #boot {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 5;
+    background: #eef0f4;
+    pointer-events: none;
+  }
+  #boot[hidden] { display: none; }
+  #boot .card {
+    background: rgba(70,68,84,0.62);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    border-radius: 18px;
+    padding: 16px 22px;
+    max-width: min(320px, 86vw);
+    text-align: center;
+    display: flex; flex-direction: column; gap: 8px; align-items: center;
+  }
+  #boot .title { font-size: 15px; font-weight: 700; }
+  #boot .detail { font-size: 11px; opacity: 0.75; word-break: break-word; }
+  #boot .detail:empty { display: none; }
+  #boot.failed .card { pointer-events: auto; }
+</style>
+</head>
+<body>
+
+<div id="boot" role="status" aria-live="polite">
+  <div class="card">
+    <div class="title" id="boot-title">読み込み中…</div>
+    <div class="detail" id="boot-detail"></div>
+    <button class="btn" id="boot-retry" hidden>もう一度読み込む</button>
+  </div>
+</div>
+
+<div id="ui-top">
+  <div id="time-display">
+    <div class="date-line" id="date-line">&nbsp;</div>
+    <div class="clock"><span id="clock-hm">--:--</span><span class="sec">:<span id="clock-s">--</span></span></div>
+    <div class="activity" id="activity-line">&nbsp;</div>
+    <div class="next-activity" id="next-line">&nbsp;</div>
+    <button type="button" id="mood-chip" aria-expanded="false" hidden></button>
+  </div>
+  <div id="mood-popover" hidden aria-label="いまの気分と理由">
+    <div class="mood-head" id="mood-head"></div>
+    <div class="buff-list" id="mood-buff-list"></div>
+  </div>
+  <div id="ui-top-right">
+    <div id="weather-chip"></div>
+    <div id="view-shortcuts" aria-label="視点ショートカット">
+      <button type="button" id="view-window" hidden>窓</button>
+      <button type="button" id="view-photos" hidden>写真</button>
+      <button type="button" id="view-keepsakes" hidden>棚</button>
+      <button type="button" id="btn-log">予定</button>
+      <button type="button" id="btn-sky" hidden>空</button>
+      <button type="button" id="btn-sound" aria-pressed="false">♪</button>
+    </div>
+  </div>
+</div>
+
+<div id="log-panel" class="side-panel" hidden aria-label="今日の予定と記録">
+  <div class="panel-head"><span>今日の予定</span><button type="button" class="panel-close" aria-label="閉じる">×</button></div>
+  <div class="sched-list" id="sched-list"></div>
+  <div class="section-title">きょうの出来事</div>
+  <div class="diary-list" id="event-list"></div>
+  <div class="section-title">思い出・日記</div>
+  <div class="diary-list" id="diary-list"></div>
+</div>
+
+<div id="sky-panel" class="side-panel" hidden aria-label="天気と季節">
+  <div class="panel-head"><span>空と季節</span><button type="button" class="panel-close" aria-label="閉じる">×</button></div>
+  <div class="section-title">天気</div>
+  <div class="chip-row" id="sky-weather-row"></div>
+  <div class="section-title">季節</div>
+  <div class="chip-row" id="sky-season-row"></div>
+</div>
+
+<div id="bubble" aria-live="polite"></div>
+<div id="memory-card" aria-live="polite"><button type="button" class="close" aria-label="閉じる">×</button><div class="date"></div><div class="place"></div><div class="text"></div></div>
+<div id="action-menu" hidden role="menu" aria-label="アクション"><div class="am-head"><span id="action-menu-title"></span><button type="button" class="am-close" aria-label="閉じる">×</button></div><div class="am-list" id="action-menu-list"></div></div>
+<div id="action-queue" hidden aria-label="予定のアクション"></div>
+
+<div id="ui-bottom">
+  <div class="btn-row">
+    <button class="btn" id="btn-closer">近くで見る</button>
+    <button class="btn" id="btn-reset">視点を戻す</button>
+  </div>
+  <div class="time-tabs">
+    <button class="time-tab active" id="tab-now">いま</button>
+    <button class="time-tab" id="tab-morning">朝</button>
+    <button class="time-tab" id="tab-noon">昼</button>
+    <button class="time-tab" id="tab-evening">夕</button>
+    <button class="time-tab" id="tab-night">夜</button>
+  </div>
+</div>
+
+<script>
+// Loading and failure notice. It sits outside the modules: when three or main.js fails to load,
+// none of main.js runs. A load that finishes late still clears the notice.
+(() => {
+  // Every URL here is relative to the folder; served at .../room they would resolve one level
+  // up. A base, not a redirect: a host that strips the trailing slash would bounce a redirect forever.
+  if (!/\/$|\.html?$/.test(location.pathname)) {
+    const base = document.createElement('base');
+    base.href = `${location.pathname}/`;
+    document.head.prepend(base);
+  }
+  const SLOW_MS = 60000;
+  const box = document.getElementById('boot');
+  let state = 'loading';
+  const show = (title, detail) => {
+    box.hidden = false;
+    box.classList.add('failed');
+    document.getElementById('boot-title').textContent = title;
+    document.getElementById('boot-detail').textContent = String(detail).slice(0, 200);
+    document.getElementById('boot-retry').hidden = false;
+  };
+  const fail = (detail) => {
+    if (state === 'loaded' || state === 'failed') return;
+    state = 'failed';
+    show('読み込めませんでした', detail);
+  };
+  // slow is not failed: the files keep arriving, and the notice clears when they are all in
+  const timer = setTimeout(() => {
+    if (state !== 'loading') return;
+    state = 'slow';
+    show('読み込みに時間がかかっています', `${SLOW_MS / 1000} 秒たっても終わりません。回線を確かめるか、もう一度読み込んでください`);
+  }, SLOW_MS);
+  document.getElementById('boot-retry').addEventListener('click', () => location.reload());
+  // capture: a script element's load error does not bubble, and an onerror attribute needs CSP
+  // 'unsafe-hashes'. A failed import anywhere in the module graph fires on this one element.
+  window.addEventListener('error', (e) => {
+    if (e.target?.id === 'muse-main') fail('スクリプトを読み込めませんでした');
+    else if (e.target === window) fail(e.message || 'スクリプトのエラー');
+  }, true);
+  window.__museBoot = {
+    fail,
+    // window errors after loading may come from the host page; only the app reports its own
+    error(detail) {
+      if (state === 'failed') return;
+      state = 'failed';
+      show('表示を更新できませんでした', detail);
+    },
+    done() {
+      state = 'loaded';
+      clearTimeout(timer);
+      box.hidden = true;
+    },
+  };
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+// Added from script rather than written as a tag: the browser's look-ahead would fetch a written src
+// against the page URL before the base above is in place.
+(() => {
+  const main = document.createElement('script');
+  main.type = 'module';
+  main.id = 'muse-main';
+  main.src = './js/core/main.js';
+  document.body.append(main);
+})();
+</script>
+</body>
+</html>

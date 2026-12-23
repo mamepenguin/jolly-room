@@ -1,0 +1,14 @@
+{
+  "name": "jolly-room",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8795 --bind 127.0.0.1 --directory app",
+    "check": "sh scripts/check_all.sh http://127.0.0.1:8795"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  }
+}

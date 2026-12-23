@@ -1,0 +1,170 @@
+{
+ "id": "jolly",
+ "module": "../../../js/studio/character.js",
+ "glb": "jolly.glb",
+ "materialsFile": "materials.json",
+ "names": {
+  "body": "Body",
+  "face": "Face",
+  "anchorPrefix": "Anchor_",
+  "accessoryPrefix": "Acc_",
+  "seatAnchor": "Seat",
+  "legs": "^Leg_[LR]$",
+  "eyes": "^Eye_[LR]$",
+  "eyeHighlights": "^Eye_[LR]_Highlight$",
+  "decal": "^Mat_Blush$"
+ },
+ "fur": {
+  "color": "#ebdbbf",
+  "tip": "#fdf5e6",
+  "shade": "#e4cfab",
+  "layers": 36,
+  "length": 1.15,
+  "lie": 1.5,
+  "lock": 0.09,
+  "locks": 9,
+  "shine": 0.8,
+  "density": 1.0,
+  "hairs": 34,
+  "pressedBy": {
+   "Headphones": [[0.345, 0.375, 0.006, 0.112], [-0.345, 0.375, 0.006, 0.112]],
+   "Sunglasses": [[0.262, 0.402, 0.262, 0.024, 0.326, 0.402, 0.125], [-0.262, 0.402, 0.262, 0.024, -0.326, 0.402, 0.125]]
+  },
+  "strands": 100000
+ },
+ "face": { "y": 0.361, "hx": 0.27, "hy": 0.194, "narrow": 0.12, "blushAt": [0.17, 0.283, 0.06], "blush": "#ffc0be" },
+ "occluders": [
+  ["Character_Root", 0, 0.33, 0, 0.33],
+  ["Character_Root", 0, 0.02, 0, 0.34],
+  ["Character_Root", 0, -0.26, 0, 0.365],
+  ["Leg_L", 0.184, -0.62, 0.0, 0.135],
+  ["Leg_R", -0.184, -0.62, 0.0, 0.135],
+  ["Leg_L", 0.184, -0.69, 0.05, 0.1],
+  ["Leg_R", -0.184, -0.69, 0.05, 0.1],
+  ["Joint_Arm_L", 0.42, -0.06, 0, 0.1],
+  ["Joint_Arm_R", -0.42, -0.06, 0, 0.1],
+  ["Joint_Elbow_L", 0.5, -0.27, 0.02, 0.1, 1],
+  ["Joint_Elbow_R", -0.5, -0.27, 0.02, 0.1, 1],
+  ["Joint_Elbow_L", 0.51, -0.4, 0.03, 0.09, 1],
+  ["Joint_Elbow_R", -0.51, -0.4, 0.03, 0.09, 1]
+ ],
+ "accessories": {
+  "Sunglasses": { "dayParity": "even", "hours": [9, 17], "weather": ["sunny", "cloudy"] },
+  "Headphones": { "activities": ["pc", "relax"], "ways": ["pc", "music"] }
+ },
+ "body": { "closeBox": [[-0.5, -0.25, -0.42], [0.5, 0.95, 0.42]], "bodyBox": [[-0.55, -0.62, -0.5], [0.55, 0.95, 0.5]], "seatFallback": [0, -0.5, 0] },
+ "poses": {
+  "sit": {
+   "kind": "seat",
+   "legPitch": -1.2,
+   "eyesClosed": false,
+   "rest": {
+    "armL.lift": 0.62,
+    "armL.out": -0.34,
+    "armR.lift": 0.62,
+    "armR.out": -0.34,
+    "elbowL.bend": 0.15,
+    "elbowR.bend": 0.15,
+    "elbowL.in": 0.35,
+    "elbowR.in": 0.35
+   }
+  },
+  "lie": {
+   "kind": "lie",
+   "backDepth": 0.36,
+   "legPitch": 0,
+   "eyesClosed": true,
+   "rest": { "armL.lift": 0, "armL.out": -0.24, "armR.lift": 0, "armR.out": -0.24 }
+  },
+  "stand": {
+   "kind": "stand",
+   "legPitch": 0,
+   "eyesClosed": false,
+   "rest": { "elbowL.bend": 0.16, "elbowR.bend": 0.16, "elbowL.in": 0.12, "elbowR.in": 0.12 }
+  }
+ },
+ "eyesClosedScale": 0.14,
+ "rig": {
+  "parts": {
+   "armL": { "node": "Joint_Arm_L", "axes": { "lift": ["x", -1, -0.5, 2.6], "out": ["z", 1, -0.7, 0.85] } },
+   "armR": { "node": "Joint_Arm_R", "axes": { "lift": ["x", -1, -0.5, 2.6], "out": ["z", -1, -0.7, 0.85] } },
+   "elbowL": { "node": "Joint_Elbow_L", "axes": { "bend": ["x", -1, -0.1, 2.0], "in": ["z", -1, -0.4, 1.6] }, "with": "armL" },
+   "elbowR": { "node": "Joint_Elbow_R", "axes": { "bend": ["x", -1, -0.1, 2.0], "in": ["z", 1, -0.4, 1.6] }, "with": "armR" },
+   "legL": { "node": "Leg_L", "axes": { "swing": ["x", -1, -0.7, 0.7] } },
+   "legR": { "node": "Leg_R", "axes": { "swing": ["x", -1, -0.7, 0.7] } }
+  },
+  "hipCarry": [0.07, 0.25],
+  "stroke": 0.8,
+  "lidAt": 0.35,
+  "lidYaw": 0.31,
+  "lidDepth": -0.02,
+  "gaze": [0.014, 0.009],
+  "mouth": "Mouth",
+  "mouthOpen": 2.6,
+  "head": "Head_Top",
+  "pivots": { "seat": "Seat", "stand": "Feet", "lie": "Chest" },
+  "walk": { "legs": ["legL.swing", "legR.swing"], "arms": ["armL.lift", "armR.lift"] },
+  "twitch": ["armL.lift", "armR.lift"],
+  "hands": { "L": { "anchor": "Hand_L", "offset": [-0.03, 0, 0.05] }, "R": { "anchor": "Hand_R", "offset": [0.03, 0, 0.05] } },
+  "absent": ["earL.flick", "earL.fold", "earR.flick", "earR.fold"]
+ },
+ "reach": {
+  "tolerance": 0.15,
+  "arms": { "R": "armR", "L": "armL" },
+  "seat": {
+   "front": {
+    "lift": 0.95,
+    "out": -0.3,
+    "pitch": 0.15,
+    "yaw": 0,
+    "hand": { "L": [-0.309, 0.224, 0.557], "R": [0.309, 0.224, 0.557], "both": [0, 0.224, 0.557] }
+   },
+   "right": {
+    "lift": 0.8,
+    "out": -0.4,
+    "pitch": 0.35,
+    "yaw": -0.6,
+    "hand": { "L": [0.086, 0.065, 0.584], "R": [0.514, 0.065, 0.292], "both": [0.3, 0.065, 0.438] }
+   },
+   "left": {
+    "lift": 0.8,
+    "out": -0.4,
+    "pitch": 0.35,
+    "yaw": 0.6,
+    "hand": { "L": [-0.514, 0.065, 0.292], "R": [-0.086, 0.065, 0.584], "both": [-0.3, 0.065, 0.438] }
+   }
+  },
+  "stand": {
+   "low": {
+    "lift": 0.8,
+    "out": -0.6,
+    "pitch": 0.4,
+    "yaw": 0,
+    "hand": { "L": [-0.161, 0.29, 0.578], "R": [0.161, 0.29, 0.578], "both": [0, 0.29, 0.578] }
+   },
+   "front": {
+    "lift": 1,
+    "out": -0.65,
+    "pitch": 0.1,
+    "yaw": 0,
+    "hand": { "L": [-0.137, 0.523, 0.524], "R": [0.137, 0.523, 0.524], "both": [0, 0.523, 0.524] }
+   },
+   "mid": {
+    "lift": 1.3,
+    "out": -0.6,
+    "pitch": 0,
+    "yaw": 0,
+    "hand": { "L": [-0.161, 0.705, 0.523], "R": [0.161, 0.705, 0.523], "both": [0, 0.705, 0.523] }
+   },
+   "high": {
+    "lift": 1.85,
+    "out": -0.3,
+    "pitch": 0,
+    "yaw": 0,
+    "hand": { "L": [-0.309, 0.97, 0.51], "R": [0.309, 0.97, 0.51], "both": [0, 0.97, 0.51] }
+   }
+  }
+ },
+ "fill": 0.55,
+ "adapt": 0.55
+}

@@ -1,0 +1,685 @@
+import * as THREE from 'three';
+import { makeAnimator, checkClip } from './animator.js';
+import { makeWalker } from './locomotion.js';
+import { holds, checkCondition } from './rules.js';
+import { idleOffset } from './motion.js';
+import { holdsOf } from './roles.js';
+import { reachBend } from './reach.js';
+import { resolveTemplate } from './clock.js';
+
+// Runs a character's motion from its behaviour pack ("motion", "reactions"): the activity's loop
+// and actions, random actions, small motions (blink, gaze, sway, twitches, breath), walking between
+// places, and reactions with lines when it or a room part is tapped. Nothing here knows a clip,
+// activity or line; it only follows the pack.
+//
+// behaviour pack "motion":
+//   clips: { name: clip }                                     (animator.js)
+//   activities: { id: { loop: clip, gaze?: [x, y], sway?: scale of micro.sway (0 = none),
+//                       twitch?: scale of micro.twitch (0 = none),
+//                       actions?: { every: [s, s], pick: [[clip or errand, weight, when?], ...] } } }
+//   errands: { name: { place, pose, clip, loop?, close?: { azimuthDeg, elevationDeg } } }   walk to a
+//            place of the room's walk.stand, play the clip there (over the loop), walk back; close is
+//            the close-up there
+//   props: { prop: { hand, held } }   (props.js); a clip holding a prop starts and ends with it put down
+//   random: { every: [s, s], pick: [[clip, weight, when?], ...], skip: [activity id] }
+//   micro: { blink: { every, length, double }, gaze: { every, x, y, viewer }, sway: { roll, yaw, period, yawPeriod },
+//            twitch: { every, amount, length } }   (the character pack's rig.twitch parts)
+//   walk: gait (locomotion.js)
+// behaviour pack "idle": the breath (motion.js), on the body
+// behaviour pack "reactions":
+//   character: [{ when?, clip?, lines: [line] }]   the first whose condition holds
+//   targets: { room target id | "*": reaction or [reaction, ...] }   reaction: { when?, clip?, lines };
+//            the first that holds of: the "*" ones with a "when", the target's, the other "*" ones
+//   (clip: a name, or a list to pick from)
+//   arrive: { activity id: { chance: 0-1, lines } }
+//   leave: { activity id: { chance: 0-1, lines } }   said on setting off from it (an away one: on coming back)
+//   actions: { clip: { chance: 0-1, lines } }   a line as an activity's action, a random one or an errand's starts
+//   bubbleSeconds: s
+// behaviour pack "memories" (with a memory pack, memory.js):
+//   fit: how many times likelier a memory that fits the moment comes to mind
+//   talk: { activities: [id], every: [s, s], chance: 0-1, quiet: s }   now and then, in these
+//         activities, a line of a memory; not within `quiet` s of another line
+//   visit: { errand, activities: [id], every: [s, s], chance: 0-1 }   now and then the errand to the
+//          photos: there it looks at one, says its line and plays its moves
+//   gestures: { name: clip }   the moves memories name
+//   tap: { clip?, skip?: [id] }   a tapped photo: it turns to it and says a line of it, but not in
+//         the `skip` activities (asleep)
+// A line is "text" or { text, when }.
+// An activity with "away" puts the character out of sight at its place until the next one starts.
+
+export { seededRandom } from './random.js';
+
+/** Throws on motion or reaction settings that name what the packs do not have. */
+export function checkMotion({ behavior, character, room, channels, places }) {
+  const M = behavior.motion, X = behavior.reactions;
+  const where = `behaviour pack ${behavior.id}`;
+  if (!M || !X) throw new Error(`${where}: needs "motion" and "reactions"`);
+  const ids = behavior.activities.map((a) => a.id);
+  const needs = Object.keys(behavior.day?.needs ?? {});
+  const moodExtra = { moodIds: Object.keys(behavior.moods?.moods ?? {}), buffIds: Object.keys(behavior.moods?.buffs ?? {}) };
+  for (const [name, clip] of Object.entries(M.clips)) checkClip(name, clip, channels);
+  const clip = (name, at) => { if (!M.clips[name]) throw new Error(`${where}: ${at} names clip "${name}", not in motion.clips`); };
+  const errands = M.errands ?? {};
+  const picks = (list, at, errandsToo = false) => list.forEach(([name, w, when], i) => {
+    if (errandsToo && errands[name]) {
+      if (M.clips[name]) throw new Error(`${where}: "${name}" is both a clip and an errand`);
+    } else {
+      clip(name, `${at}[${i}]`);
+      if (!M.clips[name].length) throw new Error(`${where}: ${at}[${i}] "${name}" is a loop; actions need a length`);
+    }
+    if (!(w > 0)) throw new Error(`${where}: ${at}[${i}] weight must be > 0`);
+    checkCondition(when, `${where}: ${at}[${i}]`, ids, needs, moodExtra);
+  });
+  const num = (v, at, min = -Infinity) => { if (typeof v !== 'number' || !Number.isFinite(v) || v < min) throw new Error(`${where}: ${at} is a number${min > -Infinity ? ` ≥ ${min}` : ''}`); };
+  const positive = (v, at) => { if (!(typeof v === 'number' && v > 0 && Number.isFinite(v))) throw new Error(`${where}: ${at} is a number > 0`); };
+  const pair = (v, at) => { if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite)) throw new Error(`${where}: ${at} is [x, y]`); };
+  const span = (v, at) => { if (!Array.isArray(v) || v.length !== 2 || !(v[0] > 0) || v[1] < v[0]) throw new Error(`${where}: ${at} is [min s, max s]`); };
+  for (const id of ids) if (!M.activities[id]) throw new Error(`${where}: motion.activities has no "${id}"`);
+  for (const [id, a] of Object.entries(M.activities)) {
+    if (!ids.includes(id)) throw new Error(`${where}: motion.activities.${id} is not an activity`);
+    clip(a.loop, `motion.activities.${id}.loop`);
+    if (a.sway !== undefined) num(a.sway, `motion.activities.${id}.sway`, 0);
+    if (a.twitch !== undefined) num(a.twitch, `motion.activities.${id}.twitch`, 0);
+    if (a.gaze !== undefined) pair(a.gaze, `motion.activities.${id}.gaze`);
+    if (a.actions) { span(a.actions.every, `motion.activities.${id}.actions.every`); picks(a.actions.pick, `motion.activities.${id}.actions.pick`, true); }
+  }
+  span(M.random.every, 'motion.random.every');
+  picks(M.random.pick, 'motion.random.pick');
+  for (const id of M.random.skip ?? []) if (!ids.includes(id)) throw new Error(`${where}: motion.random.skip "${id}" is not an activity`);
+  for (const [name, E] of Object.entries(errands)) {
+    const at = `motion.errands.${name}`;
+    if (!room.walk?.stand?.[E.place]) throw new Error(`room pack ${room.id}: walk.stand has no "${E.place}" (${where}: ${at}.place)`);
+    if (character.poses[E.pose]?.kind !== 'stand') throw new Error(`${where}: ${at}.pose is a pose of kind "stand" of character pack ${character.id}`);
+    clip(E.clip, `${at}.clip`);
+    if (!M.clips[E.clip].length) throw new Error(`${where}: ${at}.clip "${E.clip}" is a loop; an errand's clip needs a length`);
+    if (E.loop !== undefined) { clip(E.loop, `${at}.loop`); if (!M.clips[E.loop].loop) throw new Error(`${where}: ${at}.loop "${E.loop}" is not a loop`); }
+    if (E.close !== undefined && (!Number.isFinite(E.close?.azimuthDeg) || !Number.isFinite(E.close?.elevationDeg))) throw new Error(`${where}: ${at}.close needs azimuthDeg and elevationDeg`);
+  }
+  // a held prop goes back to rest only by its clip: a loop never ends, and a clip that ends holding
+  // would drop it where it is
+  const holdTracks = new Set(Object.keys(M.props ?? {}).map((p) => `${p}.hold`));
+  for (const [name, c] of Object.entries(M.clips)) {
+    for (const [ch, track] of Object.entries(c.tracks ?? {})) {
+      if (!holdTracks.has(ch)) continue;
+      if (c.loop || !Array.isArray(track)) throw new Error(`${where}: clips.${name}.tracks.${ch}: a hold is keyframes of an action clip`);
+      if (track[0][1] !== 0 || track[track.length - 1][1] !== 0 || track[track.length - 1][0] > c.length) throw new Error(`${where}: clips.${name}.tracks.${ch} starts and ends at 0 within the clip`);
+    }
+  }
+  for (const k of ['blink', 'gaze', 'twitch']) span(M.micro[k]?.every, `motion.micro.${k}.every`);
+  positive(M.micro.blink.length, 'motion.micro.blink.length');
+  num(M.micro.blink.double, 'motion.micro.blink.double', 0);
+  for (const k of ['x', 'y', 'viewer']) num(M.micro.gaze[k], `motion.micro.gaze.${k}`, 0);
+  for (const k of ['roll', 'yaw']) num(M.micro.sway?.[k], `motion.micro.sway.${k}`, 0);
+  for (const k of ['period', 'yawPeriod']) positive(M.micro.sway?.[k], `motion.micro.sway.${k}`);
+  for (const k of ['amount', 'length']) positive(M.micro.twitch[k], `motion.micro.twitch.${k}`);
+  for (const k of ['speed', 'stepRate', 'ease', 'turnRate']) positive(M.walk[k], `motion.walk.${k}`);
+  for (const k of ['legSwing', 'armSwing', 'roll', 'twist', 'bounce', 'sink']) num(M.walk[k], `motion.walk.${k}`, 0);
+  for (const k of ['time', 'height']) positive(M.walk.hop?.[k], `motion.walk.hop.${k}`);
+  num(M.walk.hop.sink, 'motion.walk.hop.sink', 0);
+  // the breath runs every frame: a slip in it would only show after loading
+  const breath = idleOffset(behavior.idle, 1);
+  if (![breath.x, breath.y, breath.z].every(Number.isFinite)) throw new Error(`${where}: idle needs numbers (amplitude, speed)`);
+  const lines = (list, at) => {
+    if (!Array.isArray(list) || !list.length) throw new Error(`${where}: ${at} is a list of lines`);
+    list.forEach((l, i) => { if (typeof l !== 'string') checkCondition(l.when, `${where}: ${at}[${i}]`, ids, needs, moodExtra); });
+  };
+  // a reaction plays its clip once: a loop would never end; and it does not pick things up
+  const clips = (c, at) => [c ?? []].flat().forEach((n) => {
+    clip(n, at);
+    if (M.clips[n].loop) throw new Error(`${where}: ${at} "${n}" is a loop; reactions need a length`);
+    if (Object.keys(M.clips[n].tracks ?? {}).some((ch) => holdTracks.has(ch))) throw new Error(`${where}: ${at} "${n}" holds a prop; reactions do not`);
+  });
+  X.character.forEach((r, i) => { checkCondition(r.when, `${where}: reactions.character[${i}]`, ids, needs, moodExtra); clips(r.clip, `reactions.character[${i}]`); lines(r.lines, `reactions.character[${i}].lines`); });
+  for (const [id, list] of Object.entries(X.targets)) {
+    if (id !== '*' && !room.stage && !room.targets[id]) throw new Error(`${where}: reactions.targets.${id} is not a target of room pack ${room.id}`);
+    [list].flat().forEach((r, i) => {
+      const at = `reactions.targets.${id}${Array.isArray(list) ? `[${i}]` : ''}`;
+      checkCondition(r.when, `${where}: ${at}`, ids, needs, moodExtra);
+      clips(r.clip, at);
+      lines(r.lines, `${at}.lines`);
+    });
+  }
+  for (const [name, r] of Object.entries(X.actions ?? {})) {
+    if (!M.clips[name]) throw new Error(`${where}: reactions.actions.${name} is not a clip`);
+    num(r.chance, `reactions.actions.${name}.chance`, 0);
+    lines(r.lines, `reactions.actions.${name}.lines`);
+  }
+  for (const key of ['arrive', 'leave']) {
+    for (const [id, r] of Object.entries(X[key] ?? {})) {
+      if (!ids.includes(id)) throw new Error(`${where}: reactions.${key}.${id} is not an activity`);
+      if (r.chance !== undefined) num(r.chance, `reactions.${key}.${id}.chance`, 0);
+      lines(r.lines, `reactions.${key}.${id}.lines`);
+    }
+  }
+  for (const place of new Set(places)) {
+    if (!room.walk?.stand?.[place]) throw new Error(`room pack ${room.id}: walk.stand has no "${place}"`);
+  }
+  for (const [place, P] of Object.entries(room.walk?.perch ?? {})) {
+    const ok = room.walk.stand[place] && Array.isArray(P.at) && P.at.length === 3 && P.at.every(Number.isFinite) && Number.isFinite(P.yaw);
+    if (!ok) throw new Error(`room pack ${room.id}: walk.perch.${place} needs a place of walk.stand, "at": [x, y, z] and "yaw"`);
+    if (!Object.values(character.poses).some((p) => p.kind === 'seat')) throw new Error(`character pack ${character.id}: a perch needs a pose of kind "seat"`);
+    if (!(M.walk.hop.settle > 0)) throw new Error(`${where}: motion.walk.hop.settle is needed for walk.perch`);
+  }
+  for (const pair of room.walk?.direct ?? []) {
+    if (!Array.isArray(pair) || pair.length !== 2 || pair.some((p) => !room.walk.stand[p])) throw new Error(`room pack ${room.id}: walk.direct ${JSON.stringify(pair)} is not two places of walk.stand`);
+  }
+  if (!character.poses.stand || character.poses.stand.kind !== 'stand') throw new Error(`character pack ${character.id}: poses.stand of kind "stand" is needed to walk`);
+  const MB = behavior.memories;
+  if (MB) {
+    const at = (k) => `memories.${k}`;
+    positive(MB.fit, at('fit'));
+    const acts = (list, k) => { if (!Array.isArray(list) || list.some((id) => !ids.includes(id))) throw new Error(`${where}: ${at(k)} is a list of activity ids`); };
+    const chance = (v, k) => { if (!(v >= 0 && v <= 1)) throw new Error(`${where}: ${at(k)} is 0-1`); };
+    if (MB.talk) {
+      acts(MB.talk.activities, 'talk.activities'); span(MB.talk.every, at('talk.every')); chance(MB.talk.chance, 'talk.chance');
+      if (MB.talk.quiet !== undefined) num(MB.talk.quiet, at('talk.quiet'), 0);
+    }
+    if (MB.visit) {
+      if (!errands[MB.visit.errand]) throw new Error(`${where}: ${at('visit.errand')} "${MB.visit.errand}" is not in motion.errands`);
+      acts(MB.visit.activities, 'visit.activities'); span(MB.visit.every, at('visit.every')); chance(MB.visit.chance, 'visit.chance');
+      for (const id of MB.visit.activities) if (behavior.activities.find((a) => a.id === id).away) throw new Error(`${where}: ${at('visit.activities')} "${id}" is away`);
+    }
+    if (!MB.gestures || typeof MB.gestures !== 'object') throw new Error(`${where}: ${at('gestures')} is { name: clip }`);
+    for (const [g, c] of Object.entries(MB.gestures)) clips(c, at(`gestures.${g}`));
+    if (MB.tap?.clip !== undefined) clips(MB.tap.clip, at('tap.clip'));
+    if (MB.tap?.skip !== undefined) acts(MB.tap.skip, 'tap.skip');
+  }
+}
+
+/**
+ * memories (optional, with a memory pack): what the core recalls for it
+ *   { random, any(), talk(ctx) → line | null, visit(ctx) → { id, point, line, clips } | null }
+ */
+export function makeDirector({ behavior, character, arms = null, rig, props, group, room, camera, bubble, random, conditionContext, memories = null, clockNow = null, mood = null, onEvent = null }) {
+  const M = behavior.motion, X = behavior.reactions;
+  const MB = memories && behavior.memories;
+  const pose = (ch, dt) => { rig.apply(ch, dt); props?.apply(ch); };
+  const rest = () => pose({});
+  // clips that hold a prop: what they pick up they put down only at their end
+  const holdTracks = Object.keys(M.props ?? {}).map((p) => `${p}.hold`);
+  const holding = new Set(Object.entries(M.clips).filter(([, c]) => holdTracks.some((h) => c.tracks?.[h])).map(([n]) => n));
+  const slotsHeld = holdsOf(M);
+  const armsOf = (slot) => (M.props[slot].hand === 'both' ? [arms.L, arms.R] : [arms[M.props[slot].hand]]);
+  const busy = () => holding.has(anim.action);
+  let bindLater = null;   // the activity whose props to bind once the prop in hand is put back
+  let errand = null;     // { name, stage: 'out' | 'use' | 'back' } on an errand of the activity
+  let deferred = null;   // { act, then }: a goTo waiting for a held prop to be put down
+  const anim = makeAnimator(M.clips, rig.restOf, rig.tied);
+  const walker = makeWalker({ character, group, room, gait: M.walk, limbs: rig.walk });
+  const events = [];
+  let t = 0;
+  let frozen = false;
+  let quiet = false;     // breath only: no actions or small motions (tests measure the breath)
+  let paused = false;    // nothing advances; the pose stays where it was (tests pose it in place)
+  let last = {};
+  let swayK = 1;         // the activity's sway scale, eased
+  let activity = null;
+  let walking = false;
+  let nextAction = Infinity, nextRandom = Infinity;
+  let blink = { next: 0, t: -1, double: false };
+  let gaze = { next: 0, x: 0, y: 0, tx: 0, ty: 0 };
+  let twitch = { next: 0, t: -1, which: [] };
+  let attention = null;      // { yaw, gx, gy, t, length } turning toward something tapped
+  const lastLine = new Map();
+  let lastSaid = -Infinity;
+  let nextTalk = null, nextVisit = null;   // memories: when to think of saying or visiting next
+  const head = character.anchors[character.pack.rig.head];
+
+  const between = ([a, b]) => a + random() * (b - a);
+  const log = (type, name) => { events.push({ t: +t.toFixed(2), type, name }); if (events.length > 500) events.shift(); };
+  // On the way the character is awake: it answers as the activity it left, unless that one
+  // sleeps (eyes closed), then as the one it goes to.
+  let from = null;
+  const awakeIn = (a) => a && !character.pack.poses[a.pose]?.eyesClosed;
+  // asleep in its activity's pose (a nap as well as the night): no random moves, memories or tap talk
+  const asleep = () => Boolean(activity && !awakeIn(activity));
+  const ctx = () => conditionContext((walking && awakeIn(from) ? from : activity)?.id);
+  const pick = (list) => {
+    const ok = list.filter(([, , when]) => holds(when, ctx()));
+    const total = ok.reduce((s, [, w]) => s + w, 0);
+    let r = random() * total;
+    for (const [name, w] of ok) if ((r -= w) <= 0) return name;
+    return ok[ok.length - 1]?.[0] ?? null;
+  };
+  const lineFrom = (key, list) => {
+    const ok = list.filter((l) => typeof l === 'string' || holds(l.when, ctx())).map((l) => (typeof l === 'string' ? l : l.text));
+    if (!ok.length) return null;
+    // not the same line twice in a row
+    const fresh = ok.length > 1 ? ok.filter((l) => l !== lastLine.get(key)) : ok;
+    const line = fresh[Math.floor(random() * fresh.length)];
+    lastLine.set(key, line);
+    return clockNow ? resolveTemplate(line, clockNow) : line;
+  };
+  const say = (text) => {
+    if (!text) return;
+    bubble.show(text, (v) => head.getWorldPosition(v), X.bubbleSeconds ?? 3, t);
+    lastSaid = t;
+    log('line', text);
+  };
+  const oneOf = (c) => (Array.isArray(c) ? c[Math.floor(random() * c.length)] : c);
+  const playAction = (name, kind, onEnd) => {
+    if (!name) return;
+    const reaches = Object.fromEntries((slotsHeld[name] ?? []).filter((s) => activity?.reach?.[s]).map((s) => [s, activity.reach[s]]));
+    anim.play(name, onEnd, Object.keys(reaches).length ? reachBend(M.clips[name], reaches, armsOf) : null);
+    log(kind, name);
+    const a = X.actions?.[name];
+    if (a && kind !== 'reaction' && kind !== 'play' && random() < a.chance) say(lineFrom(`action:${name}`, a.lines));
+  };
+
+  const lookAt = (point, length) => {
+    const d = directionOf(point);
+    attention = { yaw: d.yaw, gx: Math.max(-1, Math.min(1, d.yaw * 1.5)), gy: Math.max(-1, Math.min(1, d.up * 2)), t: 0, length };
+  };
+  // clips one after another, then `then` (stops if interrupted: done === false)
+  const playInTurn = (names, then, ok) => {
+    if (!names.length) { then(); return; }
+    playAction(names[0], 'memory', (done = true) => { if (done && ok()) playInTurn(names.slice(1), then, ok); });
+  };
+
+  // an errand: walk to its place, play its clip, walk back to the activity's place; the memories'
+  // errand also looks at a photo, says its line and plays its moves after the clip
+  function startErrand(name) {
+    const E = M.errands[name];
+    // an errand that more places can take goes to one the character is not at
+    const others = (E.places ?? [E.place]).filter((p) => p !== activity.place);
+    const place = others.length > 1 ? others[Math.floor(random() * others.length)] : others[0] ?? E.place;
+    const mine = { name, stage: 'out', place };
+    errand = mine;
+    from = activity;
+    walking = true;
+    anim.setBase(null);
+    nextAction = nextRandom = Infinity;
+    log('errand', name);
+    walker.goTo({ place, pose: E.pose }, () => {
+      if (errand !== mine) return;
+      walking = false;
+      mine.stage = 'use';
+      anim.setBase(E.loop ?? null);
+      const recall = MB?.visit?.errand === name ? memories.visit(ctx()) : null;
+      if (recall) {
+        const length = [E.clip, ...recall.clips].reduce((s, c) => s + M.clips[c].length, 0);
+        lookAt(recall.point, length);
+        say(recall.line);
+        log('memory', recall.id);
+      }
+      const alive = () => errand === mine && !deferred && !frozen;
+      playAction(E.clip, 'errand', () => {
+        if (!alive()) return;
+        playInTurn(recall?.clips ?? [], goBack, alive);
+      });
+      function goBack() {
+        mine.stage = 'back';
+        walking = true;
+        anim.setBase(null);
+        walker.goTo({ place: activity.place, pose: activity.pose }, () => {
+          if (errand !== mine) return;
+          errand = null;
+          walking = false;
+          log('back', name);
+          settle();
+        });
+      }
+    });
+  }
+  // ends an errand where it is; `home` puts the character back at the activity's place
+  function dropErrand(home) {
+    if (!errand) return;
+    errand = null;
+    if (home) { walker.place({ place: activity.place, pose: activity.pose }); walking = false; }
+  }
+
+  function settle(instant = false) {
+    const A = activity.motion;
+    anim.setBase(A.loop, instant, activity.arms ?? null);
+    nextAction = t + (A.actions ? between(A.actions.every) : Infinity);
+    nextRandom = t + between(M.random.every);
+  }
+
+  // out of sight at an away activity's place; back in sight on setting off
+  const show = (act) => { group.visible = !act?.away; };
+  const away = () => Boolean(activity?.away) && !walking && !walker.moving && !deferred;
+
+  function arrived() {
+    walking = false;
+    show(activity);
+    log('arrive', activity.id);
+    settle();
+    const a = activity.arrive ?? X.arrive?.[activity.id];
+    if (a && random() < (a.chance ?? 1)) say(lineFrom(`arrive:${activity.id}`, a.lines));
+    onArrive?.(activity);
+  }
+  let onArrive = null;
+
+  const local = new THREE.Vector3();
+  const inv = new THREE.Matrix4();
+  // yaw (rad, + to the character's left) and height of a world point seen from the character
+  function directionOf(point) {
+    group.updateMatrixWorld(true);
+    local.copy(point).applyMatrix4(inv.copy(group.matrixWorld).invert());
+    return { yaw: Math.atan2(local.x, local.z), up: Math.atan2(local.y - head.position.y * 0.6, Math.hypot(local.x, local.z)) };
+  }
+
+  // memories draw from their own random numbers: the rest of the motion stays as it was without them
+  const betweenM = ([a, b]) => a + memories.random() * (b - a);
+  function recallNow() {
+    const id = activity.id;
+    if (MB.talk) {
+      nextTalk ??= t + betweenM(MB.talk.every);
+      if (t >= nextTalk) {
+        nextTalk = t + betweenM(MB.talk.every);
+        if (MB.talk.activities.includes(id) && !asleep() && !bubble.text && t - lastSaid >= (MB.talk.quiet ?? 0) && memories.random() < MB.talk.chance) {
+          const line = memories.talk(ctx());
+          if (line) { say(line); log('memory', 'talk'); }
+        }
+      }
+    }
+    if (MB.visit) {
+      nextVisit ??= t + betweenM(MB.visit.every);
+      if (t >= nextVisit) {
+        nextVisit = t + betweenM(MB.visit.every);
+        if (MB.visit.activities.includes(id) && !asleep() && !anim.action && memories.any() && memories.random() < MB.visit.chance) startErrand(MB.visit.errand);
+      }
+    }
+  }
+
+  return {
+    events,
+    get walking() { return walking || walker.moving || Boolean(deferred); },
+    get errand() { return errand?.name ?? null; },
+    /** The way (rad, + to its left) it is turning to look, while it does (tests). */
+    get looking() { return attention && +attention.yaw.toFixed(3); },
+    /** 'out' | 'use' | 'back' on an errand. */
+    get errandStage() { return errand?.stage ?? null; },
+    /** The place the errand under way goes to. */
+    get errandPlace() { return errand?.place ?? null; },
+    /** Out of sight at an away activity. */
+    get away() { return away(); },
+    get segment() { return walker.segment; },
+    get action() { return anim.action; },
+    /** The way's first action that holds a prop, else its first one (sheets). */
+    get mainAction() {
+      const list = (activity?.motion.actions?.pick ?? []).filter(([c]) => M.clips[c]);
+      return (list.find(([c]) => holding.has(c)) ?? list[0])?.[0] ?? null;
+    },
+    get activity() { return activity?.id ?? null; },
+    /** First placement, without walking. */
+    place(act, poseName) {
+      activity = act;
+      walking = false;
+      deferred = null;
+      if (errand) dropErrand(false);
+      twitch.t = -1;
+      anim.cut();
+      props?.bind(act.bind);
+      bindLater = null;
+      walker.place({ place: act.place, pose: poseName });
+      show(act);
+      settle(true);
+    },
+    /** A new activity: walk there (rest of the day) and settle. `then` runs on arrival. */
+    goTo(act, then) {
+      if (!frozen && busy()) { deferred = { act, then }; nextAction = nextRandom = Infinity; return; }
+      deferred = null;
+      if (errand) { dropErrand(false); walking = false; }
+      if (!walking) from = activity;
+      const leaving = activity;
+      activity = act;
+      props?.bind(act.bind);
+      bindLater = null;
+      if (frozen) {
+        walker.place({ place: act.place, pose: act.pose });
+        show(act);
+        log('arrive', act.id);
+        settle();
+        then?.(act);
+        rest();
+        return;
+      }
+      onArrive = then;
+      anim.stop();
+      anim.setBase(null);
+      nextAction = nextRandom = Infinity;
+      const wasAway = !group.visible;
+      group.visible = true;
+      walking = true;
+      log('walk', act.id);
+      const l = leaving && X.leave?.[leaving.id];
+      if (l && (wasAway || !leaving.away) && random() < (l.chance ?? 1)) say(lineFrom(`leave:${leaving.id}`, l.lines));
+      walker.goTo({ place: act.place, pose: act.pose }, arrived);
+    },
+    /** Ends a walk at once and stops every motion until thaw(); the character is at rest. */
+    freeze() {
+      frozen = true;
+      const d = deferred;
+      deferred = null;
+      dropErrand(true);
+      anim.cut();
+      if (d) this.goTo(d.act, d.then);
+      walker.finish();
+      bubble.hide();
+      rest();
+    },
+    thaw() { frozen = false; },
+    set paused(v) { paused = v; },
+    set quiet(v) { quiet = v; if (v) { if (busy()) anim.cut(); else anim.stop(); } },
+    /** The same activity at another hour, or a new one at the same place: no walk. */
+    setActivity(act) {
+      if (deferred) { deferred.act = act; return; }
+      // a prop in hand is let go first: the new way's props come to hand after
+      if (!busy()) { props?.bind(act.bind); bindLater = null; } else bindLater = act;
+      if (activity?.id === act.id && activity?.way === act.way && activity?.place === act.place) { activity = act; return; }
+      activity = act;
+      if (errand) return;
+      if (!walker.moving) settle();
+    },
+    get frozen() { return frozen; },
+    finishWalk() {
+      const d = deferred, away = Boolean(errand);
+      deferred = null;
+      dropErrand(true);
+      if (d || away) anim.cut();
+      if (d) this.goTo(d.act, d.then);
+      else if (away) settle();
+      walker.finish();
+    },
+    play(name) { playAction(name, 'play'); },
+    /** Starts one of the behaviour pack's errands now (tests). */
+    runErrand(name) {
+      if (!M.errands?.[name]) throw new Error(`errand "${name}" is not in the behaviour pack`);
+      if (!walker.moving && !errand && !deferred && !busy()) { anim.stop(); startErrand(name); }
+    },
+    /** Starts the memories' errand now (tests); false when it cannot. */
+    visitPhotos() {
+      if (!MB?.visit || walker.moving || errand || deferred || busy() || away()) return false;
+      anim.stop();
+      startErrand(MB.visit.errand);
+      return true;
+    },
+    /** Says a memory line now, as the talk would (sheets and videos); false when it has none. */
+    talkNow() {
+      if (!MB || away() || frozen) return false;
+      const line = memories.talk(ctx());
+      if (line) { say(line); log('memory', 'talk'); }
+      return Boolean(line);
+    },
+    /** A tapped photo or keepsake ({ point, line, clips? }): turns to it, plays clips (or tap.clip) and says the line; false when it does not answer. */
+    recall({ point, line, clips = null }) {
+      if (!MB || away() || frozen || asleep() || (MB.tap?.skip ?? []).includes(activity?.id)) return false;
+      const list = Array.isArray(clips) && clips.length ? clips : null;
+      if (!walker.moving && !errand && !busy()) {
+        if (list) {
+          const alive = () => !walker.moving && !errand && !frozen && !asleep();
+          playInTurn(list, () => {}, alive);
+        } else if (MB.tap?.clip) {
+          playAction(oneOf(MB.tap.clip), 'reaction');
+        }
+      }
+      const dur = list ? Math.max(3, list.reduce((s, c) => s + (M.clips[c]?.length ?? 0), 0)) : 3;
+      lookAt(point, dur);
+      log('react', 'photo');
+      onEvent?.('recall');
+      say(line);
+      return true;
+    },
+    /** Speaks a line with an optional reaction clip and gaze toward `point` or camera. */
+    sayText(text, { clip = null, point = null, look = true } = {}) {
+      if (away() || frozen || !text) return false;
+      if (clip && M.clips[clip] && !walker.moving && !errand && !busy()) playAction(clip, 'reaction');
+      if (look && !asleep()) {
+        const to = point ? directionOf(point) : directionOf(camera.position);
+        attention = { yaw: to.yaw, gx: Math.max(-1, Math.min(1, to.yaw * 1.5)), gy: point ? Math.max(-1, Math.min(1, to.up * 2)) : 0.2, t: 0, length: 2.5 };
+      }
+      say(text);
+      return true;
+    },
+    /** Gentle petting interaction: plays shy/cheerSit (or sleep mumble) and says a warm line. */
+    pet() {
+      if (away() || frozen) return false;
+      if (asleep()) {
+        if (!walker.moving && !busy() && M.clips.sleepShift) playAction('sleepShift', 'reaction');
+        onEvent?.('pet');
+        say(oneOf(['すぅ…くすぐったい…', 'むにゃ…なでなで…']));
+        log('react', 'pet');
+        return true;
+      }
+      if (!walker.moving && !errand && !busy()) {
+        const clip = M.clips.shy ? 'shy' : (M.clips.wave ? 'wave' : null);
+        if (clip) playAction(clip, 'reaction');
+      }
+      onEvent?.('pet');
+      say(oneOf(['えへへ、くすぐったいよ', 'なでてくれるの？', 'ふわふわでしょ？']));
+      log('react', 'pet');
+      return true;
+    },
+    /** A tap on the character or on a room target id. */
+    react(hit) {
+      if (away()) return;
+      if (hit.kind === 'character') {
+        const r = activity?.tap ?? X.character.find((x) => holds(x.when, ctx()));
+        if (!r) return;
+        log('react', 'character');
+        onEvent?.('react');
+        if (r.clip && !walker.moving && !errand && !busy()) playAction(oneOf(r.clip), 'reaction');
+        const toCam = directionOf(camera.position);
+        attention = { yaw: toCam.yaw, gx: Math.sign(toCam.yaw), gy: 0.2, t: 0, length: 2.5 };
+        say(lineFrom('character', r.lines));
+        return;
+      }
+      const star = [X.targets['*'] ?? []].flat();
+      const r = [...star.filter((x) => x.when), ...[X.targets[hit.id] ?? []].flat(), ...star.filter((x) => !x.when)]
+        .find((x) => holds(x.when, ctx()));
+      if (!r) return;
+      log('react', hit.id);
+      onEvent?.('react');
+      if (r.clip && !walker.moving && !errand && !busy()) playAction(oneOf(r.clip), 'reaction');
+      const d = directionOf(hit.point);
+      attention = { yaw: d.yaw, gx: Math.max(-1, Math.min(1, d.yaw * 1.5)), gy: Math.max(-1, Math.min(1, d.up * 2)), t: 0, length: 3 };
+      say(lineFrom(`target:${hit.id}`, r.lines));
+    },
+    /** Advances dt seconds; poses the rig. */
+    update(dt) {
+      if (paused) return;
+      t += dt;
+      bubble.update(t);
+      if (frozen || !activity) return;
+      const walkCh = walker.update(dt);
+      const ch = anim.update(dt);
+      const add = (k, v) => { ch[k] = (ch[k] ?? 0) + v; };
+      for (const [k, v] of Object.entries(walkCh)) add(k, v);
+      const awake = !character.poseState.eyesClosed;
+      const A = activity?.motion;
+
+      if (deferred && !busy()) { const d = deferred; deferred = null; this.goTo(d.act, d.then); }
+      if (bindLater && !busy()) { props?.bind(bindLater.bind); bindLater = null; }
+      if (!walker.moving && activity && !quiet && !errand && !deferred) {
+        if (t >= nextAction && !anim.action) {
+          const name = pick(A.actions.pick);
+          if (M.errands?.[name]) startErrand(name);
+          else playAction(name, 'action');
+          nextAction = t + between(A.actions.every);
+        }
+        if (t >= nextRandom) {
+          if (!anim.action && !asleep() && A?.random !== false && !(M.random.skip ?? []).includes(activity.id)) playAction(pick(M.random.pick), 'random');
+          nextRandom = t + between(M.random.every);
+        }
+        if (MB) recallNow();
+      }
+
+      const o = idleOffset(behavior.idle, t);
+      add('body.x', o.x); add('body.y', o.y); add('body.z', o.z);
+      if (quiet) { pose(ch, dt); last = ch; return; }
+      // sway (scaled by live mood, eased cleanly so mood changes never snap)
+      const moodNow = mood?.current?.() ?? null;
+      const S = M.micro.sway;
+      const targetSway = (walker.moving ? 1 : (A?.sway ?? 1)) * (moodNow?.swayScale ?? 1);
+      swayK += (targetSway - swayK) * (1 - Math.exp(-dt / 0.6));
+      const sway = swayK;
+      add('body.roll', sway * S.roll * Math.sin((2 * Math.PI * t) / S.period));
+      add('body.yaw', sway * S.yaw * Math.sin((2 * Math.PI * t) / S.yawPeriod + 1));
+      // blink (interval scaled by live mood)
+      const K = M.micro.blink;
+      if (awake && t >= blink.next) { blink = { t: 0, next: t + between(K.every) * (moodNow?.blinkScale ?? 1), double: random() < K.double }; log('blink', ''); }
+      if (blink.t >= 0) {
+        blink.t += dt;
+        const n = blink.double ? 2 : 1;
+        const u = blink.t / K.length;
+        if (u >= n) blink.t = -1;
+        else ch['eyes.open'] = (ch['eyes.open'] ?? 1) * (1 - Math.sin(Math.PI * (u % 1)));
+      }
+      // gaze: hold, then move to a new point; sometimes at the viewer
+      const G = M.micro.gaze;
+      if (t >= gaze.next) {
+        const base = A?.gaze ?? [0, 0];
+        if (random() < G.viewer) {
+          const d = directionOf(camera.position);
+          gaze.tx = Math.max(-1, Math.min(1, d.yaw * 1.5)); gaze.ty = Math.max(-1, Math.min(1, d.up * 2));
+        } else {
+          gaze.tx = base[0] + (random() * 2 - 1) * G.x; gaze.ty = base[1] + (random() * 2 - 1) * G.y;
+        }
+        gaze.next = t + between(G.every);
+      }
+      const k = 1 - Math.exp(-dt * 12);
+      gaze.x += (gaze.tx - gaze.x) * k; gaze.y += (gaze.ty - gaze.y) * k;
+      add('gaze.x', gaze.x); add('gaze.y', gaze.y);
+      // twitches: one of the parts, or all of them together
+      const E = M.micro.twitch;
+      if (t >= twitch.next) {
+        const n = rig.twitch.length;
+        const k = Math.floor(random() * (n + 1));
+        twitch = { t: 0, next: t + between(E.every), which: k === n ? rig.twitch : [rig.twitch[k]] };
+      }
+      if (twitch.t >= 0) {
+        twitch.t += dt;
+        const u = twitch.t / E.length;
+        if (u >= 1) twitch.t = -1;
+        else for (const c of twitch.which) add(c, (A?.twitch ?? 1) * E.amount * Math.sin(Math.PI * u) ** 2);
+      }
+      // turning toward what was tapped
+      if (attention) {
+        attention.t += dt;
+        const u = attention.t / attention.length;
+        if (u >= 1) attention = null;
+        else {
+          const w = Math.sin(Math.PI * Math.min(1, u * 1.6)) ** 2 * (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4);
+          const yaw = Math.max(-0.5, Math.min(0.5, attention.yaw)) * 0.6;
+          // lying, a yaw would roll the body over in bed
+          if (!walker.moving && character.poseState.kind !== 'lie') add('body.yaw', yaw * w);
+          ch['gaze.x'] = ch['gaze.x'] * (1 - w) + attention.gx * w;
+          ch['gaze.y'] = ch['gaze.y'] * (1 - w) + attention.gy * w;
+        }
+      }
+      if (moodNow?.expr && awake && !anim.action && !walker.moving && !attention) {
+        for (const [key, val] of Object.entries(moodNow.expr)) {
+          if (key === 'blush.boost') add(key, val);
+          else if (ch[key] === undefined) ch[key] = val;
+        }
+      }
+      pose(ch, dt);
+      last = ch;
+    },
+    /** Poses the rig and the props at these channel values. */
+    pose,
+    /** The channel values of the last frame. */
+    get channels() { return last; },
+  };
+}

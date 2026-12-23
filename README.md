@@ -1,0 +1,83 @@
+# ジョリーの部屋
+
+ブラウザで動く 3D の部屋です。住んでいる子は、自分で 1 日の予定を決めて、食べたり、本を読んだり、窓の外をながめたりします。
+部屋の光は時刻で変わり、季節で木が替わり、雨や雪も降ります。触れると話します。
+
+![4 つの見本](docs/samples.jpg)
+
+キャラクター、部屋、暮らし方、思い出は別々のファイルなので、どれか 1 つだけを自分のものに替えられます。
+
+## 動かす
+
+```sh
+npm start          # Python 3 だけで動きます（python3 -m http.server）
+```
+
+`http://127.0.0.1:8795/` を開きます。`?instance=` で見本を切り替えます。
+
+| 開くもの | だれの部屋か | 土台との違い |
+|---|---|---|
+| `?instance=jolly` | ジョリー（最初に出る子） | 土台そのもの |
+| `?instance=mint` | 毛色の違う子と、色を塗り替えた部屋 | 色だけ。設定を 20 行ほど書いただけで、3D は作り直していない |
+| `?instance=cat` | ねこ耳とカーディガンの子 | 体と服が違う。朝ねぼうで、夜に机へ向かう |
+| `?instance=bear` | くまの子と、街を見下ろすロフト | 体、服、間取り、家具、窓の外、暮らし方、思い出が全部違う |
+
+`&at=21:30`（時刻）、`&date=2027-04-10`（日付）、`&weather=snow`（`sunny` `cloudy` `rain` `snow`）を付けると、その時の部屋を見られます。
+
+## 自分の子の部屋にする
+
+AI エージェント（Claude Code など）でこのフォルダーを開き、参考の絵や動画を渡して、こう頼みます。
+
+> new-room スキルに従って、この子の部屋にして。
+
+手順は [`.claude/skills/new-room/SKILL.md`](.claude/skills/new-room/SKILL.md) にあり、人が読んで進めることもできます。
+いちばん近い見本を選んで、少しずつ変えていくのが近道です。
+
+| 変えたいもの | 見本 | 変え方 | 要るもの |
+|---|---|---|---|
+| 毛、家具、壁の色 | `app/packs/characters/mint` `app/packs/rooms/mint` | JSON を数行 | なし |
+| 名前 | `app/instances/mint.json` | JSON を数行 | なし |
+| 起きる時刻、好きなこと、セリフ | `app/packs/behaviors/late-riser` | JSON | なし |
+| 日記と写真、記念の品 | `app/packs/memories/sample-diary` | JSON と写真 | なし |
+| 耳、体つき、服 | `assets/studio/figures/cat.py` `bear.py` | Python の数値 | Blender |
+| 家具、間取り、窓の外 | `assets/studio/rooms/loft` | Python のコード | Blender |
+
+新しく始めるときは、すぐ動くひな形を作ります。
+
+```sh
+python3 scripts/start_instance.py mychara --name なまえ          # 部屋はそのまま、自分のキャラ
+python3 scripts/start_instance.py mychara --name なまえ --room   # 部屋も自分のもの
+```
+
+### どのくらい大変か
+
+- 色、名前、セリフ、予定、思い出は、文字を書き換えるだけです。手でもできます
+- 新しい体や部屋は、AI が作った絵を見て直しながら進めるので、画像を見られるモデルが要ります
+- Blender（無料）が要るのは、体、服、家具、間取りの形を変えるときだけです
+- 家具もキャラも Python のコードが形を作ります。3D モデルをどこかから取ってくる必要はありません
+
+かかった時間と費用の実例は SKILL.md の「必要なもの、費用」にあります。
+
+## 確かめる
+
+```sh
+npm i && npx playwright install chromium    # 最初の 1 回
+npm start                                   # 別の画面で動かしておく
+npm run check                               # 全部の見本の、全部の検査
+```
+
+## 中身
+
+| 場所 | 中身 |
+|---|---|
+| `app/` | 動くもの一式。このフォルダーだけをどこかに置けば公開できる |
+| `app/packs/` `app/instances/` | キャラ、部屋、暮らし方、思い出と、その組み合わせ |
+| `assets/studio/` | キャラと部屋の形、光、質感を作るコード |
+| `scripts/` `tests/` | ひな形作り、撮影、検査 |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | JSON のキーの意味と、動く仕組み |
+
+公開する前に、`app/instances/*.json` の `realWeather` に自分の町の緯度と経度を書いていないか、写真に知られたくないものが写っていないかを確かめてください。
+
+## ライセンス
+
+[MIT](LICENSE)。キャラクター、部屋、見本の日記と写真も含みます。同梱しているほかの人の成果物は [THIRD_PARTY.md](THIRD_PARTY.md) にあります。

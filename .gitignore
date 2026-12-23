@@ -1,0 +1,16 @@
+node_modules/
+.DS_Store
+__pycache__/
+*.pyc
+*.blend1
+
+# outputs of the checks and of the package build
+logs/
+shots/
+sheets/
+test-results/
+transfer/
+manifest.json
+*.zip
+assets/studio/out/
+__pycache__/

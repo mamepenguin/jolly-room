@@ -1,0 +1,18 @@
+{
+ "id": "mint",
+ "extends": "../diorama/pack.json",
+ "materials": {
+  "wallpaper": { "color": "#e3dccb", "map": "paint", "size": 0.8 },
+  "wainscot": { "color": "#a8bfae" },
+  "paint_red": { "color": "#5d7f72" },
+  "velvet_green": { "color": "#d4715c" },
+  "duvet_blue": { "color": "#e0a452" },
+  "duvet_light": { "color": "#f3e3c4" },
+  "chair_blue": { "color": "#c9583f" },
+  "linen_curtain": { "color": "#f0d9b8" },
+  "linen_sage": { "color": "#f0e2c4" },
+  "slipper": { "color": "#6fa08e" },
+  "lacquer_blue": { "color": "#2f6b5e" },
+  "wood_table": { "color": "#d2a676" }
+ }
+}

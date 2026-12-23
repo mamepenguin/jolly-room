@@ -1,0 +1,4 @@
+EL4CTEO/blender-skills @ 1c54784c5d8fa96e542fa0d570c0db1124cf7073 (Release Blender Agent Skills 2.1.0, 2026-12-15)
+Installed: blender-core blender-sculpting blender-hair-grooming blender-clothing blender-pbr-materials
+           blender-lighting-lookdev blender-camera-framing blender-asset-qa blender-export-pipelines
+Unmodified copies of skills/<name>/ from that commit. MIT licence: blender-skills.LICENSE

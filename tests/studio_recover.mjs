@@ -1,0 +1,125 @@
+// The drawn rooms get over what a phone does to them: a capped frame rate, a light file that did not
+// arrive, a graphics context taken away and given back.
+//   node tests/studio_recover.mjs URL [INSTANCE]      URL = the page with no query
+import { chromium } from './browser.mjs';
+import { makePace } from '../app/js/studio/pace.js';
+
+const [url, instance = 'jolly'] = process.argv.slice(2);
+const results = [];
+const check = (name, ok, detail) => { results.push(Boolean(ok)); console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(detail)?.slice(0, 600)); };
+
+/** The share of the pixels after some minutes, and how often it changed; frame(share, seconds) is what a frame takes. */
+function run(frame, minutes = 3) {
+  const pace = makePace(); let t = 0, changes = 0;
+  while (t < minutes * 60) { const dt = frame(pace.share, t); t += dt; if (pace.tick(dt)) changes++; }
+  return { share: +pace.share.toFixed(2), changes };
+}
+const settle = (frame, minutes) => run(frame, minutes).share;
+const vsync = (ms) => Math.ceil(ms / (1000 / 60) - 1e-6) / 60;
+const whole = (name, share) => check(name, share === 1, share);
+whole('a cap of 30 frames a second costs no pixels', settle(() => 1 / 30));
+for (const end of [6, 9, 12, 15, 60]) whole(`nor does one that is lifted after ${end} s`, settle((_, t) => (t < end ? 1 / 30 : 1 / 60)));
+for (const long of [3, 5, 8, 14]) whole(`nor do ${long} slow seconds with another cause`, settle((_, t) => (t > 20 && t < 20 + long ? 0.034 : 1 / 60)));
+// a frame is a part that pixels do not carry and a part that goes with their number, rounded up to a refresh
+const slow = [], given = [], wasted = [], rungs = [1];
+while (rungs.at(-1) > 0.34) rungs.push(Math.max(0.34, rungs.at(-1) * 0.78));
+for (let fixed = 0; fixed <= 16; fixed += 2) for (let full = 4; full <= 90; full += 2) {
+  const took = (s) => vsync(fixed + full * s), share = settle((s) => took(s));
+  if (took(0.34) < 1 / 42 && took(share) > 1 / 42) slow.push([fixed, full, share]);
+  if (took(0.34) === took(1) && share !== 1) given.push([fixed, full, share]);
+  if (took(0.34) > 1 / 42 && rungs.some((s) => s > share + 0.01 && took(s) <= took(share) + 1e-6)) wasted.push([fixed, full, share]);
+}
+check('a device that fewer pixels make smooth ends up smooth', !slow.length, slow);
+check('one that they do not help keeps them all', !given.length, given);
+check('one that is never smooth gives up no more than what makes its frames shorter', !wasted.length, wasted);
+const helped = settle((s) => vsync(6 + 90 * s));
+check('and it keeps that help', vsync(6 + 90 * helped) <= vsync(6 + 90 * 0.34), helped);
+const later = settle((s, t) => (t < 60 ? 1 / 30 : t < 120 ? 1 / 60 : vsync(3 + 26 * s)), 12);
+check('some minutes after a cap a heavier view sheds pixels', later < 1, later);
+const pumping = [];
+for (const ms of [16, 16.3, 16.5, 16.7, 17, 24, 25, 26, 33, 41, 42]) {
+  const runs = [7, 11, 23, 42, 99, 1234].map((seed) => {
+    const noise = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647 - 0.5) * 3; };
+    return run(() => vsync(ms + noise()), 10);
+  });
+  const mean = (k) => runs.reduce((n, r) => n + r[k], 0) / runs.length;
+  if (mean('changes') > 16 || mean('share') < 0.9) pumping.push([ms, mean('changes'), mean('share')]);
+}
+check('frame times at the edge of a refresh do not make it pump, nor cost pixels', !pumping.length, pumping);
+const views = makePace(), ended = {};
+for (const [view, full] of [['home', 9], ['close', 28], ['home', 9], ['close', 28]]) {
+  views.view(view);
+  for (let t = 0; t < 30;) { const dt = vsync(3 + full * views.share); t += dt; views.tick(dt); }
+  (ended[view] ??= []).push(+views.share.toFixed(2));
+}
+check('a close view that needs fewer pixels takes none from the other', ended.home.every((s) => s === 1) && ended.close.every((s) => s < 1 && s === ended.close[0]), ended);
+// looks of ten seconds, each shorter than the search for the right share
+const glances = makePace(), late = [];
+for (let look = 0; look < 12; look++) for (const [view, full] of [['home', 9], ['close', 28]]) {
+  glances.view(view); let long = 0;
+  for (let t = 0; t < 10;) { const dt = vsync(3 + full * glances.share); t += dt; if (dt > 1 / 42) long += dt; glances.tick(dt); }
+  if (view === 'close' && look > 3 && long > 1) late.push([look, +long.toFixed(1)]);
+}
+check('nor is the search begun anew with every short look', !late.length, late);
+
+const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const open = async (at, before = async () => {}) => {
+  const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
+  await before(page);
+  await page.goto(`${url}?instance=${instance}&seed=3&weather=sunny&date=2026-04-10&at=${at}`);
+  await page.waitForFunction(() => window.__museStatus === 'loaded');
+  return page;
+};
+
+const lost = async () => {
+  let asked = 0;
+  const page = await open('17:30', (p) => p.route('**/evening.webp*', (r) => (asked++ ? r.continue() : r.abort())));
+  const lit = await page.waitForFunction(() => window.__studio.rig.weights.evening?.some((v) => v > 0), null, { timeout: 15000 }).then(() => true, () => false);
+  check('a light file that did not arrive is asked for again', lit && asked > 1, { asked, lit });
+  await page.close();
+};
+
+const hurried = async () => {
+  let arrive; const held = new Promise((ok) => { arrive = ok; });
+  const page = await open('20:30', (p) => p.route('**/morning.webp*', async (r) => { await held; await r.continue(); }));
+  await page.exposeFunction('morningArrives', () => arrive());
+  const gone = await page.evaluate(async () => {
+    const { rig } = window.__studio, on = (...names) => Object.fromEntries(names.map((n) => [n, [1, 1, 1]]));
+    await rig.set(on('lamps', 'fairy'), null, true);
+    await rig.set(on('sky', 'noon'));                          // begins to fade the lamps out
+    const back = rig.set(on('lamps', 'fairy', 'morning'));     // wants them back and waits for a file until they are out
+    while (rig.dirty) await new Promise((ok) => { requestAnimationFrame(ok); });
+    await window.morningArrives(); await back;
+    return ['lamps', 'fairy', 'morning'].filter((n) => !rig.textures.has(n));
+  });
+  check('lamps asked back while they fade out come on', !gone.length, gone);
+  await page.close();
+};
+
+const restored = async () => {
+  const page = await open('12:30');
+  await page.waitForTimeout(3000);
+  const mean = async () => {
+    const png = (await page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 400 } })).toString('base64');
+    return page.evaluate(async (b) => {
+      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b}`)).blob());
+      const c = new OffscreenCanvas(16, 10), g = c.getContext('2d'); g.drawImage(img, 0, 0, 16, 10);
+      return [...g.getImageData(0, 0, 16, 10).data].filter((_, i) => i % 4 !== 3);
+    }, png);
+  };
+  const before = await mean();
+  await page.evaluate(async () => {
+    const x = window.__studio.renderer.getContext().getExtension('WEBGL_lose_context');
+    x.loseContext(); await new Promise((r) => setTimeout(r, 500)); x.restoreContext();
+  });
+  await page.waitForTimeout(4000);
+  const after = await mean();
+  const off = before.reduce((s, v, i) => s + Math.abs(v - after[i]), 0) / before.length;
+  check('the picture is the same after the graphics context was lost', off < 4, { off });
+  await page.close();
+};
+await Promise.all([lost(), hurried(), restored()]);
+await browser.close();
+const failed = results.filter((ok) => !ok).length;
+console.log(failed ? `FAIL ${failed}` : 'PASS', `${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

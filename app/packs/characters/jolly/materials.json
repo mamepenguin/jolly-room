@@ -1,0 +1,14 @@
+{
+ "face":          { "map": "jersey", "color": "#fbe2cd", "size": 0.12, "rough": 0.85, "normal": 0.25, "sheen": 0.25 },
+ "cardigan":      { "map": "knit", "color": "#1a2237", "size": 0.19, "rough": 1.0, "normal": 1.5, "sheen": 0.6, "twoSided": true },
+ "cardigan_rib":  { "map": "rib", "color": "#232d49", "size": 0.17, "rough": 1.0, "normal": 1.3, "sheen": 0.6, "twoSided": true },
+ "eye":           { "color": "#060505", "rough": 0.10, "spec": 0.22 },
+ "eye_highlight": { "color": "#ffffff", "rough": 0.3, "spot": true },
+ "mouth":         { "color": "#0c0706", "rough": 0.35, "spec": 0.35, "stroke": 0.004 },
+ "frame":         { "color": "#0b0b0d", "rough": 0.42, "spec": 0.3 },
+ "lens":          { "color": "#050609", "rough": 0.34, "spec": 0.55, "twoSided": true },
+ "headband":      { "color": "#23252b", "rough": 0.45 },
+ "headshell":     { "color": "#2a2d35", "rough": 0.35 },
+ "headring":      { "color": "#b9bdc6", "rough": 0.25, "metal": 1.0 },
+ "cushion":       { "map": "velvet", "color": "#1c1c20", "rough": 0.8, "size": 0.2 }
+}

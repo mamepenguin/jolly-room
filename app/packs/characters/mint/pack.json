@@ -1,0 +1,7 @@
+{
+ "id": "mint",
+ "extends": "../jolly/pack.json",
+ "fur": { "color": "#a9d6c0", "tip": "#dcf3e6", "shade": "#7fb8a0" },
+ "face": { "blush": "#ffb3a8" },
+ "materials": { "frame": { "color": "#c9583f" }, "headshell": { "color": "#f0e6d6" }, "cushion": { "color": "#c9583f" } }
+}

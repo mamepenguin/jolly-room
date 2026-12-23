@@ -1,0 +1,378 @@
+// Loads a room made by assets/studio: geometry, materials.json, baked light and the numbers of
+// pack.json. Nothing here knows a particular room; a new one brings its own files.
+import * as THREE from 'three';
+import { materialsOf } from '../core/config.js';
+import { MaterialLibrary } from './materials.js';
+import { LightRig } from './lightrig.js';
+import { makeStudioPost } from './post.js';
+import { makeMist } from './mist.js';
+import { makeFall, makeSky } from './sky.js';
+import { buildProps } from './props.js';
+import { makePhotos, makeKeepsakes } from './cards.js';
+import { makeClockFace, makeCalendarPage } from './dials.js';
+import { checkRoom } from './check.js';
+import { composeLook, expandLooks } from './looks.js';
+import { makeSteam } from './steam.js';
+import { makeDesktop } from './desktop.js';
+import { makePace } from './pace.js';
+import { contactUniforms, makeContact } from './contact.js';
+
+const TEXTURES = new URL('../../textures/', import.meta.url).href;
+const OCC = 14;
+
+async function json(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${new URL(url).pathname}: ${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+/** What the device can carry: a phone draws the same picture with fewer hairs and smaller textures. */
+export function pickTier() {
+  const q = new URLSearchParams(location.search).get('quality');
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const name = q === 'phone' || q === 'desk' ? q : touch ? 'phone' : 'desk';
+  return name === 'phone'
+    ? { name, max: 1024, atlas: 2048, shells: 0.75, samples: 4, env: 128, pixels: 2.4e6, ratio: 2.5, sky: 0.34 }
+    : { name, max: 2048, atlas: 2048, shells: 1, samples: 4, env: 256, pixels: 5.0e6, ratio: 2, sky: 0.45 };
+}
+
+/**
+ * @param {{scene, renderer, pack, loadGLB, file}} ctx  as every room module gets
+ * @returns the contract main.js expects of a room, plus `postfx` and `setCharacter`
+ */
+export async function loadRoom({ scene, renderer, pack, loadGLB, file, words }) {
+  const tier = pickTier();
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.shadowMap.enabled = false;
+  const [gltf, listed, manifest, sets] = await Promise.all([
+    loadGLB(file(pack.glb)), json(file(pack.materialsFile)), json(file(pack.light)), json(`${TEXTURES}textures.json`),
+  ]);
+  const drawn = new Set();
+  gltf.scene.traverse((o) => { if (o.isMesh) drawn.add(o.material.name); });
+  const spec = materialsOf(pack, listed, drawn);
+  const lightFile = (rel) => new URL(rel, file(pack.light)).href;
+  const rig = new LightRig(renderer, manifest, lightFile, tier);
+  await rig.loadProbes();
+
+  const root = gltf.scene;
+  root.updateMatrixWorld(true);
+  const anchors = {}, toggles = {}, places = {};
+  root.traverse((o) => {
+    if (o.name.startsWith(pack.anchors.prefix)) anchors[o.name] = o;
+    if ('default_visible' in o.userData) { toggles[o.name] = o; o.visible = Boolean(o.userData.default_visible); }
+  });
+  const at = (n) => { if (!anchors[n]) throw new Error(`room pack ${pack.id}: anchor ${n} is not in the GLB`); return anchors[n].getWorldPosition(new THREE.Vector3()); };
+  const frameBox = new THREE.Box3().setFromPoints([at(pack.anchors.frameMin), at(pack.anchors.frameMax)]);
+  if (frameBox.min.y < -0.25) frameBox.min.y = -0.25;
+
+  const box = pack.interior;
+  const shared = {
+    ...rig.shared, ...contactUniforms(),
+    occ: { value: Array.from({ length: OCC }, () => new THREE.Vector4(0, 0, 0, 0)) }, occBound: { value: new THREE.Vector4(0, 0, 0, 0) },
+    sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Vector3() },
+    tEnv: { value: null }, envPos: { value: new THREE.Vector3(...box.eye) }, envLo: { value: new THREE.Vector3(...box.lo) }, envHi: { value: new THREE.Vector3(...box.hi) }, envGain: { value: 0 }, cutSide: { value: new THREE.Vector2() },
+    time: { value: 0 }, mistTop: { value: pack.mistTop ?? -99 }, tCloud: { value: null }, snowLies: { value: 0 }, framePx: { value: new THREE.Vector2(1, 1) },
+  };
+  const lib = new MaterialLibrary(spec, shared, { base: TEXTURES, sets, max: tier.max, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+
+  const unbaked = new Set(pack.unbaked ?? []);
+  const fine = Object.keys(spec).filter((k) => spec[k].fine);
+  const shells = [];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const name = o.material.name;
+    o.material = lib.get(name, 'uv1' in o.geometry.attributes && !unbaked.has(name));
+    if (spec[name].glass || spec[name].crystal) o.renderOrder = 4;
+    // half-clear wires still keep what is behind them from being drawn later: those listed first lie deeper
+    if (spec[name].fine) o.renderOrder = 1 + fine.indexOf(name) / fine.length;
+    if (spec[name].shell) shells.push(o);
+  });
+  for (const o of shells) {
+    const { material, layers } = lib.shell(o.material.name, tier.shells);
+    const g = new THREE.InstancedBufferGeometry();
+    g.index = o.geometry.index; for (const k in o.geometry.attributes) g.setAttribute(k, o.geometry.attributes[k]);
+    g.instanceCount = layers;
+    const m = new THREE.Mesh(g, material);
+    m.name = `${o.name}_Pile`; m.frustumCulled = false; m.raycast = () => {};
+    o.add(m);
+  }
+  scene.add(root);
+
+  // places: an anchor name, { anchor, offset } in the anchor's axes, or { at, yawDeg }
+  for (const [place, spec0] of Object.entries(pack.places)) {
+    const s = typeof spec0 === 'string' ? { anchor: spec0 } : spec0;
+    const o = new THREE.Object3D();
+    if (s.at) { o.name = `Place_${place}`; o.position.set(...s.at); o.rotation.y = THREE.MathUtils.degToRad(s.yawDeg); root.add(o); }
+    else {
+      const a = anchors[s.anchor];
+      if (!a) throw new Error(`room pack ${pack.id}: place "${place}" names a missing anchor ${s.anchor}`);
+      o.name = `${a.name}+`; o.position.set(...(s.offset ?? [0, 0, 0])); a.add(o);
+    }
+    places[place] = o;
+  }
+  root.updateMatrixWorld(true);
+
+  function frameOf(place, kind) {
+    if (kind === 'stand') {
+      const s = pack.walk?.stand?.[place], face = pack.walk?.face?.[place];
+      if (!s || !Number.isFinite(face)) throw new Error(`room pack ${pack.id}: stand place ${place} needs walk.stand and walk.face`);
+      return { origin: [s[0], 0, s[1]], yawDeg: face };
+    }
+    const o = places[place];
+    if (!o) throw new Error(`room pack ${pack.id}: seat place ${place} is not in places`);
+    const z = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld);
+    return { origin: o.getWorldPosition(new THREE.Vector3()).toArray(), yawDeg: THREE.MathUtils.radToDeg(Math.atan2(z.x, z.z)) };
+  }
+
+  const props = buildProps(pack, { root, scene, lib, frameOf });
+  for (const s of Object.values(pack.states)) for (const [list, usual] of [[s.show, false], [s.hide, true]]) for (const n of list ?? []) {
+    const p = props[n.replace(/^Prop_/, '')]?.object;
+    if (p) { p.userData.default_visible = p.visible = usual; toggles[n] = p; }
+  }
+  const photos = pack.photos ? makePhotos(pack, root, lib) : null;
+  const keepsakes = pack.keepsakes ? makeKeepsakes(pack, root, lib) : null;
+  const clock = makeClockFace(root, lib, pack.clockFace ?? {});
+  const calendar = makeCalendarPage(root, lib, pack.calendarFace ?? {});
+
+  const sky = makeSky(renderer, { share: tier.sky, ...pack.cloudSea });
+  scene.add(sky.object);
+  const mist = pack.mist ? makeMist(pack.mist, sky) : null;
+  if (mist) scene.add(mist);
+  const fall = makeFall(tier.name === 'phone' ? 1300 : 1900, pack.fall.area, new THREE.Box3(new THREE.Vector3(...pack.fall.shelter.lo), new THREE.Vector3(...pack.fall.shelter.hi)));
+  scene.add(...fall.objects);
+
+  // hot drinks among the props, and what pack.json names besides
+  const contact = makeContact(pack, { root, shared, props: Object.values(props).map((q) => q.object), seats: Object.values(places) });
+  const steam = makeSteam([
+    ...Object.values(props).filter((p) => p.steam).map((p) => ({ node: p.object, at: p.steam })),
+    ...(pack.steam ?? []).map((s) => ({ ...s, node: root.getObjectByName(s.node) ?? (() => { throw new Error(`room pack ${pack.id}: steam names ${s.node}, not in the GLB`); })() })),
+  ], shared);
+  scene.add(...steam.objects);
+  if (lib.screenUniforms) lib.screenUniforms.screenTex.value = makeDesktop(words?.chat);
+
+  // the room's reflection of itself, taken again when the light has changed
+  const envTarget = new THREE.WebGLCubeRenderTarget(tier.env, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const envCam = new THREE.CubeCamera(0.05, 80, envTarget);
+  envCam.position.set(...box.eye);
+  scene.add(envCam);
+  let character = null, envDue = false;
+  function takeEnv() {
+    const hide = [character?.group, mist, ...fall.objects, ...steam.objects, ...shells.map((o) => o.children.at(-1))].filter((o) => o?.visible);
+    hide.forEach((o) => { o.visible = false; });
+    shared.tEnv.value = null; shared.envGain.value = 0;
+    // bulbs a few texels wide would come back as blotches
+    lib.setGlow((l) => (glowNow[l] ?? 0) * (pack.sparks?.includes(l) ? 0.12 : 1));
+    sky.mirror(true); shared.mistTop.value = -99;
+    envCam.update(renderer, scene);
+    sky.mirror(false); shared.mistTop.value = pack.mistTop ?? -99;
+    lib.setGlow((l) => glowNow[l] ?? 0);
+    shared.tEnv.value = envTarget.texture; shared.envGain.value = 1;
+    hide.forEach((o) => { o.visible = true; });
+  }
+
+  const postfx = makeStudioPost(renderer, { samples: tier.samples });
+  const film = postfx.uniforms;
+
+  // ---- looks, weather, states ----
+  const nodes = new Set(['Snowfall', 'Rainfall']);
+  scene.traverse((o) => nodes.add(o.name));
+  checkRoom(pack, { layers: Object.keys(manifest.layers), toggles: Object.keys(toggles), nodes });
+  const looks = expandLooks(pack.looks);
+  let look = null, lookName = null, skyNow = null, stateFlags = [], glowFrom = {}, glowNow = {}, first = true;
+  const v3 = (c) => [c.r, c.g, c.b];
+  // colours and numbers on the way to those of the new look, at the pace of the light
+  const glides = new Map();
+  function glide(slot, goal, instant) {
+    const v = slot.value;
+    if (instant) { if (typeof v === 'number') slot.value = goal; else v.copy(goal); glides.delete(slot); } else glides.set(slot, goal);
+  }
+  function tickGlides(dt) {
+    const k = 1 - Math.exp(-dt * 3.2);
+    for (const [slot, goal] of glides) {
+      const v = slot.value;
+      if (typeof v === 'number') { slot.value = v + (goal - v) * k; if (Math.abs(goal - slot.value) < 1e-3) { slot.value = goal; glides.delete(slot); } continue; }
+      v.lerp(goal, k);
+      const off = v.isColor ? Math.abs(v.r - goal.r) + Math.abs(v.g - goal.g) + Math.abs(v.b - goal.b) : v.distanceTo(goal);
+      if (off < 1e-3) { v.copy(goal); glides.delete(slot); }
+    }
+  }
+  // a layer whose lamps hang on something is out while that is put away
+  const lit = (layer) => { const n = pack.layerNeeds?.[layer]; return !n || root.getObjectByName(n).visible; };
+
+  function applyLight(instant = false) {
+    if (!look) return;
+    const w = {};
+    for (const [n, [hex, k]] of Object.entries(look.light)) w[n] = v3(new THREE.Color(hex)).map((v) => v * k);
+    const on = Object.assign({}, ...stateFlags.map((f) => pack.states[f].light ?? {}));
+    for (const [n, [hex, k]] of Object.entries(on)) w[n] = v3(new THREE.Color(hex)).map((v) => v * k);
+    for (const n of Object.keys(w)) if (!lit(n)) delete w[n];
+    glowFrom = { ...glowNow };
+    rig.set(w, look.sunLayer ?? null, instant || first, new THREE.Vector3(...look.sunDir).normalize().y).then(() => { first = false; });
+    if (lib.screenUniforms) lib.screenUniforms.power.value = on.monitor ? look.screen : 0;
+  }
+  rig.onChange = () => {
+    const g = look.glow;
+    // a group this look does not name is out
+    for (const k of Object.keys({ ...glowFrom, ...g })) glowNow[k] = (glowFrom[k] ?? g[k]) + ((g[k] ?? 0) - (glowFrom[k] ?? g[k])) * rig.t;
+    for (const n of Object.keys(glowNow)) if (!lit(n)) glowNow[n] = 0;
+    lib.setGlow((l) => glowNow[l] ?? 0);
+    envDue = true;
+  };
+
+  function setLook(name, instant = false) {
+    if (!pack.looks[name]) throw new Error(`room pack ${pack.id}: no look "${name}"`);
+    lookName = name;
+    look = composeLook(pack, looks, name, skyNow);
+    const now = instant || first;
+    if (first) { const [x, z] = look.sky.moor ?? [0, 0]; sky.moor(x, z); }
+    const u = sky.uniforms, s = look.sky;
+    for (const k of ['zenith', 'horizon', 'abyss', 'cloudLit', 'cloudShade', 'sunGlow']) glide(u[k], new THREE.Color(s[k]).multiplyScalar(s.gain ?? 1), now);
+    glide(u.cover, s.cover, now); glide(u.stars, s.stars ?? 0, now); glide(u.starFloor, s.starFloor ?? 0, now); glide(u.relief, s.relief ?? 0, now); glide(u.ramp, new THREE.Vector2(...(s.ramp ?? [1, 1])), now);
+    if (now) sky.renew();
+    const sun = new THREE.Vector3(...look.sunDir).normalize();
+    glide(u.sunDirS, sun, now);
+    shared.sunDir.value.copy(sun);
+    const sl = look.sunLayer && look.light[look.sunLayer];
+    if (sl) shared.sunColor.value.set(...v3(new THREE.Color(sl[0]))).multiplyScalar(sl[1]); else shared.sunColor.value.set(0, 0, 0);
+    for (const m of fall.objects) m.material.uniforms.tint.value.set(look.fallColor).multiplyScalar(look.fallGain ?? 1);
+    if (lib.glassUniforms) { lib.glassUniforms.mist.value.set(...v3(new THREE.Color(s.horizon))).multiplyScalar((s.gain ?? 1) * 0.8); lib.glassUniforms.snow.value = skyNow?.shares.snow ?? 0; lib.glassUniforms.wet.value = skyNow?.shares.rain ?? 0; }
+    const f = look.film;
+    for (const k of ['exposure', 'bloom', 'vignette', 'contrast', 'saturation']) glide(film[k], f[k], now);
+    glide(film.balance, new THREE.Vector3(...(f.balance ?? [1, 1, 1])), now); glide(film.lift, new THREE.Vector3(...(f.lift ?? [0, 0, 0])), now);
+    applyLight(instant);
+    return look;
+  }
+
+  // a node whose wall is cut away learns of it now and shows it when the wall is back
+  const show = (o, on) => { if ('cutWas' in o.userData) o.userData.cutWas = on; else o.visible = on; };
+
+  /** Puts the room in these states and gives back those it was in. */
+  function setState(flags) {
+    const was = stateFlags;
+    const vis = {};
+    for (const f of flags) {
+      const s = pack.states[f];
+      if (!s) throw new Error(`room pack ${pack.id}: no state "${f}"`);
+      for (const n of s.show ?? []) vis[n] = true;
+      for (const n of s.hide ?? []) vis[n] = false;
+    }
+    for (const s of Object.values(pack.states)) {
+      for (const n of [...(s.show ?? []), ...(s.hide ?? [])]) if (toggles[n]) show(toggles[n], vis[n] ?? Boolean(toggles[n].userData.default_visible));
+    }
+    const key = flags.join();
+    if (key !== stateFlags.join()) { stateFlags = [...flags]; applyLight(); }
+    return was;
+  }
+
+  let decorOn = [];
+  function applyDecor(names) {
+    decorOn = [...names];
+    const on = new Set(names.flatMap((n) => pack.decorations[n].show ?? []));
+    for (const d of Object.values(pack.decorations ?? {})) for (const n of d.show ?? []) {
+      const o = root.getObjectByName(n);
+      if (!o) throw new Error(`room pack ${pack.id}: decorations name ${n}, not in the GLB`);
+      show(o, on.has(n));
+    }
+  }
+  function setSky(next, refreshLook = true) {
+    skyNow = next;
+    applyDecor(next.decorations);
+    const S = pack.snowCover;
+    if (S) {
+      const lies = (S.season?.[next.season] ?? 0) + (next.shares.snow ?? 0) >= S.from;
+      shared.snowLies.value = lies ? 1 : 0;
+      for (const n of S.show) show(root.getObjectByName(n), lies);
+      // what has a season of its own is only taken away here
+      for (const n of S.hide ?? []) if (lies || !Object.values(pack.decorations ?? {}).some((d) => d.show?.includes(n))) show(root.getObjectByName(n), !lies);
+    }
+    if (refreshLook && lookName) setLook(lookName);
+  }
+
+  // ---- walls give way when the camera goes round behind them ----
+  const cut = (pack.cutaway ?? []).map((c) => ({ ...c, nodes: c.nodes.map((n) => root.getObjectByName(n) ?? scene.getObjectByName(n)).filter(Boolean), off: false }));
+  // a cup taken off the sill stays in sight when the wall goes; a held prop keeps its parent, only its place changes
+  const rests = new Map(Object.values(props).map((q) => [q.object, q.rest?.position]));
+  const carried = (n) => { const at = rests.get(n); return Boolean(at) && n.position.distanceToSquared(at) > 1e-6; };
+  const cutNodes = [...new Set(cut.flatMap((c) => c.nodes))];
+  const past = (c, p) => (c.axis === 'x' ? p.x > c.beyond : p.z < c.beyond);
+  function cutaway(camera) {
+    for (const c of cut) {
+      c.off = past(c, camera.position);
+      shared.cutSide.value[c.axis === 'x' ? 'x' : 'y'] = c.off ? 1 : 0;
+    }
+    for (const n of cutNodes) {
+      if (!carried(n) && cut.some((c) => c.off && c.nodes.includes(n))) { n.userData.cutWas ??= n.visible; n.visible = false; }
+      else if ('cutWas' in n.userData) { n.visible = n.userData.cutWas; delete n.userData.cutWas; }
+    }
+  }
+
+  let time = 0, held = null, fallShown = true;
+  const NONE = { rain: 0, snow: 0 };
+  const eye = new THREE.Vector3(...box.eye);
+  function update(dt, camera) {
+    if (held === null) time += dt;
+    shared.time.value = time;
+    sky.uniforms.time.value = time;
+    camera.updateMatrixWorld();
+    cutaway(camera);
+    rig.tick(dt);
+    tickGlides(dt);
+    for (const { object: o, rest, shade } of Object.values(props)) {
+      if (!shade) continue;
+      const left = 1 - Math.min(1, o.position.distanceTo(rest.position) / 0.05);
+      shade.visible = o.visible && o.parent === scene && left > 0;
+      shade.material.uniforms.gain.value = left;
+    }
+    if (character) {
+      const on = character.group.visible;
+      if (on) { character.touch?.(contact, shared.occ.value, shared.occBound.value); character.tick?.(dt, renderer, camera, rig); } else shared.occBound.value.w = shared.sink.value.w = 0;
+    }
+    steam.update(dt, !stateFlags.includes('sleeping'));
+    fall.update(time, camera, renderer, (fallShown && skyNow?.shares) || NONE, camera.position.distanceTo(eye));
+    if (envDue && !rig.dirty && !glides.size) { envDue = false; takeEnv(); }
+    sky.render(camera);
+    shared.tCloud.value = sky.picture();
+    renderer.getDrawingBufferSize(shared.framePx.value);
+  }
+
+  // three uploads pictures and shapes again by itself; what was drawn once into a target is gone
+  renderer.domElement.addEventListener('webglcontextrestored', () => { sky.restore(); rig.restore(); envDue = true; });
+
+  await lib.loaded();
+  rig.prefetch();
+
+  // for measuring and for trying values from the console
+  window.__studio = { rig, lib, film, shared, sky, fall, tier, renderer, look: () => look, glow: () => ({ ...glowNow }), toggles, scene, get character() { return character; } };
+
+  const table = () => (skyNow?.season && pack.lookBySeason?.[skyNow.season]) || pack.lookByHour;
+  return {
+    root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
+    pace: new URLSearchParams(location.search).has('quality') ? null : makePace(),
+    lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },
+    hourForLook: (name) => table().find(([, l]) => l === name)?.[0] ?? null,
+    setLook, setState, setSky, update,
+    /** The nodes that are away for a camera standing at p. */
+    goneFrom: (p) => new Set(cut.filter((c) => past(c, p)).flatMap((c) => c.nodes)),
+    applyFog() {},
+    showFall(on) { fallShown = on; },
+    holdSky(t) { held = t; if (t !== null) time = t; },
+    skyState: () => skyNow && { season: skyNow.season, shares: skyNow.shares, decorations: decorOn, shown: { rain: fall.rain.visible, snow: fall.snow.visible, window: fall.rain.visible || fall.snow.visible } },
+    setTime({ hour, minute, year, month, day, weekday }) { clock?.set(hour, minute); calendar?.set(year, month, day, weekday); },
+    steamOrigins: steam.origins, steamVisibleCount: steam.shown,
+    /** The light uniforms for a character's materials, and its body as occluders of the room's light. */
+    lighting: { shared, lib, tier },
+    setCharacter(c, group) {
+      character = { group, touch: c.touch, tick: c.tick };
+      for (const [n, w] of Object.entries(pack.worn ?? {})) {
+        const o = root.getObjectByName(n), a = c.anchors[w.anchor];
+        if (!o || !a) throw new Error(`room pack ${pack.id}: worn.${n} needs a node of that name and the character's anchor ${w.anchor}`);
+        a.add(o); o.position.set(...w.at); o.rotation.set(...(w.rot ?? [0, 0, 0]).map(THREE.MathUtils.degToRad));
+        if (w.armsOver) c.layArmsOver?.(o, w.armsOver);
+      }
+      if (c.light) return c.light(shared, lib, tier);
+      // a figure of the older kind brings materials lit by lamps
+      scene.add(new THREE.HemisphereLight('#ffe6c8', '#8a6a50', 1.6));
+      return null;
+    },
+  };
+}

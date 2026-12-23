@@ -1,0 +1,111 @@
+# スタジオ: 部屋とキャラクターの作り方
+
+ここは制作コマンドの一覧。別のキャラや部屋に作り替えるときの進め方は `.claude/skills/new-room/SKILL.md` から読む。
+
+`app/packs/characters/` と `app/packs/rooms/` の 3D を、コードから作る。
+実行時のコアとパックの約束は `ARCHITECTURE.md` のまま変わらない。
+
+| 場所 | 中身 |
+|---|---|
+| `figures/<名前>.py` | キャラの寸法（胴の断面、耳、カーディガンなど） |
+| `rooms/<id>/` | 部屋の形、置き場所（`ANCHORS`）、光のレイヤー（`layers()`） |
+| `kit/` | どの部屋・キャラでも使う部品（造形、布、編み物、アトラス、書き出し） |
+| `textures/` | `fetch.py` が CC0 のスキャンを取り、`prep.py` がそれと描いた模様から `app/textures/` を作る |
+| `app/js/studio/` | 実行時の描画（光の合成、素材、毛、空、仕上げ） |
+
+必要なもの: Blender 5.3、`uv`。以下はすべてこのフォルダーで実行する。
+
+## 部屋を作る
+
+```sh
+blender -b --factory-startup -P studio.py -- build  diorama            # 形とアトラス → out/diorama/room.blend
+blender -b --factory-startup -P studio.py -- look   diorama --out x.png --cam=-6,-7,3.5 --at=0,0,0 --layer noon
+blender -b --factory-startup -P studio.py -- export diorama            # app/packs/rooms/diorama/room.glb
+blender -b --factory-startup -P studio.py -- bake   diorama --spp 160  # 光 → out/diorama/
+uv run --with numpy --with pillow --with scipy python3 pack_light.py diorama   # → app/packs/rooms/diorama/light/
+```
+
+形か `lm`（アトラスの密度）を変えるとアトラスの配置が変わる。`export` と `bake`（全レイヤー）を必ず両方やり直す。
+色は `materials.json` を変えるだけで画面に反映されるが、照り返しの色は焼き直すまで古いまま残る。
+
+### 光のレイヤー
+
+光源ごとに 1 枚ずつ焼き、実行時に色と強さを掛けて足す。時刻・季節・天気の違いは `pack.json` の `looks` / `seasons` / `weather` だけで作り、焼き直しは要らない。
+
+- `sky` `sun` `points` `area`: 光源の種類
+- `parts`: 1 枚を何回かに分けて焼いて足す。壁際や笠の中の電球は `only: ['DIRECT']` で直接光だけを取り、照り返しは少し離した光か大きい光から取る。分けないと斑点が出る
+- `show`: そのレイヤーでだけ点く飾り
+
+`lm=0` で作った物はアトラスに載らず、プローブの光で照らされる。動かす小物と、細かすぎてアトラスを食う物に使う。
+布は `Chunk.as_sheet()` で 1 枚のチャートにすると継ぎ目が出ない。
+
+季節や行動で出し入れする物（`TOGGLES`）は、部屋の影には写らない。床に立つ物には、同じ `Builder` に `shell.floor_shade(b, 半径, x, y)` を足す。
+縁へ向かって透ける床の写しで、その物の影だけを持って一緒に出入りする（素材は `fade`）。
+
+### 別の部屋にする
+
+手順は `.claude/skills/new-room/references/room.md` と `light-and-sky.md`。
+
+時間帯を増やすだけなら焼き足さなくてよい。太陽の向きを変えたいときだけ `layers()` に 1 枚足し、`looks` に `like` で書く（`ARCHITECTURE.md`）。
+
+模様替えだけなら `materials.json` の色と `furniture.py` の並びを変えれば足りる。
+
+## キャラクターを作る
+
+```sh
+blender -b --factory-startup -P figure.py -- jolly
+blender -b --factory-startup -P figure.py -- cat --out ../../app/packs/characters/cat/cat.glb
+```
+
+`figures/jolly.py` がベース。応用は、ベースの `spec()` を受け取って違うところだけ書く（`figures/cat.py` は耳とカーディガンだけ）。
+パック側も同じで、`app/packs/characters/cat/pack.json` は `"extends": "../jolly/pack.json"` に色と耳の動きだけを足している。
+
+手順と `spec` のキーは `.claude/skills/new-room/references/character.md`。形だけを 4 方向から見るには:
+
+```sh
+blender -b --factory-startup -P figure_look.py -- FIGURE.glb OUT.png ../../app/packs/characters/jolly/materials.json
+```
+
+`spec` に足せるもの: `lumps`（体に溶け込む耳・しっぽ・こぶ）、`garment`（服のクラス。`kit.plush:Plush` は毛の生えた服、`kit.knitwear:Cardigan` は編み物）、`extras`（くちばし・指など、いつも付く部品の関数）。作例は `figures/bear.py`。
+毛の生えた服の見た目はパックの `furs.<名前>`（`fur` を下敷きにした差分）で、材質名 `fur_<名前>` に対応する。
+
+腕は胴と別の皮膚で、肩の中の球で回る（ぬいぐるみの付け根と同じ）。1 枚の皮膚にすると、腕を上げたとき脇に必ず膜が張る。
+肘は `joints.Joint_Elbow`。蝶番ではなく、手までの長さの半分ほどにわたって弧を描いて曲がる。曲げる量はチャンネル `elbowL.bend`（前へ）と `elbowL.in`（内へ）で、
+`rig.parts` の `with` に腕を書くと、腕が動いている間は肘の「休みの形」が消える。
+服は `kit/knitwear.py` が胴と袖を別々に編み、肩だけ袖に半分ついていく。服で隠れる皮膚は書き出さない。
+顔の開口には裏へ折り込んだ縁（素材名 `hem`、色は `fur.shade` から決まる）が付き、横から見ても奥の部屋が透けない。
+
+`adapt`（pack.json、0〜1、既定 0.4）は、目が部屋の光に慣れたぶんとして、キャラが受ける光から色を抜く割合。0 にするとランプの下で白い毛が橙に染まる。
+キャラのいる場所が部屋の中ほどより暗いと、受ける光を最大 1.6 倍まで自動で持ち上げる（窓辺や机で顔が沈まない）。明るい場所では何もしない。
+
+毛は GLB に入っていない。皮膚メッシュの頂点が毛の向き・長さ・陰を持ち、ブラウザが殻を重ねて描く。
+`fur` の基本: `color` `tip` `shade`（根元寄りの色、毛先、奥の影の色）、`length`（図で決めた長さへの倍率）、`lie`（寝かせ具合）、`lock` と `locks`（房のまとまりの強さと、10 cm あたりの房の数）、`hairs`（10 cm あたりの毛の数）、`density`、`shine`、`layers`（殻の枚数。スマホは 7 割）。
+`occluders` は体の形を表す球 `[節点, x, y, z, 半径]`（末尾に `1` を足すと手）で、床や家具に落ちる影と毛どうしの陰に使う。`fill`（0〜1）は見る側から当てる弱い光の量。
+
+寄ったときは殻の上に 1 本ずつの毛（`strands.js`）を重ね、輪郭を縁取る。`fur.strands`（根の数、既定 32000。それを超えた分は体の面に散る）、`fur.strandWidth`（m、既定 0.0012）、`fur.sheeny`（面の毛先の明るさ、既定 0.7）で濃さが変わる。`fur.form`（既定 0.45）は体の丸みの陰影の強さ。
+`fur.pressedBy.<アクセサリー>` に球（`[x, y, z, 半径]`）か棒（続けてもう一方の端の `x, y, z`）を書くと、着けている間その下の毛が寝る。同時に効くのは、着けている小物を合わせて 4 個まで。棒の毛は遠い方の端へ向かって起き上がり、つるの先を隠す。
+
+## 道具（リポジトリの一番上で実行する）
+
+| 道具 | すること |
+|---|---|
+| `scripts/start_instance.py ID --name 名前 [--room]` | すぐ動くひな形を作る |
+| `scripts/snap.mjs` | 撮影と、その間のエラーの検出 |
+| `scripts/check_instance.mjs` | 全部の空と時刻、14 日分の予定、届かない・浮いた道具 |
+| `scripts/room_plan.py` | 部屋を上から見た図面と、その子の体では通れない道 |
+| `scripts/prune_pack.py` | 写してきた部屋パックから、無い物を除く |
+| `scripts/behavior_pack.py ID-day lines\|without …` | 行動パックのセリフを全部出す、しない行動を外す |
+| `scripts/measure_reach.mjs` | 手の届く点を測り、キャラのパックに書く |
+| `scripts/arm_ik.py` | 手を点へ持っていく腕の角度と、その逆 |
+| `tests/studio_ui.mjs` `tests/studio_pack.mjs` | どの部屋でも使える検査 |
+| `tests/behavior_pack.mjs` | どの行動を外しても部屋が開くか。`scripts/behavior_pack.py` か行動パックの形を変えたとき |
+
+## 画質
+
+`pickTier()` がスマホ用とデスクトップ用を選ぶ。`?quality=phone` / `?quality=desk` で固定できる。
+キャラに寄っている間だけ、キャラより奥を `focus.js` がレンズのようにぼかす。
+描画が追いつかない端末では `pace.js` が解像度を段階的に下げる（`quality` を固定したときは働かない）。
+
+## 出典
+
+木・布・岩・苔などのスキャンは Poly Haven（CC0）。壁紙、本の背、写真、編み目の模様は `textures/prep.py` が描く。

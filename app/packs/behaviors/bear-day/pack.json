@@ -1,0 +1,470 @@
+{
+ "id": "bear-day",
+ "extends": "../everyday/pack.json",
+ "activities": [
+  {
+   "id": "sleep",
+   "label": [{ "text": "おやすみ", "when": { "hours": [18, 24] } }, "睡眠中"],
+   "soon": "おやすみ",
+   "at": ["sleep"],
+   "pose": "lie",
+   "roomState": ["sleeping"],
+   "close": [{ "when": { "hours": [18, 24] }, "azimuthDeg": -25, "elevationDeg": 50 }]
+  },
+  { "id": "wakeUp", "label": "起きて伸び", "soon": "起きる", "at": ["sleep"], "pose": "stand" },
+  { "id": "breakfast", "label": "朝ごはん", "soon": "朝ごはん", "at": ["eat"], "pose": "sit", "roomState": ["mealTime"] },
+  {
+   "id": "window",
+   "label": "窓の外をながめる",
+   "soon": "窓の外をながめる",
+   "close": { "azimuthDeg": -140, "elevationDeg": 14 },
+   "ways": [
+    { "id": "gazeOut", "label": "{place}で外をながめる", "pose": "stand", "at": ["gaze"] },
+    {
+     "id": "photoGaze",
+     "label": "思い出の写真をながめる",
+     "pose": "stand",
+     "at": ["memories", "pictures"],
+     "like": 0.5,
+     "motion": {
+      "loop": "standIdle",
+      "gaze": [0, 0.5],
+      "sway": 0.6,
+      "actions": { "every": [6, 12], "pick": [["lookPhoto", 3], ["nod", 1], ["shy", 1]] }
+     }
+    }
+   ]
+  },
+  {
+   "id": "tidy",
+   "label": "棚の片付け",
+   "soon": "片付け",
+   "close": { "azimuthDeg": -150, "elevationDeg": 16 },
+   "ways": [
+    { "id": "shelfTidy", "label": "{place}の片付け", "pose": "stand", "at": ["tidy", "shelf"] },
+    {
+     "id": "tableTidy",
+     "label": "{place}の片付け",
+     "pose": "stand",
+     "at": ["tidy", "surface"],
+     "like": 0.7,
+     "motion": { "actions": { "every": [2, 5], "pick": [["tidyTable", 5], ["nod", 1]] }, "gaze": [0, -0.4] }
+    }
+   ]
+  },
+  { "id": "outing", "label": "お出かけ中", "soon": "お出かけ", "endLabel": "帰宅", "at": ["out"], "pose": "stand", "away": true },
+  {
+   "id": "pc",
+   "label": "PC作業中",
+   "soon": "デスク作業",
+   "ways": [
+    {
+     "id": "pc",
+     "label": "PC作業中",
+     "pose": "sit",
+     "at": ["work"],
+     "roomState": ["screenOn"],
+     "like": 1,
+     "close": { "azimuthDeg": -75, "elevationDeg": 12 },
+     "soon": "PC作業"
+    },
+    {
+     "id": "notebook",
+     "label": "ノートに書く",
+     "pose": "sit",
+     "at": ["note"],
+     "roomState": ["writingNote"],
+     "like": 0.45,
+     "motion": {
+      "loop": "writeNote",
+      "gaze": [0, -0.6],
+      "sway": 0.25,
+      "actions": { "every": [10, 18], "pick": [["nod", 2], ["tilt", 1]] },
+      "random": false
+     },
+     "arrive": { "chance": 0.7, "lines": ["メモしておこう", "ふむふむ…"] },
+     "close": { "azimuthDeg": -38, "elevationDeg": 18 },
+     "soon": "ノート",
+     "tap": { "clip": ["nod", "tilt"], "lines": ["いまメモしてるよ", "いいアイデア浮かんだ！"] }
+    }
+   ]
+  },
+  {
+   "id": "rest",
+   "label": "お茶でひと休み",
+   "soon": "ひと休み",
+   "ways": [
+    {
+     "id": "seatTea",
+     "label": "{place}でお茶",
+     "pose": "sit",
+     "at": ["drink"],
+     "uses": ["cup"],
+     "prefer": [{ "when": { "weather": ["rain"] }, "times": 1.4 }, { "when": { "season": ["winter"] }, "times": 1.3 }]
+    },
+    {
+     "id": "standTea",
+     "label": "{place}でお茶",
+     "pose": "stand",
+     "at": ["drink"],
+     "uses": ["cup"],
+     "like": 0.8,
+     "prefer": [
+      { "when": { "weather": ["snow"] }, "times": 2 },
+      { "when": { "weather": ["rain"] }, "times": 1.5 },
+      { "when": { "season": ["spring", "autumn"] }, "times": 1.4 }
+     ],
+     "motion": { "loop": "gazeOut", "gaze": [0, 0.3], "sway": 1.3, "actions": { "every": [8, 15], "pick": [["drink", 3], ["tilt", 1], ["nod", 1]] } },
+     "arrive": { "chance": 0.6, "lines": ["外を見ながら、ひと息", "あったかいの、窓辺で"] }
+    },
+    {
+     "id": "stretchBreak",
+     "label": "ひと休みで伸び",
+     "pose": "stand",
+     "at": ["rest"],
+     "like": 0.5,
+     "prefer": [{ "when": { "needs": { "focus": [0.5, 1] } }, "times": 2 }],
+     "motion": {
+      "loop": "standIdle",
+      "gaze": [0, 0.2],
+      "actions": { "every": [4, 9], "pick": [["stretch", 3], ["yawn", 1], ["sway", 1], ["tilt", 1]] }
+     },
+     "arrive": { "chance": 0.6, "lines": ["んーっ、のびのび", "からだ、ほぐそ"] }
+    },
+    {
+     "id": "nap",
+     "label": "ベッドで昼寝",
+     "pose": "lie",
+     "at": ["rest"],
+     "like": 0.4,
+     "effects": { "sleepy": -0.4 },
+     "prefer": [
+      { "when": { "needs": { "sleepy": [0.45, 1] } }, "times": 2.5 },
+      { "when": { "weather": ["rain"] }, "times": 1.5 },
+      { "when": { "hours": [17, 12] }, "times": 0 },
+      { "when": { "season": ["summer"] }, "times": 1.5 }
+     ],
+     "motion": { "loop": "sleepBreath", "actions": { "every": [25, 60], "pick": [["sleepShift", 1]] }, "sway": 0, "twitch": 0 },
+     "tap": { "clip": "sleepShift", "lines": ["むにゃ…", "すぅ…", "あと五分…"] }
+    }
+   ]
+  },
+  { "id": "lunch", "label": "お昼ごはん", "soon": "お昼ごはん", "at": ["eat"], "pose": "sit", "roomState": ["mealTime"] },
+  {
+   "id": "read",
+   "label": "読書中",
+   "soon": "読書",
+   "ways": [
+    {
+     "id": "seatRead",
+     "label": "{place}で読書",
+     "pose": "sit",
+     "at": ["read"],
+     "uses": ["book"],
+     "prefer": [{ "when": { "weather": ["rain", "snow"] }, "times": 1.5 }, { "when": { "hours": [20, 24] }, "times": 1.3 }]
+    },
+    {
+     "id": "standRead",
+     "label": "{place}で立ち読み",
+     "pose": "stand",
+     "at": ["read"],
+     "uses": ["book"],
+     "like": 0.7,
+     "prefer": [
+      { "when": { "weather": ["sunny"] }, "times": 1.8 },
+      { "when": { "hours": [19, 6] }, "times": 0.3 },
+      { "when": { "season": ["spring", "autumn"] }, "times": 1.4 }
+     ],
+     "motion": { "loop": "standIdle", "gaze": [0, -0.3], "actions": { "every": [3, 8], "pick": [["read", 5], ["tilt", 1]] } },
+     "arrive": { "chance": 0.6, "lines": ["窓の明かりで読むの、好き", "ここ、明るいね"] }
+    }
+   ]
+  },
+  {
+   "id": "clean",
+   "label": "お掃除",
+   "soon": "お掃除",
+   "close": { "azimuthDeg": 35, "elevationDeg": 16 },
+   "ways": [
+    { "id": "wipe", "label": "{place}をふく", "pose": "stand", "at": ["clean", "surface"] },
+    {
+     "id": "roomClean",
+     "label": "お部屋のお掃除",
+     "pose": "stand",
+     "at": ["clean", "tidy", "surface"],
+     "like": 0.8,
+     "motion": { "actions": { "every": [2, 5], "pick": [["wipe", 3], ["dust", 2]] } }
+    }
+   ]
+  },
+  { "id": "dinner", "label": "夕ごはん", "soon": "夕ごはん", "at": ["eat"], "pose": "sit", "roomState": ["mealTime"] },
+  {
+   "id": "relax",
+   "label": "のんびり",
+   "soon": "のんびり",
+   "ways": [
+    { "id": "chill", "label": "{place}でのんびり", "pose": "sit", "at": ["rest"] },
+    {
+     "id": "music",
+     "label": "音楽を聞くまね",
+     "pose": "sit",
+     "at": ["sound"],
+     "like": 0.6,
+     "prefer": [{ "when": { "weather": ["rain"] }, "times": 1.6 }],
+     "motion": { "loop": "listen", "gaze": [0, 0], "actions": { "every": [8, 16], "pick": [["sway", 2], ["nod", 2], ["swingLegs", 1]] } },
+     "arrive": { "chance": 0.7, "lines": ["一曲かけよっと", "♪〜"] },
+     "close": { "azimuthDeg": -75, "elevationDeg": 12 },
+     "roomState": ["screenOn"]
+    },
+    {
+     "id": "keepsake",
+     "label": "思い出の品に触れる",
+     "pose": "stand",
+     "at": ["memories"],
+     "uses": ["keepsake"],
+     "like": 0.35,
+     "motion": {
+      "loop": "standIdle",
+      "gaze": [0, -0.2],
+      "sway": 0.5,
+      "actions": { "every": [5, 10], "pick": [["touchKeepsake", 3], ["lookPhoto", 1], ["nod", 1]] }
+     }
+    },
+    {
+     "id": "blanket",
+     "label": "毛布にくるまる",
+     "pose": "sit",
+     "at": ["cozy"],
+     "roomState": ["cozyBlanket"],
+     "like": 0.4,
+     "prefer": [{ "when": { "season": ["winter", "autumn"] }, "times": 1.8 }],
+     "motion": {
+      "loop": "cozyBlanket",
+      "gaze": [0, 0],
+      "sway": 0.3,
+      "actions": { "every": [12, 22], "pick": [["sleepShift", 2], ["nod", 1]] },
+      "random": false
+     },
+     "arrive": { "chance": 0.7, "lines": ["あったかい…", "毛布、ぬくぬく"] },
+     "close": { "azimuthDeg": 32, "elevationDeg": 14 }
+    }
+   ]
+  },
+  { "id": "bedPrep", "label": "寝る準備", "soon": "寝る準備", "at": ["sleep"], "pose": "stand" }
+ ],
+ "reactions": {
+  "character": [
+   { "when": { "activities": ["sleep"] }, "clip": "sleepShift", "lines": ["むにゃ…", "zzz…", "あと5分…"] },
+   {
+    "when": { "activities": ["pc"] },
+    "clip": ["wave", "nod"],
+    "lines": [
+     "いま集中してるよ",
+     "もうちょっとで終わるよ",
+     { "text": "お昼ごはん、何にしよう", "when": { "hours": [11, 14] } },
+     { "text": "集中、切れてきたかも…", "when": { "needs": { "focus": [0, 0.3] } } },
+     { "text": "雨だし、おうちでがんばろう", "when": { "weather": ["rain"] } }
+    ]
+   },
+   { "when": { "activities": ["breakfast"] }, "clip": ["cheerSit", "wave"], "lines": ["はちみつ、たっぷりがいいな", "おかわり、あるかなぁ", "ゆっくり食べるのがいちばん"] },
+   { "when": { "activities": ["lunch"] }, "clip": ["cheerSit", "wave"], "lines": ["お昼はホットケーキ！", "もうひと口だけ…もうひと口", "食べたら、ごろんとしたいな"] },
+   { "when": { "activities": ["dinner"] }, "clip": ["cheerSit", "wave"], "lines": ["ことこと煮えるにおい、すき", "おなかいっぱいまで食べるんだ", "デザートは別のおなかだよ"] },
+   { "when": { "activities": ["wakeUp"] }, "clip": ["wave", "shy"], "lines": ["ふぁ〜、おはよう", "まだねむい…", "いい朝だね"] },
+   {
+    "when": { "activities": ["window"] },
+    "clip": ["point", "nod"],
+    "lines": [
+     "雲がながれてく",
+     "鳥さん、いるかな",
+     { "text": "夕焼け、きれい", "when": { "hours": [17, 20] } },
+     { "text": "雨の音、落ち着くね", "when": { "weather": ["rain"] } },
+     { "text": "雪、きれいだなぁ", "when": { "weather": ["snow"] } },
+     { "text": "つもるかな？", "when": { "weather": ["snow"] } },
+     { "text": "いいお天気！", "when": { "weather": ["sunny"] } },
+     { "text": "今日はくもりだね", "when": { "weather": ["cloudy"] } }
+    ]
+   },
+   { "when": { "activities": ["tidy"] }, "clip": ["nod", "shy"], "lines": ["びんを並べなおしてるの", "はちみつは、いちばん前", "これ、いつのジャムだっけ"] },
+   { "when": { "activities": ["clean"] }, "clip": ["nod", "hop"], "lines": ["ピカピカにするよ", "ふきふき…", "テーブル、きれいになった？"] },
+   {
+    "when": { "activities": ["read"] },
+    "clip": ["nod", "shy"],
+    "lines": [
+     "いいところなの",
+     "この本、おもしろいよ",
+     "あとちょっとだけ",
+     { "text": "雨の日は本がすすむね", "when": { "weather": ["rain"] } },
+     { "text": "雪の日は読書日和", "when": { "weather": ["snow"] } }
+    ]
+   },
+   {
+    "when": { "activities": ["rest"] },
+    "clip": ["wave", "shy"],
+    "lines": [
+     "ちょっと休憩",
+     "お茶がおいしい",
+     "ひと息つこう",
+     { "text": "あったかいお茶、しみる〜", "when": { "weather": ["snow"] } },
+     { "text": "雨の音を聞きながらお茶", "when": { "weather": ["rain"] } }
+    ]
+   },
+   { "when": { "activities": ["bedPrep"] }, "clip": ["wave", "nod"], "lines": ["おなかも、まぶたも、まんぱい", "寝る前のミルク、のんだよ", "あしたの朝ごはん、なににしよう"] },
+   {
+    "clip": ["hop", "wave", "shy"],
+    "lines": [
+     "なあに？",
+     "えへへ",
+     "ふわふわでしょ",
+     { "text": "夕焼け、きれいだね", "when": { "hours": [17, 20] } },
+     { "text": "そろそろ眠いかも", "when": { "hours": [21, 24] } },
+     { "text": "おなかすいたなぁ", "when": { "needs": { "hunger": [0.6, 1] } } },
+     { "text": "なにか楽しいこと、ないかな", "when": { "needs": { "bored": [0.7, 1] } } },
+     { "text": "雨の音、落ち着くね", "when": { "weather": ["rain"] } },
+     { "text": "雪、きれいだなぁ", "when": { "weather": ["snow"] } },
+     { "text": "お日さま、気持ちいいね", "when": { "weather": ["sunny"] } },
+     { "text": "桜、きれいだね", "when": { "season": ["spring"] } },
+     { "text": "夏だね〜", "when": { "season": ["summer"] } },
+     { "text": "葉っぱが色づいてきたね", "when": { "season": ["autumn"] } },
+     { "text": "メリークリスマス！", "when": { "dates": ["12-20", "12-25"] } },
+     { "text": "あけましておめでとう！", "when": { "dates": ["01-01", "01-07"] } }
+    ]
+   }
+  ],
+  "arrive": {
+   "fishing": null,
+   "breakfast": { "chance": 0.7, "lines": ["いいにおい…いただきます！", "おなかの目覚ましが鳴ったよ"] },
+   "lunch": { "chance": 0.7, "lines": ["まってました、お昼ごはん！", "ぐう、って聞こえた？"] },
+   "dinner": { "chance": 0.7, "lines": ["今日もごはんの時間がきた", "ゆっくり、よくかんで食べよ"] },
+   "rest": { "chance": 0.6, "lines": ["おやつの時間かな", "いそがない、いそがない"] },
+   "relax": { "chance": 0.6, "lines": ["のんびりするのも、だいじなおしごと", "なんにもしない、をするの"] }
+  },
+  "actions": {
+   "rodPractice": null,
+   "castStar": null,
+   "eat": { "chance": 0.25, "lines": ["もぐもぐ…", "ほっぺが落ちそう", "んー、しあわせ"] },
+   "drink": { "chance": 0.25, "lines": ["はちみつミルク、あまーい", "ふう、あったまる"] },
+   "touchKeepsake": { "chance": 1, "lines": ["これ見ると、おなかがすくなぁ", "たいせつなもの", "また行きたいね"] }
+  },
+  "targets": {
+   "bookshelf": null,
+   "telescope": null,
+   "basket": null,
+   "counter": { "clip": "curious", "lines": ["おやつ、残ってたかな", "やかんが鳴くまで待つの", "はちみつの瓶は、あけすぎ注意"] }
+  }
+ },
+ "motion": {
+  "activities": { "fishing": null },
+  "random": {
+   "pick": [
+    ["tilt", 2],
+    ["curious", 2],
+    ["stretch", 1],
+    ["yawn", 1, { "hours": [21, 10] }],
+    ["lookAround", 2],
+    ["excited", 1, { "activities": ["window", "tidy", "clean"] }],
+    ["turnaround", 1, { "activities": ["window", "tidy", "clean"] }]
+   ]
+  }
+ },
+ "day": { "choices": { "fishing": null } },
+ "moods": {
+  "buffs": { "guitarMood": null, "starGaze": null },
+  "activityBuffs": { "relax/guitar": null, "window/starFish": null, "window/telescope": null }
+ },
+ "interactions": {
+  "targets": {
+   "telescope": null,
+   "bookshelf": null,
+   "bed": [
+    {
+     "id": "blanket",
+     "label": "毛布にくるまる",
+     "kind": "activity",
+     "activity": "relax",
+     "way": "blanket",
+     "minutes": 8,
+     "buff": "blanketMood",
+     "lines": [
+      { "text": "外が冷える日は毛布がいちばんだね", "when": { "weather": ["rain", "snow"] } },
+      { "text": "もう少しぬくぬくしよ〜", "when": { "mood": ["cozy", "sleepy"] } },
+      "ぬくぬくしよ〜"
+     ]
+    },
+    {
+     "id": "nap",
+     "label": "ちょっと昼寝",
+     "kind": "activity",
+     "activity": "rest",
+     "way": "nap",
+     "minutes": 10,
+     "when": { "hours": [9, 19] },
+     "lines": ["少しだけうとうとしよっかな"]
+    }
+   ],
+   "window": [
+    {
+     "id": "gaze",
+     "label": "外をながめる",
+     "kind": "activity",
+     "activity": "window",
+     "way": "gazeOut",
+     "minutes": 5,
+     "lines": [
+      { "text": "雪、まだ降ってるかな", "when": { "weather": ["snow"] } },
+      { "text": "雨つぶ、眺めるの好きなんだ", "when": { "weather": ["rain"] } },
+      { "text": "いい光だね", "when": { "weather": ["sunny"] } },
+      "外はどんなかな"
+     ]
+    },
+    { "id": "standRead", "label": "窓辺で読む", "kind": "activity", "activity": "read", "way": "standRead", "minutes": 7, "lines": ["明るいところで読むの好きなんだ"] }
+   ]
+  }
+ },
+ "autonomy": {
+  "choices": [
+   {
+    "activity": "relax",
+    "way": "blanket",
+    "weight": 1.2,
+    "label": "毛布にくるまる",
+    "moodBoost": { "cozy": 3, "sleepy": 2 },
+    "weatherBoost": { "rain": 2, "snow": 2.5 }
+   },
+   {
+    "activity": "rest",
+    "way": "seatTea",
+    "weight": 1.3,
+    "label": "ほっと一息お茶",
+    "moodBoost": { "cozy": 2.2 },
+    "weatherBoost": { "rain": 1.8, "snow": 1.8 }
+   },
+   {
+    "activity": "read",
+    "way": "seatRead",
+    "weight": 1.1,
+    "label": "ゆっくり読書",
+    "moodBoost": { "calm": 1.8, "focused": 1.6 },
+    "weatherBoost": { "rain": 1.6 }
+   },
+   { "activity": "read", "way": "standRead", "weight": 0.8, "label": "窓辺で立ち読み", "when": { "hours": [7, 18] }, "weatherBoost": { "sunny": 2 } },
+   { "activity": "pc", "way": "notebook", "weight": 0.9, "label": "ノートを広げる", "moodBoost": { "focused": 2.4, "curious": 1.5 } },
+   {
+    "activity": "window",
+    "way": "gazeOut",
+    "weight": 1,
+    "label": "窓の外をながめる",
+    "moodBoost": { "curious": 2 },
+    "weatherBoost": { "sunny": 1.8, "snow": 2.2 }
+   },
+   { "activity": "tidy", "way": "shelfTidy", "weight": 0.6, "label": "棚を整える", "moodBoost": { "focused": 1.4 } }
+  ]
+ },
+ "screen": {
+  "chat": [
+   { "from": "friend", "text": "駅まえのパン屋さん" },
+   { "from": "me", "text": "くるみパン!?" },
+   { "from": "friend", "text": "あした持ってくね" },
+   { "from": "me", "text": "お茶いれて待つ" }
+  ]
+ }
+}

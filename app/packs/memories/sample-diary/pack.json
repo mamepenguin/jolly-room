@@ -1,0 +1,185 @@
+{
+ "id": "sample-diary",
+ "memories": [
+  {
+   "id": "mochi",
+   "date": "2026-01-02",
+   "place": "まくらもと",
+   "text": "お正月。小さなお餅を、まくらもとに飾った。",
+   "photo": "photos/mochi.jpg",
+   "fits": { "dates": ["12-29", "01-07"] },
+   "lines": ["お正月のお餅、ちょこんとしてたね", { "text": "ことしも、いい年になるといいな", "when": { "dates": ["01-01", "01-07"] } }],
+   "moves": ["nod"]
+  },
+  {
+   "id": "snow",
+   "date": "2026-02-08",
+   "place": "お庭",
+   "text": "朝おきたら、島がまっ白だった。足あとをつけるのがもったいなくて、しばらく見てた。",
+   "photo": "photos/snow.jpg",
+   "fits": { "weather": ["snow"] },
+   "lines": ["まっ白な朝、しーんとしてたなぁ", { "text": "あの日の雪も、こんなふうだった", "when": { "weather": ["snow"] } }],
+   "moves": ["shiver", ["shiver", "smile"]]
+  },
+  {
+   "id": "cherry",
+   "date": "2026-04-05",
+   "place": "ドアのそば",
+   "text": "桜の木がきた日。花びらが一まい、ひざの上にのった。",
+   "photo": "photos/cherry.jpg",
+   "fits": { "season": ["spring"] },
+   "lines": ["桜の木、きれいだったなぁ", { "text": "花びら、またひざにのらないかな", "when": { "season": ["spring"] } }],
+   "moves": ["sway"]
+  },
+  {
+   "id": "daisies",
+   "date": "2026-05-17",
+   "place": "島のふち",
+   "text": "芝のあいだに、小さな白い花がたくさん咲いた。",
+   "photo": "photos/daisies.jpg",
+   "fits": { "season": ["spring", "summer"] },
+   "lines": ["白いお花、かぞえきれなかったよ", "お庭のにおい、すきだな"],
+   "moves": ["point"]
+  },
+  {
+   "id": "rain",
+   "date": "2026-06-20",
+   "place": "机",
+   "text": "一日じゅう雨。窓の音を聞きながら、ノートをたくさん書いた。",
+   "photo": "photos/rain.jpg",
+   "fits": { "weather": ["rain"] },
+   "lines": ["雨の日のノート、すらすら書けたんだ", { "text": "この雨の音、あの日とおなじだね", "when": { "weather": ["rain"] } }],
+   "moves": ["nod"]
+  },
+  {
+   "id": "stars",
+   "date": "2026-07-07",
+   "place": "望遠鏡",
+   "text": "星をいくつまで数えられるか、ためしてみた。百までいって、ねむくなった。",
+   "photo": "photos/stars.jpg",
+   "fits": { "hours": [18, 24] },
+   "lines": ["星、百までかぞえたんだよ", { "text": "今夜は、いくつ見えるかな", "when": { "hours": [18, 24], "weather": ["sunny"] } }],
+   "moves": ["shade", ["shade", "point"]]
+  },
+  {
+   "id": "chime",
+   "date": "2026-08-02",
+   "place": "窓辺",
+   "text": "風鈴をつるした。風がくるたび、ちりん、と鳴る。",
+   "photo": "photos/chime.jpg",
+   "fits": { "season": ["summer"] },
+   "lines": ["ちりん、って音、すずしかったね", { "text": "風、ふかないかな", "when": { "season": ["summer"] } }],
+   "moves": ["sway", ["sway", "smile"]]
+  },
+  {
+   "id": "lemon",
+   "date": "2026-08-23",
+   "place": "ドアのそば",
+   "text": "レモンの実がなった。一つだけもらって、飲みものに入れた。",
+   "photo": "photos/lemon.jpg",
+   "fits": { "season": ["summer"] },
+   "lines": ["レモン、すっぱかった！", "あの飲みもの、また作りたいな"],
+   "moves": ["shiver"]
+  },
+  {
+   "id": "guitar",
+   "date": "2026-09-20",
+   "place": "ベッドのそば",
+   "text": "新しい曲を、さいごまでまちがえずに弾けた。夕日がきれいだった。",
+   "photo": "photos/guitar.jpg",
+   "fits": { "hours": [16, 19] },
+   "lines": ["あの曲、さいごまで弾けたんだよ", "夕日の中で弾くの、すきなんだ"],
+   "moves": ["sway"]
+  },
+  {
+   "id": "pumpkins",
+   "date": "2026-10-31",
+   "place": "ドアのそば",
+   "text": "かぼちゃを二つならべた。大きいほうが兄さん、小さいほうが妹。",
+   "photo": "photos/pumpkins.jpg",
+   "fits": { "season": ["autumn"] },
+   "lines": ["かぼちゃのきょうだい、元気かな", "二つならぶと、かわいいよね"],
+   "moves": ["smile"]
+  },
+  {
+   "id": "maple",
+   "date": "2026-11-14",
+   "place": "ドアのそば",
+   "text": "もみじがまっ赤になった。きのうより赤い、と毎日思う。",
+   "photo": "photos/maple.jpg",
+   "fits": { "season": ["autumn"] },
+   "lines": ["もみじ、日ごとに赤くなったよね", { "text": "秋の色、いいなぁ", "when": { "season": ["autumn"] } }],
+   "moves": ["point", ["point", "nod"]]
+  },
+  {
+   "id": "tree",
+   "date": "2026-12-06",
+   "place": "ドアのそば",
+   "text": "ツリーのかざりつけをした。さいごに、てっぺんの星をのせた。",
+   "photo": "photos/tree.jpg",
+   "fits": { "dates": ["12-01", "12-25"] },
+   "lines": ["てっぺんの星、せのびしてのせたんだ", { "text": "ツリーのあかり、ずっと見ていられるね", "when": { "dates": ["12-01", "12-25"] } }],
+   "moves": ["stretch", ["stretch", "smile"]]
+  }
+ ],
+ "keepsakes": [
+  {
+   "id": "snowglobe",
+   "name": "スノードーム",
+   "date": "2026-02-08",
+   "icon": "⛄",
+   "when": { "season": ["winter"] },
+   "text": "雪の日の思い出に。ふると、中で雪がまう。",
+   "lines": ["ふると、きらきらするよ", "中にも、小さな家があるんだ"],
+   "moves": ["shiver"]
+  },
+  {
+   "id": "petal",
+   "name": "桜のしおり",
+   "date": "2026-04-12",
+   "icon": "🌸",
+   "when": { "season": ["spring"] },
+   "text": "落ちた花びらを、本にはさんで作ったしおり。",
+   "lines": ["これで、どこまで読んだか分かるよ", "春のにおいがする気がする"],
+   "moves": ["smile"]
+  },
+  {
+   "id": "shell",
+   "name": "まき貝",
+   "date": "2026-08-10",
+   "icon": "🐚",
+   "when": { "season": ["summer"] },
+   "text": "耳にあてると、海の音がする。",
+   "lines": ["ざざーん、って聞こえるよ", "海、いつか見にいきたいな"],
+   "moves": ["nod"]
+  },
+  {
+   "id": "acorn",
+   "name": "どんぐり",
+   "date": "2026-10-18",
+   "icon": "🌰",
+   "when": { "season": ["autumn"] },
+   "text": "いちばん丸いのを、えらんだ。",
+   "lines": ["つるつるなんだよ", "ころがさないように、気をつけてるの"],
+   "moves": ["smile"]
+  },
+  {
+   "id": "badge",
+   "name": "読書のバッジ",
+   "date": "2026-06-30",
+   "icon": "🏅",
+   "text": "本を十さつ読んだ記念に、自分で作った。",
+   "lines": ["じゅっさつ、読んだんだ", "つぎは、二十さつかな"],
+   "moves": ["smile", "nod"]
+  },
+  {
+   "id": "letter",
+   "name": "ともだちの手紙",
+   "date": "2026-05-05",
+   "icon": "✉️",
+   "text": "「また遊ぼうね」と書いてある。",
+   "lines": ["なんども読みかえしちゃう", "おへんじ、書かなきゃ"],
+   "moves": ["nod"]
+  }
+ ]
+}

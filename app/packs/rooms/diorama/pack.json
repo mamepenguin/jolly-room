@@ -1,0 +1,638 @@
+{
+ "id": "diorama",
+ "glb": "room.glb",
+ "module": "../../../js/studio/room.js",
+ "materialsFile": "materials.json",
+ "light": "light/light.json",
+ "anchors": { "prefix": "Room_", "frameMin": "Room_Frame_Min", "frameMax": "Room_Frame_Max" },
+ "places": {
+  "table": { "anchor": "Room_Seat_Table", "offset": [0, 0, 0.15] },
+  "desk": "Room_Seat_Desk",
+  "bed": "Room_Bed",
+  "pouf": { "at": [-1.62, 0.38, 1.1], "yawDeg": 105 },
+  "bedEdge": { "at": [1.05, 0.575, -1.45], "yawDeg": -56 }
+ },
+ "lookByHour": [[5, "morning"], [9, "forenoon"], [11, "noon"], [15, "afternoon"], [17, "evening"], [22, "night"]],
+ "lookBySeason": {
+  "spring": [[5, "morning"], [9, "forenoon"], [11, "noon"], [15, "afternoon"], [17, "evening"], [19, "night"]],
+  "summer": [[5, "morning"], [9, "forenoon"], [11, "noon"], [15, "afternoon"], [18, "evening"], [20, "night"]],
+  "autumn": [[5, "morning"], [9, "forenoon"], [11, "noon"], [15, "afternoon"], [17, "evening"], [19, "night"]],
+  "winter": [[6, "morning"], [9, "forenoon"], [11, "noon"], [14, "afternoon"], [16, "evening"], [18, "night"]]
+ },
+ "walk": {
+  "floorY": 0,
+  "stand": {
+   "table": [0.21, -0.55],
+   "desk": [1, 0.7],
+   "bed": [0.6, -1.6],
+   "rod": [1.65, 0.08],
+   "door": [-1.78, -2.25],
+   "window": [1.78, 0.15],
+   "shelf": [-0.75, -2],
+   "tableSide": [0.15, 0.45],
+   "photos": [0.55, -1.92],
+   "pouf": [-1.15, 1.35],
+   "bedEdge": [0.6, -1.6],
+   "telescope": [-1.05, 1.7],
+   "nightstand": [0.6, -2.02]
+  },
+  "hub": [0.45, 0],
+  "direct": [["bed", "table"], ["table", "door"], ["table", "shelf"], ["door", "shelf"]],
+  "perch": { "bed": { "at": [1.3, 0.54, -1.6], "yaw": -90 } },
+  "face": { "rod": 180, "door": 180, "window": 90, "shelf": 180, "tableSide": -90, "photos": 180, "telescope": -55, "nightstand": 180, "desk": 90 },
+  "via": {
+   "door": [[0.25, -1.3], [0.1, -1.85], [-1.36, -2]],
+   "shelf": [[0.25, -1.3], [0.1, -1.85]],
+   "pouf": [[0.05, 1.42]],
+   "telescope": [[0.05, 1.42]]
+  }
+ },
+ "interior": { "eye": [-0.1, 1.15, 0.1], "lo": [-3.4, 0.0, -2.8], "hi": [2.3, 3.2, 3.9] },
+ "unbaked": ["glass", "screen", "clock_face", "calendar_page", "bulb", "treebulb", "bulb_lamp", "throw_yarn", "ornament"],
+ "fall": { "area": { "lo": [-9, -4.5, -9], "hi": [9, 7.5, 9] }, "shelter": { "lo": [-2.45, -0.4, -3.0], "hi": [2.5, 2.95, 2.95] } },
+ "cutaway": [
+  {
+   "axis": "x",
+   "beyond": 2.55,
+   "nodes": [
+    "Walls_Right",
+    "Garland_Right",
+    "Window",
+    "Window_Glass",
+    "Curtains",
+    "Calendar",
+    "Calendar_Page",
+    "Sill_Plants",
+    "Prop_bookSill",
+    "Prop_mugSill",
+    "Prop_rod",
+    "Season_Chime"
+   ]
+  },
+  {
+   "axis": "z",
+   "beyond": -3.05,
+   "nodes": [
+    "Walls_Back",
+    "Garland_Back",
+    "Wall_Clock",
+    "Clock_Face",
+    "Wall_Clock_Hands",
+    "Wall_Painting",
+    "Door",
+    "Door_Wreath",
+    "Corkboard",
+    "Memory_Board"
+   ]
+  }
+ ],
+ "looks": {
+  "morning": {
+   "sunDir": [0.596, 0.375, 0.71],
+   "sunLayer": "morning",
+   "light": { "sky": ["#dfe6f4", 0.72], "soft": ["#ffdcb4", 0.42], "morning": ["#ffd6a0", 2.7] },
+   "glow": { "lamps": 0, "fairy": 0, "bulbs": 0.05, "tree": 0.15 },
+   "sky": {
+    "zenith": "#4b8fe6",
+    "horizon": "#78b0f2",
+    "abyss": "#2f78e0",
+    "cloudLit": "#ffeccd",
+    "cloudShade": "#7fa8ee",
+    "sunGlow": "#ffbe70",
+    "cover": 0.65,
+    "gain": 1.4,
+    "stars": 0,
+    "relief": 0.85,
+    "moor": [60, -30]
+   },
+   "film": { "exposure": 1.16, "bloom": 0.035, "vignette": 0.3, "contrast": 1.16, "saturation": 1.22 },
+   "fallColor": "#ffffff",
+   "fallGain": 1.2,
+   "screen": 1.0
+  },
+  "forenoon": {
+   "like": "noon",
+   "sunDir": [0.56, 0.682, 0.47],
+   "sunLayer": "forenoon",
+   "light": { "sky": ["#d3e2f8", 0.62], "forenoon": ["#ffecc8", 2.0] },
+   "sky": {
+    "zenith": "#2470da",
+    "horizon": "#5a9ff2",
+    "abyss": "#2a70d2",
+    "cloudLit": "#fff8ea",
+    "cloudShade": "#6f9fe8",
+    "gain": 2.242,
+    "moor": [12, 5],
+    "cover": 0.7
+   },
+   "film": { "exposure": 1.03 }
+  },
+  "noon": {
+   "sunDir": [0.287, 0.819, 0.497],
+   "sunLayer": "noon",
+   "light": { "sky": ["#cfe2fb", 0.6], "noon": ["#fff1da", 1.9] },
+   "glow": { "lamps": 0, "fairy": 0, "bulbs": 0.03, "tree": 0.1 },
+   "sky": {
+    "zenith": "#155fce",
+    "horizon": "#5a9ff2",
+    "abyss": "#1a62c8",
+    "cloudLit": "#ffffff",
+    "cloudShade": "#5f94e4",
+    "sunGlow": "#fff0d0",
+    "cover": 0.7,
+    "gain": 2.431,
+    "stars": 0,
+    "relief": 1.0,
+    "moor": [0, 0]
+   },
+   "film": { "exposure": 0.98, "bloom": 0.03, "vignette": 0.28, "contrast": 1.22, "saturation": 1.22 },
+   "fallColor": "#ffffff",
+   "fallGain": 1.2,
+   "screen": 1.0
+  },
+  "afternoon": {
+   "like": "noon",
+   "sunDir": [-0.757, 0.515, 0.402],
+   "sunLayer": "afternoon",
+   "light": { "sky": ["#c6d8fa", 0.6], "afternoon": ["#ffdfae", 2.1] },
+   "sky": {
+    "zenith": "#2f74da",
+    "horizon": "#6ea6ee",
+    "abyss": "#2569d6",
+    "cloudLit": "#ffdca0",
+    "cloudShade": "#6f9be6",
+    "sunGlow": "#ffd693",
+    "gain": 2.537,
+    "relief": 0.9,
+    "moor": [25, -9],
+    "cover": 0.72
+   },
+   "film": { "exposure": 1.0 }
+  },
+  "evening": {
+   "sunDir": [-0.92, 0.29, 0.26],
+   "sunLayer": "evening",
+   "light": { "sky": ["#a0b8f4", 0.8], "evening": ["#ffbe88", 2.9], "lamps": ["#ffb469", 0.5], "fairy": ["#ffbe74", 0.55], "tree": ["#ffbe74", 0.24] },
+   "glow": { "lamps": 0.8, "bulbs": 0.7, "tree": 0.7 },
+   "sky": {
+    "zenith": "#2c64b8",
+    "horizon": "#ffbe78",
+    "abyss": "#3f86d8",
+    "cloudLit": "#ffac58",
+    "cloudShade": "#7f88d8",
+    "sunGlow": "#ff9448",
+    "cover": 0.66,
+    "gain": 2.7,
+    "stars": 0,
+    "relief": 1.0,
+    "moor": [25, -9]
+   },
+   "film": { "exposure": 1.0, "bloom": 0.045, "vignette": 0.32, "contrast": 1.18, "saturation": 1.2 },
+   "fallColor": "#ffe6d2",
+   "fallGain": 1.0,
+   "screen": 1.0
+  },
+  "night": {
+   "sunDir": [-0.38, 0.79, 0.49],
+   "light": { "sky": ["#a3b8ea", 0.33], "soft": ["#ffebce", 1.15], "lamps": ["#ffc890", 3.1], "fairy": ["#ffd29c", 2.2], "tree": ["#ffd8a2", 0.36] },
+   "glow": { "lamps": 0.7, "bulbs": 4.2, "tree": 1.7 },
+   "sky": {
+    "zenith": "#050f2a",
+    "horizon": "#0e2148",
+    "abyss": "#12264f",
+    "cloudLit": "#a4bdf0",
+    "cloudShade": "#223c78",
+    "sunGlow": "#000000",
+    "cover": 0.92,
+    "gain": 0.74,
+    "stars": 2.2,
+    "relief": 0.62,
+    "moor": [-30, 60],
+    "ramp": [1.6, 0.36]
+   },
+   "film": { "exposure": 1.62, "bloom": 0.14, "vignette": 0.3, "contrast": 1.16, "saturation": 1.14 },
+   "fallColor": "#ffffff",
+   "fallGain": 2.4,
+   "screen": 1.2
+  }
+ },
+ "seasons": {
+  "spring": {
+   "evening": { "sky": { "horizon": ["#ff9a90", 0.25], "cloudLit": ["#ff8f80", 0.3] } },
+   "morning": { "sky": { "horizon": ["#fbdfe8", 0.3], "cloudLit": ["#fff0f5", 0.35] } },
+   "noon": { "sky": { "horizon": ["#fbdfe8", 0.3], "cloudLit": ["#fff0f5", 0.35] } }
+  },
+  "summer": {
+   "*": { "light": { "sun": { "scale": 1.07 } } },
+   "noon": { "sky": { "zenith": ["#1261d6", 0.5], "gain": 1.05 } },
+   "night": { "sky": { "zenith": ["#07185a", 0.35], "stars": 1.25 } }
+  },
+  "autumn": {
+   "*": {},
+   "noon": { "sky": { "horizon": ["#dfe6ea", 0.35] }, "light": { "sun": { "color": ["#ffe2b8", 0.5] } } },
+   "evening": { "sky": { "horizon": ["#ff8038", 0.45], "cloudLit": ["#ff9a58", 0.4] } },
+   "morning": { "light": { "sun": { "color": ["#ffcf90", 0.5] } } }
+  },
+  "winter": {}
+ },
+ "weather": {
+  "sunny": {},
+  "cloudy": {
+   "*": {
+    "light": { "sun": { "scale": 0.4 }, "sky": { "scale": 1.25 } },
+    "sky": { "cover": 0.17, "stars": 0.2, "relief": 0.5 },
+    "film": { "saturation": 0.94 }
+   },
+   "night": {
+    "light": { "sky": { "scale": 1.0 } },
+    "sky": { "zenith": ["#0b1530", 0.7], "horizon": ["#24334f", 0.7], "abyss": ["#101c38", 0.7], "cloudLit": ["#7f8fae", 0.6] }
+   },
+   "morning": {
+    "sky": {
+     "zenith": ["#8398b4", 0.55],
+     "horizon": ["#d3dae2", 0.55],
+     "abyss": ["#8ea2ba", 0.45],
+     "cloudLit": ["#e9edf2", 0.45],
+     "sunGlow": ["#30343a", 0.6]
+    },
+    "light": { "lamps": { "on": ["#ffbd7c", 0.34] }, "fairy": { "on": ["#ffc484", 0.17] } },
+    "glow": { "lamps": 0.51, "bulbs": 0.15 }
+   },
+   "noon": {
+    "sky": {
+     "zenith": ["#8398b4", 0.55],
+     "horizon": ["#d3dae2", 0.55],
+     "abyss": ["#8ea2ba", 0.45],
+     "cloudLit": ["#e9edf2", 0.45],
+     "sunGlow": ["#30343a", 0.6]
+    },
+    "light": { "lamps": { "on": ["#ffbd7c", 0.34] }, "fairy": { "on": ["#ffc484", 0.17] } },
+    "glow": { "lamps": 0.51, "bulbs": 0.15 }
+   },
+   "evening": {
+    "sky": {
+     "zenith": ["#8398b4", 0.385],
+     "horizon": ["#d3dae2", 0.385],
+     "abyss": ["#8ea2ba", 0.315],
+     "cloudLit": ["#e9edf2", 0.315],
+     "sunGlow": ["#30343a", 0.42]
+    }
+   }
+  },
+  "rain": {
+   "*": {
+    "light": { "sun": { "scale": 0.1 }, "sky": { "scale": 1.0 } },
+    "sky": { "cover": 0.3, "stars": 0, "gain": 0.55, "relief": 0.3 },
+    "film": { "saturation": 0.88, "exposure": 1.04 }
+   },
+   "night": {
+    "light": { "sky": { "scale": 0.95 } },
+    "sky": {
+     "zenith": ["#090f1f", 0.85],
+     "horizon": ["#1b2538", 0.85],
+     "abyss": ["#0c1424", 0.85],
+     "cloudLit": ["#56637c", 0.8],
+     "cloudShade": ["#27324a", 0.7]
+    }
+   },
+   "morning": {
+    "sky": {
+     "zenith": ["#414e62", 0.9],
+     "horizon": ["#6b7787", 0.9],
+     "abyss": ["#445266", 0.9],
+     "cloudLit": ["#98a6b6", 0.9],
+     "cloudShade": ["#3f4c60", 0.85],
+     "sunGlow": ["#000000", 0.9]
+    },
+    "light": { "lamps": { "on": ["#ffbd7c", 2.4] }, "fairy": { "on": ["#ffc484", 1.1] } },
+    "glow": { "lamps": 1.9, "bulbs": 1.4 }
+   },
+   "noon": {
+    "sky": {
+     "zenith": ["#414e62", 0.9],
+     "horizon": ["#6b7787", 0.9],
+     "abyss": ["#445266", 0.9],
+     "cloudLit": ["#98a6b6", 0.9],
+     "cloudShade": ["#3f4c60", 0.85],
+     "sunGlow": ["#000000", 0.9]
+    },
+    "light": { "lamps": { "on": ["#ffbd7c", 2.4] }, "fairy": { "on": ["#ffc484", 1.1] } },
+    "glow": { "lamps": 1.9, "bulbs": 1.4 }
+   },
+   "evening": {
+    "sky": {
+     "zenith": ["#66778e", 0.5249999999999999],
+     "horizon": ["#a9b4c0", 0.5249999999999999],
+     "abyss": ["#6d7f95", 0.48999999999999994],
+     "cloudLit": ["#b8c2cd", 0.48999999999999994],
+     "cloudShade": ["#66758a", 0.42],
+     "sunGlow": ["#000000", 0.63]
+    },
+    "light": { "lamps": { "on": ["#ffbd7c", 1.7] }, "fairy": { "on": ["#ffc484", 0.6] } },
+    "glow": { "lamps": 1.0, "bulbs": 0.9 }
+   }
+  },
+  "snow": {
+   "*": { "light": { "sun": { "scale": 0.42 }, "sky": { "scale": 1.45 } }, "sky": { "cover": 0.08, "stars": 0, "relief": 0.4 } },
+   "morning": {
+    "sky": { "horizon": ["#e6edf5", 0.35], "zenith": ["#7fa3d0", 0.35], "abyss": ["#9fb9d8", 0.3] },
+    "light": { "lamps": { "on": ["#ffbd7c", 0.63] }, "fairy": { "on": ["#ffc484", 0.3] } },
+    "glow": { "lamps": 0.94, "bulbs": 0.28 }
+   },
+   "noon": {
+    "sky": { "horizon": ["#e6edf5", 0.35], "zenith": ["#7fa3d0", 0.35], "abyss": ["#9fb9d8", 0.3] },
+    "light": { "lamps": { "on": ["#ffbd7c", 0.63] }, "fairy": { "on": ["#ffc484", 0.3] } },
+    "glow": { "lamps": 0.94, "bulbs": 0.28 }
+   },
+   "evening": { "sky": { "horizon": ["#e8c0b0", 0.3] } },
+   "night": { "light": { "sky": { "scale": 0.7 } }, "sky": { "relief": 2.2 } }
+  }
+ },
+ "snowCover": { "from": 0.35, "season": { "winter": 0.4 }, "show": ["Snow_Drifts"], "hide": ["Season_Daisies", "Stones"] },
+ "decorations": {
+  "christmas": { "when": { "dates": ["12-01", "12-25"], "season": ["winter"] }, "show": ["Xmas_Tree", "Door_Wreath"] },
+  "winterPine": { "when": { "dates": ["12-26", "02-29"], "season": ["winter"] }, "show": ["Season_Pine"] },
+  "newYear": { "when": { "dates": ["12-29", "01-07"], "season": ["winter"] }, "show": ["Season_Mochi"] },
+  "sakura": { "when": { "season": ["spring"] }, "show": ["Season_Cherry"] },
+  "summerTree": { "when": { "season": ["summer"] }, "show": ["Season_Lemon"] },
+  "chime": { "when": { "season": ["summer"] }, "show": ["Season_Chime"] },
+  "momiji": { "when": { "season": ["autumn"] }, "show": ["Season_Maple"] },
+  "pumpkins": { "when": { "dates": ["10-01", "11-24"], "season": ["autumn"] }, "show": ["Season_Pumpkins"] },
+  "daisies": { "when": { "season": ["spring", "summer"] }, "show": ["Season_Daisies"] }
+ },
+ "states": {
+  "sleeping": {
+   "show": ["Prop_Duvet_Sleep", "Prop_Sheet_Sleep", "Prop_Slippers_Sleep"],
+   "hide": ["Prop_Duvet_Day", "Prop_Sheet_Day", "Prop_Slippers_Day", "Prop_Blanket_Folded", "Prop_bookBed"]
+  },
+  "mealTime": { "show": ["Prop_Meal", "Prop_spoon"], "hide": ["Prop_book"] },
+  "screenOn": { "light": { "monitor": ["#cfe0ff", 0.35] } },
+  "playingGuitar": { "show": ["Prop_Guitar"], "hide": ["Prop_Guitar_Rest"] },
+  "cozyBlanket": { "show": ["Prop_Blanket"], "hide": ["Prop_Blanket_Folded"] },
+  "writingNote": { "show": ["Prop_Notebook"] }
+ },
+ "targets": {
+  "tree": "^Xmas_Tree$",
+  "bed": "^(Bed|Prop_Duvet_Day|Prop_Duvet_Sleep)$",
+  "bookshelf": "^(Bookshelf|Shelf_Top|Shelf_Plants)$",
+  "telescope": "^Telescope$",
+  "lamp": "^(Floor_Lamp|Nightstand|Nightstand_Lamp)$",
+  "desk": "^(Desk|Desk_Things|Monitor_Screen|Office_Chair)$",
+  "table": "^(Table|Prop_Meal)$",
+  "armchair": "^Armchair$",
+  "window": "^(Window|Window_Glass|Curtains|Sill_Plants)$",
+  "clock": "^(Wall_Clock|Clock_Face|Wall_Clock_Hands)$",
+  "painting": "^Wall_Painting$",
+  "plant": "^Corner_Plant$",
+  "slippers": "^(Prop_Slippers_Day|Prop_Slippers_Sleep)$",
+  "calendar": "^(Calendar|Calendar_Page)$",
+  "basket": "^(Basket|Pouf)$",
+  "photos": "^Memory_Photo_\\d+$",
+  "keepsakes": "^Keepsake_\\d+$"
+ },
+ "targetsLabel": {
+  "tree": "クリスマスツリー",
+  "bed": "ベッド",
+  "bookshelf": "本棚",
+  "telescope": "望遠鏡",
+  "lamp": "ランプ",
+  "desk": "デスク",
+  "table": "テーブル",
+  "armchair": "アームチェア",
+  "window": "窓",
+  "clock": "時計",
+  "painting": "絵",
+  "plant": "観葉植物",
+  "slippers": "スリッパ",
+  "calendar": "カレンダー",
+  "basket": "バスケット",
+  "photos": "思い出の写真",
+  "keepsakes": "思い出の棚"
+ },
+ "props": {
+  "spoon": {
+   "shape": "spoon",
+   "length": 0.2,
+   "bowl": 0.025,
+   "material": { "color": "#d9dce2", "rough": 0.22, "metal": 1 },
+   "at": [-1.012, 0.567, 0.13],
+   "rot": [0, -8, 0],
+   "grip": [0, 0.006, 0.02],
+   "clear": 0.04
+  },
+  "cup": {
+   "shape": "mug",
+   "radius": 0.047,
+   "height": 0.095,
+   "body": { "map": "ceramic", "color": "#efe7da", "rough": 0.6 },
+   "drink": { "color": "#5a3018", "rough": 0.1 },
+   "at": [-0.575, 0.56, 0.147],
+   "rot": [0, 0, 0],
+   "grip": [0.125, 0.05, 0.0],
+   "clear": 0.04,
+   "steam": true
+  },
+  "book": {
+   "size": [0.23, 0.26, 0.016],
+   "at": [-0.75, 0.561, 0.08],
+   "rot": [0, 0, 0],
+   "grip": [0, 0.01, 0],
+   "clear": 0.09,
+   "shape": "book",
+   "cover": { "map": "linen", "color": "#6b2347", "rough": 0.8 },
+   "paper": { "color": "#f3ead6", "rough": 0.95 }
+  },
+  "rod": {
+   "shape": "rod",
+   "length": 1.3,
+   "line": 0.3,
+   "materials": {
+    "shaft": "wood_table",
+    "grip": "cork",
+    "reel": "brass",
+    "line": { "color": "#3a3a44", "rough": 0.5 },
+    "floatTop": { "color": "#c8322a", "rough": 0.25 },
+    "floatBottom": { "color": "#f3efe6", "rough": 0.25 }
+   },
+   "at": [2.05, 0, -0.5],
+   "rot": [0, 0, -1],
+   "grip": [-0.062, 0.46, 0.045]
+  },
+  "bookBed": {
+   "size": [0.16, 0.2, 0.016],
+   "on": { "place": "bedEdge", "kind": "seat", "offset": [0.36, 0.22, -0.46] },
+   "rot": [0, 0, 0],
+   "grip": [0, 0.01, 0],
+   "clear": 0.05,
+   "shape": "book",
+   "cover": { "map": "linen", "color": "#3f6c9a", "rough": 0.8 },
+   "paper": { "color": "#f3ead6", "rough": 0.95 }
+  },
+  "bookSill": {
+   "size": [0.13, 0.17, 0.016],
+   "on": { "place": "window", "kind": "stand", "offset": [0, 0.95, 0.48] },
+   "rot": [0, 0, 0],
+   "grip": [0, 0.01, 0],
+   "clear": 0.04,
+   "shape": "book",
+   "cover": { "map": "linen", "color": "#b4503f", "rough": 0.8 },
+   "paper": { "color": "#f3ead6", "rough": 0.95 }
+  },
+  "mug": {
+   "radius": 0.042,
+   "height": 0.09,
+   "at": [-1.032, 0.565, 0.597],
+   "rot": [0, 180, 0],
+   "grip": [0.118, 0.05, 0.0],
+   "clear": 0.04,
+   "shape": "mug",
+   "body": { "map": "ceramic", "color": "#e3b750", "rough": 0.55 },
+   "drink": { "color": "#7a4526", "rough": 0.12 }
+  },
+  "mugSill": {
+   "radius": 0.042,
+   "height": 0.09,
+   "on": { "place": "window", "kind": "stand", "offset": [-0.232, 0.95, 0.48] },
+   "rot": [0, 0, 0],
+   "grip": [0.118, 0.05, 0.0],
+   "clear": 0.04,
+   "shape": "mug",
+   "body": { "map": "ceramic", "color": "#7fae96", "rough": 0.55 },
+   "drink": { "color": "#7a4526", "rough": 0.12 }
+  },
+  "shell": {
+   "size": [0.07, 0.035, 0.06],
+   "on": { "place": "nightstand", "kind": "stand", "offset": [0.2, 0.52, 0.5] },
+   "rot": [0, 0, 0],
+   "grip": [0, 0.015, 0],
+   "clear": 0.03,
+   "shape": "shell",
+   "material": { "map": "ceramic", "color": "#efc2b4", "rough": 0.4 }
+  }
+ },
+ "framing": {
+  "places": { "names": ["table", "desk", "bed"], "pad": 0.6, "y": [-0.1, 1.9] },
+  "here": { "half": 1.7, "y": [-0.1, 1.9] },
+  "boxes": { "breakfast": [[-1.4, 0, -1], [2.15, 2, 0.7]] }
+ },
+ "photos": {
+  "board": { "at": [0.62, 1.93, -2.765], "size": [1.1, 0.56], "yawDeg": 0, "cork": "#c69466", "frame": "#8b5d3b", "frameWidth": 0.03 },
+  "photo": { "size": [0.2, 0.15], "border": 0.014, "reach": 0.035, "pin": ["#e0574a", "#4f86c6", "#f0b93a", "#5aa36a", "#c46fb0"] },
+  "slots": [
+   { "at": [-0.35, 0.115], "tiltDeg": 3 },
+   { "at": [0, 0.125], "tiltDeg": -2 },
+   { "at": [0.35, 0.11], "tiltDeg": 4 },
+   { "at": [-0.18, -0.125], "tiltDeg": -3 },
+   { "at": [0.18, -0.12], "tiltDeg": 2 }
+  ],
+  "names": { "board": "Memory_Board", "slot": "Memory_Photo_#" }
+ },
+ "keepsakes": {
+  "board": { "at": [-0.72, 0.9, -2.35], "yawDeg": 0 },
+  "slots": [{ "at": [-0.17, 0] }, { "at": [0, 0] }, { "at": [0.17, 0] }],
+  "item": { "size": [0.1, 0.075], "border": 0.008, "reach": 0.015 },
+  "names": { "slot": "Keepsake_#" }
+ },
+ "roles": {
+  "places": {
+   "table": {
+    "name": "アームチェア",
+    "seat": ["eat", "drink", "read", "rest"],
+    "close": { "seat": { "azimuthDeg": 18, "elevationDeg": 13 } },
+    "closeFor": {
+     "breakfast": { "azimuthDeg": 18, "elevationDeg": 13 },
+     "lunch": { "azimuthDeg": 18, "elevationDeg": 13 },
+     "dinner": { "azimuthDeg": 18, "elevationDeg": 13 }
+    }
+   },
+   "pouf": { "name": "テーブル脇のクッション", "seat": ["drink", "rest"], "close": { "seat": { "azimuthDeg": -60, "elevationDeg": 14 } } },
+   "bedEdge": {
+    "name": "ベッド",
+    "seat": ["read", "rest", "guitar", "cozy"],
+    "close": { "seat": { "azimuthDeg": 14, "elevationDeg": 12 } },
+    "closeFor": { "guitar": { "azimuthDeg": 14, "elevationDeg": 12 }, "blanket": { "azimuthDeg": 14, "elevationDeg": 12 } }
+   },
+   "bed": {
+    "name": "ベッド",
+    "lie": ["sleep", "rest"],
+    "stand": ["sleep"],
+    "close": { "lie": { "azimuthDeg": -10, "elevationDeg": 64 } },
+    "closeFor": { "sleep": { "azimuthDeg": -10, "elevationDeg": 64 } }
+   },
+   "desk": {
+    "name": "机",
+    "seat": ["work", "sound", "note"],
+    "stand": ["clean", "surface"],
+    "close": { "seat": { "azimuthDeg": -52, "elevationDeg": 13 }, "stand": { "azimuthDeg": -40, "elevationDeg": 32 } },
+    "closeFor": {
+     "pc": { "azimuthDeg": -52, "elevationDeg": 13 },
+     "music": { "azimuthDeg": -52, "elevationDeg": 13 },
+     "notebook": { "azimuthDeg": -42, "elevationDeg": 18 }
+    }
+   },
+   "window": {
+    "name": "窓辺",
+    "stand": ["gaze", "stars", "play", "read", "drink", "clean", "surface"],
+    "close": { "stand": { "azimuthDeg": 12, "elevationDeg": 18 } },
+    "closeFor": { "fishMime": { "azimuthDeg": 12, "elevationDeg": 18 } }
+   },
+   "telescope": {
+    "name": "望遠鏡",
+    "stand": ["peek", "stars"],
+    "close": { "stand": { "azimuthDeg": -32, "elevationDeg": 12 } },
+    "arms": {
+     "telescope": {
+      "armL.lift": 1.93,
+      "armL.out": -0.67,
+      "elbowL.bend": 0.21,
+      "elbowL.in": -0.08,
+      "armR.lift": 0.77,
+      "armR.out": -0.4,
+      "elbowR.bend": 0.0,
+      "elbowR.in": 0.43,
+      "eyes.wink": -1
+     }
+    }
+   },
+   "shelf": { "name": "本棚", "stand": ["tidy", "clean", "shelf"], "close": { "stand": { "azimuthDeg": -145, "elevationDeg": 16 } } },
+   "tableSide": { "name": "テーブル", "stand": ["clean", "tidy", "surface", "rest"], "close": { "stand": { "azimuthDeg": 35, "elevationDeg": 16 } } },
+   "rod": { "name": "釣り竿のところ", "stand": ["fish"] },
+   "door": { "name": "ドア", "stand": ["out"] },
+   "photos": { "name": "思い出のボード", "stand": ["memories", "pictures"], "close": { "stand": { "azimuthDeg": 140, "elevationDeg": 14 } } },
+   "nightstand": { "name": "ナイトスタンド", "stand": ["memories"], "close": { "stand": { "azimuthDeg": 0, "elevationDeg": 16 } } }
+  },
+  "props": {
+   "spoon": { "can": ["eat"], "near": ["table"] },
+   "cup": { "can": ["drink"], "near": ["table"] },
+   "mug": { "can": ["drink"], "near": ["pouf"] },
+   "mugSill": { "can": ["drink"], "near": ["window"] },
+   "book": { "can": ["read"], "near": ["table"] },
+   "bookBed": { "can": ["read"], "near": ["bedEdge"] },
+   "bookSill": { "can": ["read"], "near": ["window"] },
+   "rod": { "can": ["fish"], "near": ["rod"] },
+   "shell": { "can": ["memories"], "near": ["nightstand"] }
+  }
+ },
+ "layerNeeds": { "tree": "Xmas_Tree" },
+ "sparks": ["bulbs", "tree"],
+ "mistTop": -1.15,
+ "cloudSea": { "topY": -2.2, "billow": 16, "windDeg": -35, "banks": 1.9, "thin": 0.18, "streakDeg": 45 },
+ "touch": [
+  { "at": [-0.75, 0.53, 0.45], "half": [0.5, 0.034, 0.5], "round": 0.5 },
+  { "at": [1.92, 0.72, 1.487], "half": [0.38, 0.02, 0.8] },
+  { "at": [-1.235, 0.48, -0.67], "half": [0.1, 0.06, 0.41], "round": 0.05 },
+  { "at": [-0.265, 0.48, -0.67], "half": [0.1, 0.06, 0.41], "round": 0.05 }
+ ],
+ "worn": {
+  "Prop_Guitar": {
+   "anchor": "Seat",
+   "at": [-0.06, 0.289, 0.466],
+   "rot": [-6, 2, 19],
+   "solid": [{ "at": [0, 0, 0], "half": [0.24, 0.165, 0.045] }, { "at": [0.4, 0, 0.038], "half": [0.21, 0.036, 0.016] }],
+   "armsOver": [0, 0.08]
+  },
+  "Prop_Blanket": { "anchor": "Seat", "at": [0, 0.5, 0.05] }
+ },
+ "steam": [{ "node": "Prop_Meal", "at": [0.075, 0.046, -0.3], "size": [0.13, 0.24] }],
+ "mist": { "ring": [3.2, 3.7], "y": -1.25, "count": 11, "size": [4.2, 1.5], "share": 0.9, "deck": [2.75, 3.2] }
+}

@@ -1,0 +1,57 @@
+{
+ "name": "くまの子",
+ "title": "くまの子のロフト",
+ "timeZone": "Asia/Tokyo",
+ "packs": {
+  "character": "../packs/characters/bear/pack.json",
+  "room": "../packs/rooms/loft/pack.json",
+  "behavior": "../packs/behaviors/bear-day/pack.json",
+  "memory": "../packs/memories/bear-diary/pack.json"
+ },
+ "ui": {
+  "closer": "くまの子に寄る",
+  "tabs": { "morning": 7, "noon": 13, "evening": 17, "night": 23 },
+  "weather": {
+   "sunny": { "icon": "☀︎", "text": "晴れ" },
+   "cloudy": { "icon": "☁︎", "text": "くもり" },
+   "rain": { "icon": "☂︎", "text": "雨" },
+   "snow": { "icon": "❄︎", "text": "雪" }
+  },
+  "seasons": { "spring": "春", "summer": "夏", "autumn": "秋", "winter": "冬" }
+ },
+ "characterScale": 0.95,
+ "camera": { "fov": 32, "minDistance": 1.2, "maxDistance": 40, "maxPolarDeg": 88.2, "damping": 0.06 },
+ "framing": {
+  "overview": {
+   "azimuthDeg": -24,
+   "elevationDeg": 33,
+   "portrait": "room",
+   "landscape": "room",
+   "clear": { "landscape": { "top": 0.13, "bottom": 0.1 } }
+  },
+  "homes": [
+   {
+    "name": "morning",
+    "when": { "portrait": true, "activities": ["breakfast"] },
+    "box": "breakfast",
+    "azimuthDeg": -14,
+    "elevationDeg": 24,
+    "shift": 0
+   }
+  ],
+  "close": { "azimuthDeg": -18, "elevationDeg": 10 }
+ },
+ "realWeather": {},
+ "climate": {
+  "seasons": [["03-01", "spring"], ["06-01", "summer"], ["09-01", "autumn"], ["12-01", "winter"]],
+  "odds": {
+   "spring": { "sunny": 0.45, "cloudy": 0.3, "rain": 0.25 },
+   "summer": { "sunny": 0.55, "cloudy": 0.2, "rain": 0.25 },
+   "autumn": { "sunny": 0.5, "cloudy": 0.3, "rain": 0.2 },
+   "winter": { "sunny": 0.4, "cloudy": 0.3, "rain": 0.08, "snow": 0.22 }
+  },
+  "change": 0.4,
+  "changeAt": ["10:00", "17:00"],
+  "ease": 60
+ }
+}

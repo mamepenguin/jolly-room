@@ -1,0 +1,76 @@
+{
+ "id": "bear-diary",
+ "memories": [
+  {
+   "id": "sakura",
+   "date": "2026-04-05",
+   "place": "へや",
+   "text": "鉢の桜がさいた日。花びらがミルクに浮かんで、そのまま飲んだ。",
+   "photo": "photos/sakura.jpg",
+   "fits": { "season": ["spring"] },
+   "lines": ["あの日のミルク、春の味がした", "花びら、かぞえたっけ"],
+   "moves": ["smile", "nod"]
+  },
+  {
+   "id": "lemon",
+   "date": "2026-07-21",
+   "place": "台所",
+   "text": "レモンで シロップをつくった。味見をしすぎて、瓶は半分になった。",
+   "photo": "photos/lemon.jpg",
+   "fits": { "season": ["summer"] },
+   "lines": ["味見は、だいじなおしごと", "すっぱくて、あまかったね"],
+   "moves": ["smile", "sway"]
+  },
+  {
+   "id": "maple",
+   "date": "2026-10-18",
+   "place": "窓ぎわ",
+   "text": "もみじが赤くなった日の お昼寝。起きたら、おなかに葉っぱが三枚のっていた。",
+   "photo": "photos/maple.jpg",
+   "fits": { "season": ["autumn"] },
+   "lines": ["葉っぱのおふとん、軽かったな", "あと一時間は寝られた"],
+   "moves": ["stretch", "nod"]
+  },
+  {
+   "id": "window",
+   "date": "2026-11-30",
+   "place": "窓ぎわ",
+   "text": "向かいの家の灯りがつくのを、ひとつずつ数えた夕方。",
+   "photo": "photos/window.jpg",
+   "fits": { "season": ["autumn"] },
+   "lines": ["あのおうちも、ごはんかな", "灯りって、おいしそうな色"],
+   "moves": ["point", "smile"]
+  },
+  {
+   "id": "tree",
+   "date": "2026-12-12",
+   "place": "へや",
+   "text": "ツリーを飾った。星をのせるまでに、クッキーを五枚食べた。",
+   "photo": "photos/tree.jpg",
+   "fits": { "season": ["winter"] },
+   "lines": ["星は、せのびして のせたの", "クッキー、まだあったかな"],
+   "moves": ["point", "shiver"]
+  }
+ ],
+ "keepsakes": [
+  {
+   "id": "jar",
+   "name": "はちみつの空き瓶",
+   "date": "2026-03-02",
+   "icon": "🍯",
+   "text": "さいごのひと口まで なめた、はじめての大瓶。",
+   "lines": ["まだ、いいにおいがする", "洗ってもとっておくの"],
+   "moves": ["smile"]
+  },
+  { "id": "spoon", "name": "木のスプーン", "date": "2026-09-09", "icon": "🥄", "text": "手にちょうどいい、毎朝のスプーン。", "lines": ["これで食べると おいしいの"], "moves": ["nod"] },
+  {
+   "id": "acorn",
+   "name": "まんまるどんぐり",
+   "date": "2026-10-25",
+   "icon": "🌰",
+   "text": "いちばんまるいのを 三日かけて選んだ。",
+   "lines": ["どこから見ても まる", "これは食べないやつ"],
+   "moves": ["smile", "point"]
+  }
+ ]
+}

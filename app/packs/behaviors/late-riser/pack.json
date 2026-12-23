@@ -1,0 +1,43 @@
+{
+ "id": "late-riser",
+ "extends": "../everyday/pack.json",
+ "day": {
+  "must": [{ "activity": "sleep", "window": ["23:55", "08:30"] }],
+  "choices": {
+   "sleep": { "window": ["22:45", "24:00"], "until": ["08:40", "09:40"] },
+   "wakeUp": { "window": ["08:00", "10:30"] },
+   "breakfast": { "window": ["08:40", "11:30"], "due": "10:45" },
+   "tidy": { "window": ["13:00", "17:00"], "chance": 0.3, "base": 2.0 },
+   "outing": { "window": ["11:00", "15:00"], "chance": 0.2 },
+   "pc": { "window": ["14:00", "23:00"], "base": 0.7 },
+   "rest": { "window": ["11:00", "22:30"] },
+   "lunch": { "window": ["13:30", "15:30"], "due": "15:00" },
+   "read": { "window": ["12:00", "23:30"], "base": 1.0 },
+   "clean": { "window": ["16:00", "20:00"], "chance": 0.35, "base": 2.2 },
+   "fishing": { "window": ["15:00", "22:30"], "base": 0.5 },
+   "dinner": { "window": ["19:45", "22:00"], "due": "21:15" },
+   "relax": { "window": ["17:00", "23:30"], "base": 0.9 },
+   "window": { "window": ["09:30", "23:00"] },
+   "bedPrep": { "window": ["22:45", "23:50"], "due": "23:30" }
+  }
+ },
+ "reactions": {
+  "arrive": {
+   "wakeUp": { "chance": 1, "lines": ["ふぁ…もう、こんな時間", "あと五分…は、もうおわり？"] },
+   "breakfast": { "lines": ["おそい朝ごはん、いただきます", "ねむい…でも、おなかすいた"] },
+   "pc": { "lines": ["夜のほうが、はかどるんだ", "よーし、ここから本気"] },
+   "fishing": { "lines": ["夕方は、よく釣れるんだよ", "しっぽで、釣れたりして"] },
+   "clean": { "lines": ["…やるかぁ"] },
+   "bedPrep": { "lines": ["もうちょっと起きてたいなぁ"] },
+   "sleep": { "lines": ["おやすみ…あした、おこさないでね"] }
+  }
+ },
+ "screen": {
+  "chat": [
+   { "from": "friend", "text": "まだ起きてる？" },
+   { "from": "me", "text": "これからが本番" },
+   { "from": "friend", "text": "朝、だいじょうぶ？" },
+   { "from": "me", "text": "…たぶん" }
+  ]
+ }
+}

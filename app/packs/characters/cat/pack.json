@@ -1,0 +1,27 @@
+{
+ "id": "cat",
+ "extends": "../jolly/pack.json",
+ "glb": "cat.glb",
+ "fur": {
+  "color": "#0878dc",
+  "tip": "#38a8fd",
+  "shade": "#0452a4",
+  "length": 1.45,
+  "lie": 1.7,
+  "locks": 8,
+  "lock": 0.12,
+  "strands": 100000,
+  "sheeny": 0.85,
+  "form": 0.55
+ },
+ "face": { "blush": "#ffb6ba" },
+ "rig": {
+  "parts": {
+   "earL": { "node": "Ear_L", "axes": { "flick": ["z", -1, -0.3, 0.35], "fold": ["x", 1, -0.25, 0.35] } },
+   "earR": { "node": "Ear_R", "axes": { "flick": ["z", 1, -0.3, 0.35], "fold": ["x", 1, -0.25, 0.35] } }
+  },
+  "twitch": ["earL.flick", "earR.flick", "armL.lift", "armR.lift"],
+  "absent": null
+ },
+ "adapt": 0.4
+}

@@ -1,0 +1,48 @@
+{
+ "id": "bear",
+ "extends": "../jolly/pack.json",
+ "glb": "bear.glb",
+ "materials": { "nose": { "color": "#2a1710", "rough": 0.35 } },
+ "fur": {
+  "color": "#86502c",
+  "tip": "#b97c4a",
+  "shade": "#55301a",
+  "length": 0.95,
+  "lie": 1.2,
+  "lock": 0.14,
+  "shine": 0.55,
+  "pressedBy": { "Sunglasses": null }
+ },
+ "furs": {
+  "plush": {
+   "color": "#e7dcc3",
+   "tip": "#fbf5e6",
+   "shade": "#c6b290",
+   "length": 1.25,
+   "lie": 0.5,
+   "lock": 0.6,
+   "locks": 14,
+   "hairs": 40,
+   "shine": 0.35,
+   "strands": 34000
+  }
+ },
+ "accessories": { "Sunglasses": null },
+ "fill": 0.6,
+ "occluders": [
+  ["Character_Root", 0, 0.33, 0, 0.33],
+  ["Character_Root", 0, 0.02, 0, 0.36],
+  ["Character_Root", 0, -0.26, 0, 0.39],
+  ["Leg_L", 0.184, -0.62, 0, 0.135],
+  ["Leg_R", -0.184, -0.62, 0, 0.135],
+  ["Leg_L", 0.184, -0.69, 0.05, 0.1],
+  ["Leg_R", -0.184, -0.69, 0.05, 0.1],
+  ["Joint_Arm_L", 0.42, -0.06, 0, 0.1],
+  ["Joint_Arm_R", -0.42, -0.06, 0, 0.1],
+  ["Joint_Elbow_L", 0.5, -0.27, 0.02, 0.1, 1],
+  ["Joint_Elbow_R", -0.5, -0.27, 0.02, 0.1, 1],
+  ["Joint_Elbow_L", 0.51, -0.4, 0.03, 0.09, 1],
+  ["Joint_Elbow_R", -0.51, -0.4, 0.03, 0.09, 1]
+ ],
+ "body": { "closeBox": [[-0.52, -0.25, -0.44], [0.52, 0.95, 0.44]] }
+}
