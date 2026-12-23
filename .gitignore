@@ -14,6 +14,6 @@ manifest.json
 *.zip
 assets/studio/out/
 __pycache__/
-space/
-refs/
-ROOM.md
+/space/
+/refs/
+/ROOM.md

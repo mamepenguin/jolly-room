@@ -1,0 +1,192 @@
+# 部屋を作る
+
+目次: 作業の流れ / 座標 / 部屋の決まり / 家具を動かす・外す / 新しい家具 / 部屋の形・窓・ドア / 布 / `pack.json` で直す所 / 歩く道 / 部屋にできること（役割） / 限界
+
+`rooms/<id>/room.py` が「何を、どこに置き、どの光で焼くか」、`app/packs/rooms/<id>/pack.json` が「どこに座り、どこを歩き、何ができるか」。
+**家具を動かしたら、必ず両方を直す。** 片方だけだと、椅子の無い所に座る。
+
+## 作業の流れ
+
+形が決まるまでは焼かない。焼くのがいちばん時間を食い、形を 1 つ変えると全部焼き直しになる。
+
+```sh
+cd assets/studio
+blender -b --factory-startup -P studio.py -- build duck                 # 形
+blender -b --factory-startup -P studio.py -- look  duck --out /tmp/a.png --spp 24                          # 斜め上から
+blender -b --factory-startup -P studio.py -- look  duck --out /tmp/b.png --cam=0,-7,2 --at=0,0,1 --spp 24   # 角度を変えて
+# ── 上を形が決まるまで繰り返す ──
+blender -b --factory-startup -P studio.py -- export duck                # room.glb
+( cd ../.. && uv run --with numpy --with pillow --with scipy python3 scripts/room_plan.py duck /tmp/plan.png )   # 上から見た図面で places と walk を直す
+# ── 図面が合ったら焼く ──
+blender -b --factory-startup -P studio.py -- bake duck --spp 16         # 試し。仕上げは --spp 160
+uv run --with numpy --with pillow --with scipy python3 pack_light.py duck
+( cd ../.. && python3 scripts/prune_pack.py duck --behavior duck-day )   # 無くした物を pack.json から除く
+```
+
+- `build` をやり直したら、`export` と `bake`（全レイヤー）も必ずやり直す。`room.glb` と `light/` が別の `build` のものだと、光の模様がでたらめに乗る
+- `look` に出ない物（`default_visible=False` の季節の飾りや掛け布団）は `--show=名前,名前` で出す。`--backfaces` は裏返った面を赤くする
+- 焼くまでは、検査も画面も当てにならない（写してきた光と形がずれている）。形の段階で信じてよいのは `look` と図面だけ。順番は `build` → `export` → 図面 → `bake` → `pack_light.py` → `prune_pack.py` → `check_instance.mjs` → `studio_ui.mjs`
+- `prune_pack.py` は何を消したかを言い、手で直す所を `see to it:` で出す。`… is still where it was, but Telescope has gone` は、家具は無くなった・動いたのに、居場所や触れる箱が元のまま残っている所。全部つぶす。`--behavior` は `start_instance.py` が作った行動パックに、無くした家具への反応を消す行を足す
+
+## 座標
+
+| | 右 | 奥 | 上 |
+|---|---|---|---|
+| `room.py`、家具のコード（Blender） | +x | +y | +z |
+| `pack.json`（画面側） | +x | **−z** | +y |
+
+`(x, y, z)` → `[x, z, -y]`。`walk` の点は `[x, z]` なので `[x, -y]`。
+向き（`yaw`）はどちらも同じ数: **0 で手前（カメラ側）を向き、90 で右、180 で奥**。
+
+壁は**奥（+y）と右（+x）の 2 面だけ**。手前と左は開いていて、そこから覗く。
+
+## 部屋の決まり
+
+`room.py` に要るもの。値の書き方は `rooms/diorama/room.py` をそのまま手本にする。
+
+| 名前 | 中身 |
+|---|---|
+| `ATLAS` | 光の画像の一辺。2048 のまま |
+| `ANCHORS` | `{名前: (x, y, z, yaw)}`。座る・寝る点と、部屋全体の箱の 2 隅 `Room_Frame_Min` `Room_Frame_Max`（全景の構図がこれで決まる。島の縁まで入れると部屋が小さく写る） |
+| `pieces()` | `(Builder の一覧, 電球の点の一覧)`。飾り電球が無ければ `[]` |
+| `layers(lamps)` | 光（light-and-sky.md） |
+| `TOGGLES` | 出たり消えたりする物と、その間は隠れる物 `{名前: [代わりに隠れる物]}` |
+| `BESIDE` | 同時に出る `TOGGLES` の組。片方の影をもう片方に焼く |
+| `PROBES` | キャラと小物が受ける光を測る点の箱。**1 行で、数だけで書く**（`pack_light.py` が文字として読む）。部屋の床から頭の上までを囲み、間隔は 40 cm 前後。**電球から 15 cm 以内に点が来ないように `n` か箱をずらす**（近くの小物や体が、夜に白く光る）。点だけなら `bake <部屋> --spp 160 --probes` → `pack_light.py` で、1 分かからず測り直せる |
+
+**名前を変えてはいけない物**（動く仕組みが名前で探す）: `Wall_Clock` と `Clock_Face`（本物の時刻を指す時計）、`Calendar_Page`（日めくり）、`states` の `sleeping`。
+時計やカレンダーが要らないなら、作らなければよい。
+
+## 家具を動かす・外す
+
+どの家具も `Builder` の 1 つで、中の座標は家具自身のもの。だから動かすのは `pos` と `yaw` を書き換えるだけ。
+
+```python
+def put(b, x, y, yaw=None):
+    b.pos = (x, y, b.pos[2])
+    if yaw is not None:
+        b.yaw = yaw
+    return b
+
+p = [..., put(F.armchair(), 0.70, 0.30), put(F.table(), 0.70, -0.75), put(F.desk(), 2.72, 1.05), put(F.desk_top(), 2.72, 1.05), put(F.screen(), 2.72, 1.05)]
+```
+
+一緒に動かさないと離れる組:
+
+- 机: `desk` `desk_top` `screen` `office_chair` `cozy.notebook`
+- 食卓: `armchair` `table` `rug` `pouf` `meal`
+- ベッド: `bed` `bed_sheet`×2 `duvet_day` `duvet_sleep` `throw` `cozy.blanket_worn`。場所は `furniture.py` の `BED = dict(x, y, w, l)`（布がこれを見て落ちる）と、縁に座る点 `cozy.py` の `SEAT`。向きを変えるときは全部に同じ `yaw` を付ける。**布がめくれて乗り降りするのは −x の側**で、+x の側が壁に付く。左右を逆にする仕掛けは無い
+- 時計 `clock` `clock_face`、暦 `calendar` `calendar_page`、本棚 `bookshelf` `shelf_top` `shelf_plants`、枕元 `nightstand` `bed_lamp`、かご `basket` `yarn_balls`
+- 季節の木とクリスマスツリーは `seasons.SPOT` と `decor.TREE`。餅・かぼちゃ・風鈴・リースは、作る関数の中の位置
+- 明かりを動かしたら `layers()` の電球の位置も。スリッパ `F.slippers(名前, [(x, y, 向き, ±1), …], 出ているか)` は場所を引数で渡す
+
+壁際に付いている物は部屋の寸法を変えても付いてこないので、図面と `look` で見て直す: 窓台の鉢（`decor.sill_plants`）、飾り電球（`decor.garlands` の高さ）、壁の絵・ボード・時計（`furniture.py` の中の位置）、`ANCHORS`、`layers()` の電球、`PROBES`。
+部屋を小さくして道が狭くなったら、家具そのものを縮めてよい（関数の `return b` の前に `b.items = [(c.at(s=(0.92, 1, 1)), *rest) for c, *rest in b.items]`）。
+
+外すときは `pieces()` から消し、`TOGGLES` と `layers()` の `show` からも名前を消す。`pack.json` は `prune_pack.py` が直す。
+
+## 新しい家具
+
+`rooms/<id>/<好きな名前>.py` に、`Builder` を返す関数を書いて `pieces()` に足す。
+
+```python
+from kit.geo import Builder, box, lathe, round_profile, smooth_path, tube
+
+def stand(x, y):
+    b = Builder('Orb_Stand', (x, y, 0), lm=1.0)
+    b.add(lathe(round_profile(0.17, 0, 0.03, 0.01), 40), 'wood_dark')                       # 台座
+    b.add(lathe([(0.030, 0.03), (0.022, 0.20), (0.034, 0.42), (0.060, 0.50)], 32), 'wood_dark')
+    b.add(box(0.30, 0.30, 0.02, 0.008, 3).at(0, 0, 0.50), 'wood_table')                     # 天板（底が z=0、中心が原点）
+    b.add(tube(smooth_path([(-0.1, 0, 0.52), (0, 0, 0.60), (0.1, 0, 0.52)], 8), 0.006, 10), 'brass')
+    return b
+```
+
+- 部品（`kit/geo.py`）: `box(幅, 奥行き, 高さ, 面取り, 面取りの段)`、`lathe([(半径, z), …])`（ろくろ）、`round_profile(半径, 下, 上, 角の丸み)`、`tube(点, 太さ)`、`smooth_path`、`grid(関数, 分割, 分割)`（自由な面）、`cushion`、`pad`（角の丸い厚板、くぼみ付き）、`ellipsoid`、`rock`、`extrude(輪郭, 厚み)`、`quad`、`image_quad(幅, 高さ, 画像の中の四角)`
+- 置き方: `.at(x, y, z, rx, ry, rz, s)`（度）、`.warp(関数)` で曲げる、`.facing((0, 0, 1))` で表をそちらへ向ける、`.outward()` で外向きにする
+- 色は材質ごとに `materials.json`（元の部屋の表のままで少しだけ変えるなら、`pack.json` の `"materials"`。textures.md）。1 個だけ色を変えるなら `add(形, 材質, color=(1.0, 0.8, 0.8))`（材質に `"vertexColor": true` が要る）。頂点ごとなら `color=lambda p: (…)`
+- **木目と布目は m で乗る**ので、どの大きさの家具でも同じ細かさになる。`grain=0|1|2` で木目の向きを決める
+- 角は必ず面取りする（家具で 4〜10 mm、布で 2〜5 cm）。面取りの無い箱は、光の縁が出ず模型に見える
+- `lm` は光の細かさ。小さな飾りは 0.5、広い床は 1.5。全部を上げるとアトラスが足りず、部屋全体が粗くなる（`build` の `… mm a texel` は見本の部屋で約 11。それを大きく超えたら粗い）。`lm=0` は「焼かない」で、手に持つ物と針金のように細い物に使う
+- 季節や行動で出し入れする物は `Builder(…, default_visible=False)` にし、`TOGGLES` に名前を足す。床に立つなら `shell.floor_shade(b, 半径)` を足す（無いと、物が消えても影だけ残るか、影の無いまま浮いて見える）
+- 触れる高さの面（机の天板、ひじ掛け）は `pack.json` の `touch` に箱を足す。毛が寝て、手の影が落ちる
+
+**光る物**（水晶玉、ランタン、ネオン）は 4 か所をそろえる。
+
+1. 材質に `"glow": "orb", "glowColor": "#9fd8ff", "glowGain": 1.2`（組の名前は自由）。その材質を `pack.json` の `unbaked` にも書く
+2. 周りを照らすなら `layers()` に `'orb': dict(points=[((x, y, z), 7.0, 0.11)], spp=2)` を足して焼く
+3. `looks` の光らせたい見え方に `"glow": { "orb": 1.6 }`（書かない見え方では消える）。照らすなら `"light": { "orb": ["#a8d4ff", 1.5] }` も
+4. 昼と夜の寄りを撮る。昼に白く飛ぶなら `glowGain`、夜に沈むなら `looks` の数で直す
+
+**透きとおった物**（ガラス玉、氷、瓶）は材質 `"crystal": true`（`{ "crystal": true, "color": "#d5ecf7" }`。`glow` も使える）で、`unbaked` に書く。中の物は別の `Builder` にして `lm=0`。`glass` は窓専用で、雨の日に雨粒が付く。
+
+## 部屋の形・窓・ドア
+
+`shell.py` の先頭の数で決まる: `HX, HY`（床の半幅・半奥行き）、`WALL`（壁の高さ）、`WIN`（右の壁の窓。`y` は中心、`w` 幅、`z0` `z1` 上下）、`DOOR`（奥の壁のドア。`x` 中心）。
+床・壁・腰板・外壁・島・芝・石は、これに付いてくる。カーテン、窓台の鉢、リースも付いてくる。
+
+- 床が四角でないとき（L 字など）は、`rooms/loft/shell.py` を写す。欠けた角 `NOTCH` を先頭の数で決め、`floor()` と `plinth()` は 2 つの四角に分けて書き、`on_floor()` が季節の物の影を床の外へ出さない。床の絵の座標は、どの部品も `(x + HX, y + HY)` でそろえる（ずれると、`floor_shade()` の丸だけ板目が合わない）。島の外形 `outline()` は床を囲む角の丸い四角なので、島を残すなら欠けた所は芝になる（ロフトは島を外した）
+- 壁を板張りや塗り壁にするのも `shell.py`。腰板の `_dado()` が、板を 1 枚ずつ並べる手本になる
+- 島の代わりの土台（雪原、船、氷）も `island()` を書き換えるだけ。材質は `turf_ground` → `snow` など。芝の葉（`garden.tufts`）、花、雪の小山は外す
+- 窓を増やすときは `walls_right()` の開け方と `window()` を写して書く。部屋に日差しを入れるのは窓ではなく**開いた手前と左**なので、窓を増やしても明るさはほとんど変わらない
+
+## 布
+
+掛け布団・毛布は、布を実際に落として形を作る（`kit/cloth.py` の `drape()`。結果は `out/cloth/` に残り、形か下の物が変わったときだけ計算し直す）。
+手本は `bedding.py`。新しい布は `_start()` で始めの形、`drape()` で落とし、`relax()` で細かい折れをならし、`_quilt()` か `grid` で厚みを付ける。
+布の面は `as_sheet()` で 1 枚のまま光を焼く。付けないと、縫い目の無い所に線が出る。
+
+掛け布団と肩に掛ける毛布は、寝ている・座っているその子の体の上に落とす。体は `figures/<id>.py` から読む（`start_instance.py --room` が `bedding.py` の `SLEEPS` と `cozy.py` の `WEARS` をその子に書き換えてある）。だから**体の太さや腕を大きく変えたら、足やくちばしを足したら、最後に部屋を `build` からやり直す**（光も焼き直す）。そのままだと、寝たときに体が布団を突き抜けるか、隙間が空く。
+
+## `pack.json` で直す所
+
+元の部屋の写しから始め、家具を動かした分だけ直す。全キーの意味は `ARCHITECTURE.md`。
+
+| 動かした物 | 直すキー |
+|---|---|
+| 椅子、ベッド、クッション | `ANCHORS`（`room.py`）と `places`、`walk.stand`、ベッドは `walk.perch` も |
+| 机・テーブル・台 | その上の `props.*.at`（`on` で置いた物は、居場所に付いてくるので直さない）、`touch` |
+| 本棚・時計・望遠鏡など | `walk.stand`（前に立つ点）と `walk.face`（向く方角） |
+| 写真のボード | `photos.board.at`（ボードの板と同じ場所、少し手前）、`walk.stand.photos` |
+| 置き物の棚 | `keepsakes.board.at`（札の真ん中。棚板の面から 5.5 cm 上） |
+| 壁に付く物 | `cutaway[].nodes`。書き忘れると、裏へ回ったとき壁だけ消えて物が宙に残る。壁の棚や窓台に**載っている小物**（`Prop_…`）と置き物の札も書く。札は `keepsakes.names.board` に付けた名前で |
+| 部屋の寸法 | `cutaway[].beyond`（壁の外 0.25 m）、`interior`（映り込みの箱）、`fall.shelter`（雨の入らない箱）、`mist.ring` `mist.deck`、`framing.boxes` |
+| 食卓 | `framing.boxes.breakfast`（スマホの朝の構図）、`steam` |
+| 家具の名前 | `targets`（触れて反応する物。正規表現）と `targetsLabel` |
+
+`props.*.on` は「その居場所にいるキャラから見た `[右, 上, 前]`」。`上` には実際の面の高さを書く（座る場所なら座面から、立つ場所なら床から）。届くかどうかはこの数で決まる。
+
+毛布とギター（`worn`、`throw`、`cozy.*`、`playingGuitar` `cozyBlanket`）はベッドの縁に座って使う。ベッドの縁が無い部屋なら、`cozy` `guitar` の役割をほかの座る場所に移すか、部品ごと外す。
+
+## 歩く道
+
+道は自分で探さない。`walk.hub`（部屋の真ん中の空いた点）を通って、居場所から居場所へまっすぐ歩く。
+
+- 家具をよけるには `via`（`{居場所: [[x, z], …]}`。**ハブの側から順に**、その居場所への行き帰りに通る点）。A から B へは `A → via(A) を逆順 → hub → via(B) → B` と歩く
+- 近い居場所どうしは `direct` でハブを省く（`A → via(A) を逆順 → via(B) → B`。両方に同じ `via` があれば、そこも省かれてまっすぐ行く）。まっすぐ結ぶ線が家具の角を切ることがあるので、図で線を見てから足す
+- 曲がり角は丸く歩くので、`via` の点は家具の角からさらに 10 cm 余分に離す
+- `scripts/room_plan.py 部屋 図.png [インスタンス]` が、その子の体（服も含む。キャラのパックに `glb` を書くまでは元の子の体で測り、そう言う）に家具が入りすぎる道を、家具の名前と場所つきで書き出し、図に赤で描く。0 件にする。立つ点そのものが近いとき（机の前など）は、手が届く範囲で離す（居場所から 35 cm 以内は図面に出ないので、`studio_ui.mjs` で分かる。そのときは `via` でなく、立つ点か家具を動かす）。季節だけ立つ物（桃色）は別に数える。元の部屋では、木の横を通る 12 本がこれにあたる
+- 2 つの家具の間を通す道は、`via` の点を狭い所のまん中に置く。片側だけ避けると反対側に当たる
+- 図の線が家具の上を通っていないか、目でも見る。低い物（敷物、かごより低い物）は数えない
+- **合否を決めるのは焼いたあとの `tests/studio_ui.mjs`**（胴が家具に 10 cm 以上入る道があると落ちる）。図面が 0 件でも落ちることがあるので、出てきた道の `via` を足す
+
+## 部屋にできること（役割）
+
+行動は家具の名前ではなく、`roles.places` に書いた「そこでできること」で選ばれる。新しい家具も、役割を付ければ今ある行動がそのまま使われる。
+
+```json
+"roles": { "places": { "orb": { "name": "水晶玉", "stand": ["gaze", "stars"], "close": { "stand": { "azimuthDeg": 30, "elevationDeg": 14 } } } } }
+```
+
+- 居場所 1 つに要るもの: `walk.stand`、`walk.face`（立つ場所）、`places`（座る・寝る場所）、`roles.places`
+- 使える言葉と意味は `behaviors/everyday/pack.json` の `roles`。どの行動がどの言葉を要るかは behavior.md
+- 道具が要る役割（`eat` `drink` `read` `fish` `memories` の一部）は、近くに道具も要る（`props` に置き、`roles.props` に `{ "can": ["drink"], "near": ["orb"] }`）
+- `sleep`（`lie` と `stand` の両方）と `eat` は毎日の予定に要るので、無いと起動時に止まる。`clean` と `memories` も、掃除と「写真を見に行く」寄り道が探すので止まる。要らないなら寄り道ごと外す: `python3 scripts/behavior_pack.py <id>-day without dust photos`
+- ほかの役割は、無くせばその行動とボタンが出なくなるだけで、エラーにはならない
+- **思い出のボードの無い部屋**: `pack.json` の `photos` と、`roles.places` `walk` の `photos` を消し、上の `without photos` と `prune_pack.py` を流し、インスタンスの `packs.memory` を消す
+- `name` は「窓辺で外をながめる」の「窓辺」に入る。`close` は寄ったときのカメラの向き。顔が見え、家具が前をふさがない角度を撮って決める
+
+## 限界
+
+- 壁は奥と右の 2 面。左と手前に壁は作れない（中が見えなくなる）
+- 2 階、階段、段差は歩けない（`walk.floorY` は 1 つ）
+- 家具を画面の中で動かすことはできない。光が焼いてあるため
