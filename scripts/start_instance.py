@@ -118,6 +118,6 @@ if a.paint or a.room is not None:
     rewrite(path, lambda s: quiet(s, has))
     mute = sorted({k for g in ('interactions', 'reactions') for k, v in packed(f'behaviors/{a.id}-day').get(g, {}).get('targets', {}).items() if v is None and k in has})
     if mute:
-        print('silent ', ', '.join(mute), f'though the room has it: take its null out of {path} to hear of it again')
+        print('silent ', ', '.join(mute), f'though the room has it: it is null in {path}')
     rewrite(f'app/instances/{a.id}.json', lambda s: {**s, 'packs': {**s['packs'], 'room': its['room']}})
 print(f'open    index.html?instance={a.id}')
