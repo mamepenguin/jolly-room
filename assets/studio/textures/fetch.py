@@ -22,7 +22,7 @@ def fetch(url):
 
 def shipped():
     """The assets named in prep.py."""
-    s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prep.py')).read()
+    s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prep.py'), encoding='utf-8').read()
     return sorted(set(re.findall(r"scan\('\w+', '(\w+)'", s)) | set(re.findall(r"load\('(\w+)'", s)))
 
 

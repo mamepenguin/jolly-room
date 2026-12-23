@@ -56,15 +56,17 @@ Blender は Mac で `blender` が無ければ `alias blender=/Applications/Blend
 Apple M3 Max での実測: キャラ GLB 20〜40 秒、部屋の形は最初の 1 回だけ 3 分半（布を落とす計算。結果は残り、布を変えなければ次から数十秒）、光の全レイヤーは試し（`--spp 16`）4 分・本番（`--spp 160`）10 分。
 ほかの作業で GPU が混んでいると延びる。
 
-AI エージェントに頼んだときの実測（Claude Sonnet 5.6、金額は 2026 年 12 月の API の料金表で直したもの）:
+AI エージェントに頼んだときの実測（金額は 2026 年 12 月の API の料金表で直したもの）:
 
-| 頼んだこと | 時間 | 料金 |
-|---|---|---|
-| 一回転する動画 1 本から、新しい体（服と小物つき）を 1 つ | 47 分 | 4〜5 ドル |
-| その子に合わせた、形の違う部屋を 1 つ | 51 分 | 4〜5 ドル |
-| 見本のくまの子とロフト。体は `figures/bear.py` の形を使い、L 字の部屋・行動・日記と、体に合わせる直しまで 1 人で通し | 79 分 | 約 8 ドル |
+| 頼んだこと | モデル | 時間 | 料金 |
+|---|---|---|---|
+| 形は変えずに、毛と家具と壁の色、名前、早起きの予定、しない行動、触れたときのセリフ、日記 2 つ | Claude Haiku 5.5 | 21 分 | 約 0.5 ドル |
+| 一回転する動画 1 本から、新しい体（服と小物つき）を 1 つ | Claude Sonnet 5.6 | 47 分 | 4〜5 ドル |
+| その子に合わせた、形の違う部屋を 1 つ | Claude Sonnet 5.6 | 51 分 | 4〜5 ドル |
+| 見本のくまの子とロフト。体は `figures/bear.py` の形を使い、L 字の部屋・行動・日記と、体に合わせる直しまで 1 人で通し | Claude Sonnet 5.6 | 79 分 | 約 8 ドル |
 
-定額の契約なら、その利用枠から減る。
+どれも 1 回ずつの記録なので、目安として見る。定額の契約なら、その利用枠から減る。
+形を変えないなら軽いモデルで足りる。体や部屋の形を変えるときは、絵を見て直す回数が仕上がりを決めるので、中くらい以上のモデルにする（軽いモデルでは試していない）。
 輪郭・色・服の作りは参考と分かるところまで届くが、布のしわや毛並みまで同じにはならない。似せる度合いは、撮って直す回数でほぼ決まる。
 
 ## 進め方
@@ -76,11 +78,13 @@ AI エージェントに頼んだときの実測（Claude Sonnet 5.6、金額は
 ```sh
 npm i && npx playwright install chromium                          # 最初の 1 回だけ。撮影と検査に使う
 python3 scripts/start_instance.py duck --name あひる          # 部屋はそのまま、キャラだけ
-python3 scripts/start_instance.py duck --name あひる --room   # 部屋も自分のものにする（上のあとからでも足せる）。部屋の名前を分けるなら --room pond
+python3 scripts/start_instance.py duck --name あひる --paint   # 部屋の色と質感だけ自分のもの。形と光は元の部屋を継ぐので Blender は要らない（rooms/duck/pack.json の "materials"）
+python3 scripts/start_instance.py duck --name あひる --room   # 部屋の形から自分のもの。部屋の名前を分けるなら --room pond。見本の部屋に住むなら --room loft
 python3 -m http.server 8795 --bind 127.0.0.1 --directory app      # http://127.0.0.1:8795/?instance=duck
 ```
 
-中身は Jolly の体と元の部屋のまま、すぐ動く。開くものの設定は `app/instances/duck.json`、パックは `app/packs/` の `characters` `rooms` `behaviors` `memories`。ここから 1 つずつ差し替える。
+中身は Jolly の体と元の部屋のまま、すぐ動く。開くものの設定は `app/instances/duck.json`、パックは `app/packs/` の `characters` `rooms` `behaviors` `memories`。ここから 1 つずつ差し替える。どのひな形も、あとから足せる。形を変えないなら `figures/duck.py` は使わない（消してよい）。
+**元の部屋（`rooms/diorama`）のパックには書き込まない。** ほかの見本の部屋まで変わる。
 ひな形ができたら `git commit` しておく。`prune_pack.py` と `behavior_pack.py` はパックを書き換えるので、戻れる点が要る。
 既定で開くものを変えるなら `app/index.html` の `<meta name="muse-instance">`。
 

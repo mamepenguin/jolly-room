@@ -226,7 +226,7 @@ def bake(room, a):
     lamps = json.loads(bpy.context.scene['lamps'])
     L = R.layers(lamps)
     names = a.layers.split(',') if a.layers else list(L)
-    json.dump(list(L), open(os.path.join(out, 'layers.json'), 'w'))
+    json.dump(list(L), open(os.path.join(out, 'layers.json'), 'w', encoding='utf-8'))
     cycles(a.spp)
     room_obs = [o for o in bpy.data.objects if o.type == 'MESH']
     lit = [o for o in room_obs if o.get('lm', 1) > 0]

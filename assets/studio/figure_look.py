@@ -19,7 +19,7 @@ ACC = '--acc' in ARGS
 GLB, OUT, *MATS = [a for a in ARGS if a != '--acc']
 spec = {}
 for m in MATS:
-    spec.update(json.load(open(m)))
+    spec.update(json.load(open(m, encoding='utf-8')))
 
 
 def linear(h):

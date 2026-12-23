@@ -99,6 +99,7 @@ const hurried = async () => {
 const restored = async () => {
   const page = await open('12:30');
   await page.waitForTimeout(3000);
+  await page.evaluate(() => window.__still());                 // clouds that drift for five seconds change the picture as much as a lost light would
   const mean = async () => {
     const png = (await page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 400 } })).toString('base64');
     return page.evaluate(async (b) => {
@@ -115,7 +116,7 @@ const restored = async () => {
   await page.waitForTimeout(4000);
   const after = await mean();
   const off = before.reduce((s, v, i) => s + Math.abs(v - after[i]), 0) / before.length;
-  check('the picture is the same after the graphics context was lost', off < 4, { off });
+  check('the picture is the same after the graphics context was lost', off < 2.5, { off });
   await page.close();
 };
 await Promise.all([lost(), hurried(), restored()]);

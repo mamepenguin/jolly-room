@@ -28,7 +28,7 @@ BANDS = np.arange(0.10, 1.31, 0.10)
 
 
 def pack_of(path):
-    p = json.load(open(path))
+    p = json.load(open(path, encoding='utf-8'))
     if 'extends' not in p:
         return {**p, 'dir': os.path.dirname(path)}
     base = pack_of(os.path.normpath(os.path.join(os.path.dirname(path), p.pop('extends'))))
@@ -63,7 +63,7 @@ def opened(path):
 def trunk_of(inst):
     """The trunk of an instance's character as an ellipsoid: half its width, half its height, its middle over the floor."""
     file = os.path.join(APP, 'instances', f'{inst}.json')
-    I = json.load(open(file))
+    I = json.load(open(file, encoding='utf-8'))
     C = pack_of(os.path.normpath(os.path.join(os.path.dirname(file), I['packs']['character'])))
     j, read = opened(os.path.join(C['dir'], C['glb']))
     size, low = {}, []
@@ -126,7 +126,7 @@ def main(room, out, inst=None):
         inst = os.path.join(APP, 'instances', f'{room}.json')
         if not os.path.exists(inst):
             raise SystemExit(f'{room} is neither a room pack nor an instance')
-        file = os.path.normpath(os.path.join(os.path.dirname(inst), json.load(open(inst))['packs']['room']))
+        file = os.path.normpath(os.path.join(os.path.dirname(inst), json.load(open(inst, encoding='utf-8'))['packs']['room']))
     P = pack_of(file)
     walls = {n for c in P.get('cutaway', []) for n in c['nodes']}
     season = {n for v in P.get('decorations', {}).values() for n in v.get('show', [])}

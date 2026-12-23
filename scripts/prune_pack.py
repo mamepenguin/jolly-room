@@ -100,7 +100,7 @@ def merged(kind, name):
     path = os.path.join(PACKS, kind, name, 'pack.json')
 
     def read(path):
-        p = json.load(open(path))
+        p = json.load(open(path, encoding='utf-8'))
         if 'extends' not in p:
             return p
         base = read(os.path.normpath(os.path.join(os.path.dirname(path), p.pop('extends'))))
@@ -117,7 +117,7 @@ def prune(p, nodes, layers):
     if 'photos' in p:
         names |= {p['photos']['names']['board'], p['photos']['names']['slot'].replace('#', '1')}
     if 'keepsakes' in p:
-        names |= {p['keepsakes']['names'].get('board'), p['keepsakes']['names']['slot'].replace('#', '1')}
+        names |= {v.replace('#', '1') for v in p['keepsakes']['names'].values()}
 
     def drop(d, k, where):
         gone.append(f'{where}.{k}'); del d[k]
@@ -202,17 +202,17 @@ ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDe
 ap.add_argument('room'); ap.add_argument('--was', default='diorama'); ap.add_argument('--behavior'); ap.add_argument('--from', dest='base', default='everyday')
 a = ap.parse_args()
 here = os.path.join(PACKS, 'rooms', a.room)
-pack = json.load(open(os.path.join(here, 'pack.json')))
+pack = json.load(open(os.path.join(here, 'pack.json'), encoding='utf-8'))
 if 'extends' in pack:
     raise SystemExit(f'{a.room} extends another pack: put null there for what it leaves out')
 light = os.path.join(here, pack['light'])
 if not os.path.exists(light):
     raise SystemExit(f'{light} is missing: bake the room and run pack_light.py first')
 nodes = node_names(os.path.join(here, pack['glb']))
-gone, left = prune(pack, nodes, list(json.load(open(light))['layers']))
+gone, left = prune(pack, nodes, list(json.load(open(light, encoding='utf-8'))['layers']))
 first = os.path.join(PACKS, 'rooms', a.was, 'pack.json')
 if a.was != a.room and os.path.exists(first):
-    was = json.load(open(first)); old = node_names(os.path.join(os.path.dirname(first), was['glb']))
+    was = json.load(open(first, encoding='utf-8')); old = node_names(os.path.join(os.path.dirname(first), was['glb']))
     left = left_behind(pack, nodes, was, old) + [t for t in left if not (t.endswith('(targets)') and t.split()[0] in old)]
 pack['id'] = a.room
 write(os.path.join(here, 'pack.json'), pack)
@@ -222,7 +222,7 @@ if a.behavior:
     base = merged('behaviors', a.base)
     lost = {g: {k: None for k in base.get(g, {}).get('targets', {}) if k != '*' and k not in pack['targets']} for g in ('interactions', 'reactions')}
     path = os.path.join(PACKS, 'behaviors', a.behavior, 'pack.json')
-    mine = json.load(open(path)) if os.path.exists(path) else {'id': a.behavior, 'extends': f'../{a.base}/pack.json'}
+    mine = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {'id': a.behavior, 'extends': f'../{a.base}/pack.json'}
     ways = {(q['id'], w.get('id')) for q in (merged('behaviors', a.behavior) if os.path.exists(path) else base)['activities'] for w in [{}, *q.get('ways', [])]}
     # a menu whose ways the behaviour leaves out is rightly null, whatever the room has
     left_out = lambda g, k: g == 'interactions' and all('activity' in i and (i['activity'], i.get('way')) not in ways for i in base[g]['targets'].get(k, []))

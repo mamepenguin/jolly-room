@@ -32,7 +32,7 @@ def laid(low, top):
 
 
 def read(path):
-    own = json.load(open(path))
+    own = json.load(open(path, encoding='utf-8'))
     low = own.pop('extends', None)
     return laid(read(os.path.normpath(os.path.join(os.path.dirname(path), low))), own) if low else own
 
@@ -128,7 +128,7 @@ def elsewhere(name, whole):
     """The same in the instances that use the pack, their characters and their memories."""
     for f in sorted(os.listdir(INSTANCES)):
         path = os.path.join(INSTANCES, f)
-        inst = json.load(open(path)) if f.endswith('.json') else {}
+        inst = json.load(open(path, encoding='utf-8')) if f.endswith('.json') else {}
         there = lambda k: os.path.normpath(os.path.join(INSTANCES, inst['packs'][k]))
         if 'behavior' in inst.get('packs', {}) and os.path.basename(os.path.dirname(there('behavior'))) == name:
             yield from ((path, *q) for q in named_in(inst, whole))
@@ -173,7 +173,7 @@ elif not a.words:
     sys.exit('without what? ' + ' '.join(x['id'] for x in pack['activities']))
 else:
     over, whole = without(pack, a.words)
-    own = json.load(open(file))
+    own = json.load(open(file, encoding='utf-8'))
     # a null takes a thing away from the pack below; where there is none, the thing itself goes
     packs.write(file, over_own(own, over) if 'extends' in own else laid(own, over))
     print(f'{os.path.relpath(file)} leaves out {", ".join(a.words)}')

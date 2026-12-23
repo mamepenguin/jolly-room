@@ -17,15 +17,15 @@ def lin(hexcol):
 
 def table(pack):
     """The materials of a room pack: its materials.json with what pack.json says under "materials" laid on it."""
-    spec = json.load(open(os.path.join(pack, 'materials.json')))
-    over = json.load(open(os.path.join(pack, 'pack.json'))).get('materials', {})
+    spec = json.load(open(os.path.join(pack, 'materials.json'), encoding='utf-8'))
+    over = json.load(open(os.path.join(pack, 'pack.json'), encoding='utf-8')).get('materials', {})
     return {**spec, **{k: {**spec.get(k, {}), **v} for k, v in over.items()}}
 
 
 class Mats:
     def __init__(self, spec):
         self.spec = spec
-        self.tex = json.load(open(os.path.join(TEX, 'textures.json')))
+        self.tex = json.load(open(os.path.join(TEX, 'textures.json'), encoding='utf-8'))
         self.made = {}
 
     def __call__(self, name):

@@ -25,12 +25,12 @@ def text(v, depth=0, used=0):
 
 
 def write(path, value):
-    with open(path, 'w') as f:
+    with open(path, 'w', encoding='utf-8') as f:
         f.write(text(value) + '\n')
 
 
 if __name__ == '__main__':
     for name in sys.argv[1:]:
-        with open(name) as f:
+        with open(name, encoding='utf-8') as f:
             value = json.load(f)
         write(name, value)

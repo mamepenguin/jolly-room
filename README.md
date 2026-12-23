@@ -10,7 +10,7 @@
 ## 動かす
 
 ```sh
-npm start          # Python 3 だけで動きます（python3 -m http.server）
+npm start          # Node が無ければ: python3 -m http.server 8795 --bind 127.0.0.1 --directory app
 ```
 
 `http://127.0.0.1:8795/` を開きます。`?instance=` で見本を切り替えます。
@@ -46,13 +46,14 @@ AI エージェント（Claude Code など）でこのフォルダーを開き�
 
 ```sh
 python3 scripts/start_instance.py mychara --name なまえ          # 部屋はそのまま、自分のキャラ
-python3 scripts/start_instance.py mychara --name なまえ --room   # 部屋も自分のもの
+python3 scripts/start_instance.py mychara --name なまえ --paint  # 部屋の色も自分のもの（形はそのまま）
+python3 scripts/start_instance.py mychara --name なまえ --room   # 部屋の形から自分のもの
 ```
 
 ### どのくらい大変か
 
-- 色、名前、セリフ、予定、思い出は、文字を書き換えるだけです。手でもできます
-- 新しい体や部屋は、AI が作った絵を見て直しながら進めるので、画像を見られるモデルが要ります
+- 色、名前、セリフ、予定、思い出は、文字を書き換えるだけです。手でもできますし、軽いモデル（Claude Haiku 5.5）でもできました
+- 新しい体や部屋は、AI が作った絵を見て直しながら進めるので、画像を見られる、中くらい以上のモデル（Claude Sonnet 5.6 で確認）が要ります
 - Blender（無料）が要るのは、体、服、家具、間取りの形を変えるときだけです
 - 家具もキャラも Python のコードが形を作ります。3D モデルをどこかから取ってくる必要はありません
 

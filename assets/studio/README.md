@@ -89,7 +89,7 @@ blender -b --factory-startup -P figure_look.py -- FIGURE.glb OUT.png ../../app/p
 
 | 道具 | すること |
 |---|---|
-| `scripts/start_instance.py ID --name 名前 [--room]` | すぐ動くひな形を作る |
+| `scripts/start_instance.py ID --name 名前 [--paint | --room [部屋]]` | すぐ動くひな形を作る |
 | `scripts/snap.mjs` | 撮影と、その間のエラーの検出 |
 | `scripts/check_instance.mjs` | 全部の空と時刻、14 日分の予定、届かない・浮いた道具 |
 | `scripts/room_plan.py` | 部屋を上から見た図面と、その子の体では通れない道 |
@@ -99,6 +99,7 @@ blender -b --factory-startup -P figure_look.py -- FIGURE.glb OUT.png ../../app/p
 | `scripts/arm_ik.py` | 手を点へ持っていく腕の角度と、その逆 |
 | `tests/studio_ui.mjs` `tests/studio_pack.mjs` | どの部屋でも使える検査 |
 | `tests/behavior_pack.mjs` | どの行動を外しても部屋が開くか。`scripts/behavior_pack.py` か行動パックの形を変えたとき |
+| `tests/start_instance.mjs` | ひな形のどの作り方でも部屋が開くか。`scripts/start_instance.py` `prune_pack.py` か、`jolly` `everyday` `diorama` `loft` を変えたとき |
 
 ## 画質
 

@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOM, *ONLY = sys.argv[1:]
 SRC = os.path.join(HERE, 'out', ROOM)
 DST = os.path.join(HERE, '..', '..', 'app', 'packs', 'rooms', ROOM, 'light')
-ORDER = json.load(open(f'{SRC}/layers.json'))            # the room's layers, as baked
+ORDER = json.load(open(f'{SRC}/layers.json', encoding='utf-8'))            # the room's layers, as baked
 QUALITY = 90
 
 
@@ -58,15 +58,15 @@ def probes(names, P):
 if __name__ == '__main__':
     os.makedirs(DST, exist_ok=True)
     mp = f'{DST}/light.json'
-    old = json.load(open(mp)) if os.path.exists(mp) else {'layers': {}}
+    old = json.load(open(mp, encoding='utf-8')) if os.path.exists(mp) else {'layers': {}}
     have = [n for n in ORDER if os.path.exists(f'{SRC}/lm_{n}.npy')]
     todo = ONLY or have
     with ProcessPoolExecutor(8) as ex:
         for n, m, size in ex.map(layer, todo):
             old['layers'][n] = m
             print(f'{n:8s} scale {m["scale"]:8.3f}  {size // 1024} KB')
-    src = open(os.path.join(HERE, 'rooms', ROOM, 'room.py')).read()
+    src = open(os.path.join(HERE, 'rooms', ROOM, 'room.py'), encoding='utf-8').read()
     P = eval(src[src.index('PROBES = ') + 9:].split('\n')[0])
     old['probes'] = probes(have, P)
     old['layers'] = {k: old['layers'][k] for k in ORDER if k in old['layers']}
-    json.dump(old, open(mp, 'w'), indent=1)
+    json.dump(old, open(mp, 'w', encoding='utf-8'), indent=1)

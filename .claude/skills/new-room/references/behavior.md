@@ -63,7 +63,7 @@ python3 scripts/behavior_pack.py duck-day lines 釣 ギター つれ     # こ�
   `python3 scripts/behavior_pack.py duck-day without fishing relax/guitar window/starFish window/fishMime`（活動の名前か、`活動/やり方`）。
   手で消すと、どれか 1 つ残って起動時に止まりやすい。行動パックの外（キャラの小物・思い出・インスタンス）に名前が残るときは、`see to it:` で場所と書き直す中身が出るので、そのとおり直す。`sleep` と `wakeUp` は、1 日の始まりに要るので外せない。消したあとも `lines` で、ほかのセリフに話が残っていないかを読む。部屋から無くした家具（本棚など）を指す言葉も、名前で探して言い換える。道具（釣り竿）は部屋に残るので、部屋も自分のものなら `pieces()` から外す
 - **暮らし方の見本**は `behaviors/late-riser`（朝ねぼうで、夜に机へ向かう子。`day.must` `day.choices` と、行動の始めのひとことだけ）と `behaviors/bear-day`（しない行動を外した子）
-- **好み**は `day.choices.<活動>`: `base`（基本の点数）、`window`（時間帯）、`length`（分）、`weather`（天気ごとの点数）、`chance`（その日にある割合）。寝る時刻は `day.must`
+- **好み**は `day.choices.<活動>`: `base`（基本の点数）、`window`（時間帯）、`length`（分）、`weather`（天気ごとの点数）、`chance`（その日にある割合）。寝る時刻は `day.must`。`check_instance.mjs` が「14 日に出てこない」と言う活動は、`window` を広げるか `base` を 0.2 くらいずつ上げる。上げすぎると、ほかの活動が押し出されて出なくなる
 - 活動の中のどのやり方を選ぶかは、やり方の `like`（重み）と `prefer`（条件ごとの倍率）
 
 ## やり方を足す

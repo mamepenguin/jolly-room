@@ -304,7 +304,7 @@ export function installHooks(ctx) {
         const hit = new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0), 0, 3).intersectObjects(targets, false)[0];
         if (hit && (!best || hit.point.y > best.y)) best = { y: hit.point.y, on: hit.object.name };
       }
-      room.setState(was);
+      room.setState(was ?? []);                                 // the drawn-in-code rooms do not say what it was
       return best && { gap: +(b.min.y - best.y).toFixed(3), on: best.on };
     },
     /** Each hand's point now, in the frame of a place (right, up, forward: see room.frameOf). */

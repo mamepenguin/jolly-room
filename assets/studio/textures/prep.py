@@ -692,8 +692,8 @@ if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
     os.makedirs(OUT, exist_ok=True)
     p = f'{OUT}/textures.json'
-    META.update(json.load(open(p)) if os.path.exists(p) else {})
+    META.update(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
     with ProcessPoolExecutor(8) as ex:
         for part in ex.map(run, ONLY or list(SETS)):
             META.update(part)
-    json.dump(META, open(p, 'w'), indent=1, sort_keys=True)
+    json.dump(META, open(p, 'w', encoding='utf-8'), indent=1, sort_keys=True)
