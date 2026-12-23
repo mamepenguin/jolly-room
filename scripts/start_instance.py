@@ -62,17 +62,16 @@ def pack(name):
     return over(pack(os.path.normpath(os.path.join(name, p['extends'], '..'))), p) if 'extends' in p else p
 
 
-def settled(day, had, has):
-    """A day's pack that is silent about furniture the room has not, and speaks again of what only the room before had not."""
+def quiet(day, has):
+    """A day's pack that says nothing of furniture the room has not."""
     if 'extends' not in day:
         return day
     base = pack(os.path.normpath(os.path.join('behaviors', '_', day['extends'], '..')))
     for g in ('interactions', 'reactions'):
         own = day.get(g, {}).get('targets', {})
-        lost = {k: None for k, v in base.get(g, {}).get('targets', {}).items() if v is not None and k != '*' and k not in has}
-        kept = {k: v for k, v in own.items() if v is not None or k not in has or k in had}
-        if {**lost, **kept} != own:
-            day = {**day, g: {**day.get(g, {}), 'targets': {**lost, **kept}}}
+        lost = {k: None for k, v in base.get(g, {}).get('targets', {}).items() if v is not None and k != '*' and k not in has and k not in own}
+        if lost:
+            day = {**day, g: {**day.get(g, {}), 'targets': {**own, **lost}}}
     return day
 
 
@@ -114,7 +113,11 @@ elif a.room is not None:
     if copy('app/packs/rooms/diorama', f'app/packs/rooms/{room}'):
         rewrite(f'app/packs/rooms/{room}/pack.json', lambda s: {**s, 'id': room})
 if a.paint or a.room is not None:
-    had, has = (pack(f'rooms/{r}')['targets'] for r in (json.load(open(os.path.join(ROOT, f'app/instances/{a.id}.json'), encoding='utf-8'))['packs']['room'].split('/')[-2], room))
-    rewrite(f'app/packs/behaviors/{a.id}-day/pack.json', lambda s: settled(s, had, has))
+    has = {k for k, v in pack(f'rooms/{room}')['targets'].items() if v is not None}
+    path = f'app/packs/behaviors/{a.id}-day/pack.json'
+    rewrite(path, lambda s: quiet(s, has))
+    mute = sorted({k for g in ('interactions', 'reactions') for k, v in packed(f'behaviors/{a.id}-day').get(g, {}).get('targets', {}).items() if v is None and k in has})
+    if mute:
+        print('silent ', ', '.join(mute), f'though the room has it: take its null out of {path} to hear of it again')
     rewrite(f'app/instances/{a.id}.json', lambda s: {**s, 'packs': {**s['packs'], 'room': its['room']}})
 print(f'open    index.html?instance={a.id}')

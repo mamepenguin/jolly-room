@@ -18,6 +18,17 @@
   "materials": { "velvet_green": { "color": "#d98a7a" }, "wallpaper": { "map": "paint", "color": "#cfe3da" } } }
 ```
 
+見本の部屋（`diorama`）で、大きい面を持つ名前:
+
+| 名前 | 場所 |
+|---|---|
+| `wallpaper` `wainscot` `siding` | 内側の壁の上、内側の壁の腰板、外側の壁 |
+| `paint_red` | 壁の上端の縁。屋根は無いので、屋根の色にあたるのはここ |
+| `floor` `wood_table` | 床、机・棚・時計などの木 |
+| `velvet_green` `chair_blue` | ひじ掛けのソファ、机の椅子 |
+| `duvet_blue` `duvet_light` `pillow` `throw` | 掛け布団の 2 色、まくら、ひざ掛け |
+| `linen_curtain` `linen_sage` | カーテン、カーテンの留め紐・ソファのクッション・食事の敷物 |
+
 GLB も光もない、この数行だけで部屋になる。名前を書き間違えると、起動時に `materials names "…"` で止まる。1 つの材質の全部のキー:
 
 ```json

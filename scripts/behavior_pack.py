@@ -163,6 +163,7 @@ def over_own(own, over):
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('pack'); ap.add_argument('do', choices=('lines', 'without')); ap.add_argument('words', nargs='*')
 a = ap.parse_args()
+sys.stdout.reconfigure(errors='backslashreplace')   # a line may hold an emoji that the terminal's encoding has not
 file = os.path.join(PACKS, a.pack, 'pack.json')
 pack = read(file)
 if a.do == 'lines':
