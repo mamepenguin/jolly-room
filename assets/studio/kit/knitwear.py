@@ -13,7 +13,7 @@ SECTION = [(1.02, -0.002), (0.985, 0.0030), (0.93, 0.0058), (0.70, 0.0068), (0.4
 class Cardigan:
     """spec['cardigan'] may also give: neck, the heights between which the cloth closes in on the body, and tuck, by what share of its
     offset; shoulder, how softly the shoulder runs into the body; rib, how thick the front band and the cuffs are; crook, how deep the elbow creases;
-    over, how far up under the neck band the skin ends, for a band that lies too close to hold the pile; meet, how far from the edges the pile has its full length again."""
+    under, lumps of the figure that the cloth lies over (the shoulders of jolly.py); over, how far up under the neck band the skin ends, for a band that lies too close to hold the pile; meet, how far from the edges the pile has its full length again."""
     def __init__(self, fig):
         self.fig, self.c = fig, fig.s['cardigan']
         self.meet = self.c.get('meet', 0.062)
@@ -32,6 +32,8 @@ class Cardigan:
         f = self.fig.torso(p)
         for s in self.sh:
             f = sdf.smin(f, sdf.chain(p, s), self.c.get('shoulder', 0.085))
+        for u in self.c.get('under', ()):
+            f = sdf.smin(f, sdf.chain(p, u['chain']), u['blend'])
         # slack: it hangs in shallow folds and stands off a little towards the hem
         low = smooth(0.05, -0.45, p[:, 1])
         a = np.arctan2(p[:, 0], p[:, 2])

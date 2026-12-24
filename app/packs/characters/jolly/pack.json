@@ -15,14 +15,17 @@
   "decal": "^Mat_Blush$"
  },
  "fur": {
-  "color": "#edd5b6",
-  "tip": "#fcecd8",
-  "shade": "#e2c39d",
+  "color": "#f1d4b3",
+  "tip": "#feebd5",
+  "shade": "#d9c1a8",
   "layers": 36,
-  "length": 1,
-  "lie": 1.5,
-  "lock": 0.09,
-  "locks": 9,
+  "length": 1.12,
+  "lie": 1.2,
+  "lock": 0.16,
+  "locks": 13,
+  "lockLong": 3,
+  "tuft": 0.6,
+  "streak": 0.45,
   "shine": 0.8,
   "density": 1,
   "hairs": 34,
@@ -32,11 +35,11 @@
   },
   "strands": 100000
  },
- "face": { "y": 0.382, "hx": 0.292, "hy": 0.211, "narrow": 0.12, "blushAt": [0.154, 0.322, 0.078], "blush": "#ffc4c6" },
+ "face": { "y": 0.376, "hx": 0.292, "hy": 0.205, "narrow": 0.12, "blushAt": [0.154, 0.322, 0.078], "blush": "#ffc4c6" },
  "occluders": [
   ["Character_Root", 0, 0.34, -0.01, 0.35],
-  ["Character_Root", 0, 0.02, -0.01, 0.35],
-  ["Character_Root", 0, -0.26, 0, 0.385],
+  ["Character_Root", 0, 0.02, 0, 0.355],
+  ["Character_Root", 0, -0.26, 0.002, 0.395],
   ["Leg_L", 0.188, -0.62, 0, 0.15],
   ["Leg_R", -0.188, -0.62, 0, 0.15],
   ["Leg_L", 0.188, -0.69, 0.05, 0.112],
@@ -71,7 +74,7 @@
   },
   "lie": {
    "kind": "lie",
-   "backDepth": 0.36,
+   "backDepth": 0.31,
    "legPitch": 0,
    "eyesClosed": true,
    "rest": { "armL.lift": -0.07, "armL.out": -0.46, "armR.lift": -0.07, "armR.out": -0.46 }

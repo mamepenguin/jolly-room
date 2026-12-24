@@ -71,7 +71,7 @@ class Figure:
         self.arm = arm
         mir = lambda balls: [(-x, y, z, r) for x, y, z, r in balls]
         self.torso = lambda p: sdf.stack(p, s['body'], s['square'])
-        self.arms = [lambda p, a=a, t=t: sdf.smin(sdf.chain(p, a), sdf.chain(p, t), 0.011)
+        self.arms = [lambda p, a=a, t=t: sdf.smin(sdf.chain(p, a), sdf.chain(p, t), s['blend'].get('thumb', 0.011))
                      for a, t in ((arm, s['thumb']), (mir(arm), mir(s['thumb'])))]
         self.legs = [lambda p, x=x: sdf.stack(p, s['leg'], 2.15, x) for x in (s['leg_x'], -s['leg_x'])]
         self.ears = []
@@ -79,18 +79,24 @@ class Figure:
             e = s['ears']
             for k in (1, -1):
                 self.ears.append(sdf.Ear((e['base'][0] * k, *e['base'][1:]), (e['tip'][0] * k, *e['tip'][1:]), e['width'], e['thick'], e['hollow'], e['turn'] * k, e.get('mouth'), e.get('root', 0.0)))
-        self.swell = [*s['lumps'], *([self.brow()] if s.get('brow') else [])]
+        self.swell = [*s['lumps'], *(self.roll(s[k], *span) for k, span in (('brow', (28, 152)), ('chin', (208, 332))) if s.get(k))]
         self.lumps = [lambda p, c=c: sdf.chain(p, c['chain']) for c in self.swell]
         self.pieces, self.cloth = [], set()
 
-    def brow(self):
-        """A roll of the skin over the face, like the padded edge of a hood. It dies out towards the temples.
-        rise: how far it stands out; hair: how long the pile on it is; at, thick: its place (1 is the edge of the face) and radius."""
-        B = self.s['brow']; a, r = np.radians(np.linspace(28, 152, 15)), B.get('thick', 0.028)
+    def roll(self, B, lo, hi):
+        """A roll of the skin along the face's edge, like the padded edge of a hood: the brow over it, the chin under it. It dies
+        out towards the temples. rise: how far it stands out; at, thick: its place (1 is the edge of the face) and radius;
+        span: from which angle to which it runs; sink: how deep its ends go under; blend: how softly it leaves the skin."""
+        a, r = np.radians(np.linspace(*B.get('span', (lo, hi)), 15)), B.get('thick', 0.028)
         x, y = self.on_rim(a, B.get('at', 1.02))
         k = np.sin((a - a[0]) / (a[-1] - a[0]) * np.pi)
+        if 'sink' in B:
+            # laid along the skin's own normal: straight back from the front, the ends would swell out of the sides of the head
+            p = np.stack([x, y, self.skin_z(x, y)], 1)
+            p += sdf.normals(self.torso, p) * (B['rise'] * k - B['sink'] * (1 - k) - r)[:, None]
+            return {'chain': [(*q, r) for q in p.tolist()], 'blend': B.get('blend', 0.024)}
         z = self.skin_z(x, y) - r + B['rise'] * k - 0.016 * (1 - k)
-        return {'chain': [(*q, r) for q in np.stack([x, y, z], 1).tolist()], 'blend': 0.024}
+        return {'chain': [(*q, r) for q in np.stack([x, y, z], 1).tolist()], 'blend': B.get('blend', 0.024)}
 
     def bumpy(self, f, p, by=0.0):
         """f with the figure's lumps (a tail, a muzzle, a hump) grown onto it."""
@@ -157,14 +163,18 @@ class Figure:
         k = (np.abs(c) ** F['square'] + np.abs(s) ** F['square']) ** (-1 / F['square']) * r
         return k * c * F['hx'] * (1 - F['narrow'] * k * s), F['y'] + k * s * F['hy']
 
-    def skin_z(self, x, y):
+    def lip_z(self, x, y):
+        """How far the front of the skin reaches just outside the face: over a brow that is brushed back, onto its roll."""
+        return self.skin_z(x, y, self.trunk if (self.s.get('brow') or {}).get('lay') else None)
+
+    def skin_z(self, x, y, solid=None):
         o = np.stack([x, y, np.zeros_like(x)], 1)
-        return sdf.cast(self.torso, o, np.tile([0.0, 0, 1], (len(x), 1)), far=0.6)
+        return sdf.cast(solid or self.torso, o, np.tile([0.0, 0, 1], (len(x), 1)), far=0.6)
 
     def face_z(self, x, y):
         r = np.clip(self.rim(np.stack([x, y, np.ones_like(x)], 1)), 0, 1.3)
         # past the opening it stays close under the skin, so that no look from aside finds a gap
-        return self.skin_z(x, y) + self.s['face']['bulge'] * (1 - np.minimum(r, 1) ** 2.4) - 0.016 * smooth(0.90, 1.03, r)
+        return self.skin_z(x, y) + self.s['face']['bulge'] * (1 - np.minimum(r, 1) ** self.s['face'].get('dome', 2.4)) - 0.016 * smooth(0.90, 1.03, r)
 
     # ---- which joint carries a point, for skin and clothes alike
     def along(self, p, k):
@@ -201,6 +211,13 @@ class Figure:
             out[part > 0, 0], out[part > 0, 2] = part[part > 0], 1.0
         return out
 
+    def fold(self, p, k):
+        """1 in the groove between hand k and its thumb, which opens towards the thumb's tip."""
+        q, t = p * ([1, 1, 1] if k == 0 else [-1, 1, 1]), np.array(self.s['thumb'])[:, :3]
+        way = t[-1] - t[0]
+        apart = np.abs(sdf.chain(q, self.arm) - sdf.chain(q, self.s['thumb']))
+        return smooth(0.014, 0.002, apart) * smooth(0.25, 0.75, (q - t[0]) @ way / (way @ way)) * smooth(0.03, 0.01, np.abs(self.arms[0](q)))
+
     # ---- the fur
     def hair(self, p, n, w):
         """Direction (times tilt) and length of the hair at points of the skin."""
@@ -214,6 +231,8 @@ class Figure:
             d += on[:, None] * (ax * 1.4 - d) * 0.9
             along = self.along(p, k)
             length = np.where(on > 0.2, F['arm'] + (F['hand'] - F['arm']) * smooth(0.55, 0.84, along), length)
+            if F.get('crease'):
+                length *= 1 - F['crease'] * self.fold(p, k) * (on > 0.2)     # long pile would close it
         foot = smooth(-0.56, -0.68, p[:, 1])
         length = length + (F['foot'] - length) * foot
         length = np.where((n[:, 1] < -0.6) & (p[:, 1] < -0.70), 0.004, length)
@@ -236,13 +255,15 @@ class Figure:
         length = length + (F['rim'] - length) * smooth(1.34, 1.02, r) * fore
         # the last hairs fall over the edge and break its line on the skin
         over = np.clip(smooth(1.055, 0.975, r) * fore * (0.78 + 0.35 * noise3(p, 0.03, 9)), 0, 1)
+        if (self.s.get('brow') or {}).get('lay'):
+            over *= 1 - smooth(0.0, 0.5, unit(c)[:, 1])        # a brow brushed back has no parting along its lip
         d = d * (1 - over[:, None]) - unit(c) * 0.95 * over[:, None]
         length = length * (1 + 0.25 * over)
         # over the forehead the pile is long and stands forward, like the brim of a hood
         if self.s.get('brow'):
-            brow = smooth(0.15, 0.75, unit(c)[:, 1]) * fore * smooth(1.75, 1.15, r) * smooth(0.98, 1.06, r)
+            brow = smooth(0.15, 0.75, unit(c)[:, 1]) * fore * smooth(1.75, 1.15, r) * (1.0 if self.s['brow'].get('lay') else smooth(0.98, 1.06, r))
             length = length + (self.s['brow']['hair'] - length) * brow
-            d = d * (1 - brow)[:, None]
+            d = d * (1 - brow)[:, None] + unit(c) * (self.s['brow'].get('lay', 0.0) * brow)[:, None]
         # the lie of a real pile wanders
         t = d - n * (d * n).sum(1, keepdims=True)
         a = 0.42 * noise3(p, 0.16, 3) + 0.30 * noise3(p, 0.06, 4)
@@ -421,6 +442,9 @@ class Figure:
                 # pile swallows more light in a hollow than its skin alone would
                 for e in self.ears if (self.s['ears'] or {}).get('dusk') else ():
                     ao *= 1 - self.s['ears']['dusk'] * smooth(0.10, 0.65, e.depth(V)) * smooth(0.0, 0.4, N @ e.z)
+                if self.s['fur'].get('crease'):
+                    for k in range(2):
+                        ao *= 1 - 0.48 * self.fold(p.v, k) * (p.skin[:, 0] == 1 + k)
                 # the soles are seen when it sits, and then they face the room
                 sole = smooth(-0.5, -0.8, N[:, 1]) * smooth(-0.66, -0.72, V[:, 1])
                 # and the arm slides over the skin round its root, which is hidden in neither pose alone

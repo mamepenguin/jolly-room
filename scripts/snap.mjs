@@ -5,7 +5,8 @@
 // In js, besides the hooks of app/js/core/hooks.js:
 //   bare()                    only the picture, no panels
 //   go(activity, way, place)  the character is there at once; without a place, the first that will do
-//   solo()                    only the character, on a plain ground: to lay beside a reference picture
+//   solo(ground, soft)        only the character, on a plain ground: to lay beside a reference picture; soft: after view(), in even
+//                             studio light of that strength (about 1) instead of the room's
 //   closer()                  the page's own close view
 //   view(az, el)              the whole character from an angle: 0 is its front, 90 its left side, 180 its back
 //   room(az, el, k)           the whole room from an angle: 0 is its open front, 90 the wall with the window, 180 behind; k times as far
@@ -30,7 +31,7 @@ function helpers() {
       if (!w) throw new Error(`no ${activity}/${way ?? '*'}@${place ?? '*'}; there are ${ways.map((q) => `${q.way}@${q.place}`).join(', ') || 'none'}`);
       window.__museRoles.walk(activity, w.way, w.place); window.__museMotion.finishWalk(); window.__museMotion.simulate(0.5);
     },
-    solo: (ground) => window.__museSolo(ground),
+    solo: (ground, soft) => window.__museSolo(ground, soft),
     closer: () => { const b = document.getElementById('btn-closer'); if (b.classList.contains('on')) b.click(); b.click(); },
     view: (az, el = 8) => window.__viewCharacter(az, el),
     room: (az, el, k) => window.__viewRoom(az, el, k),

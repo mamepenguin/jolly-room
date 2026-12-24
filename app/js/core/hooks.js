@@ -7,7 +7,8 @@
 //   __viewRoom(az, el, k)   the camera on the whole room from az degrees off its front, k times as far as at home
 //   __viewFrom(from, to, fov)  the camera at a point, looking at another: [x, y, z] in metres, y up
 //   __framing()             screen boxes of the character and its face, and of the UI
-//   __museSolo(ground)      only the character, on a plain ground: to lay beside a reference picture
+//   __museSolo(ground, soft)  only the character, on a plain ground: to lay beside a reference picture;
+//                           soft: in the even light of a photo studio of that strength, from over the camera's left shoulder
 //   __renderLoad()          triangles and draw calls of the scene and of the character alone
 //   __museFps(ms)           frames per second over a window
 //   __still()               ends any walk and holds the character at rest (its pose without motion),
@@ -168,10 +169,27 @@ export function installHooks(ctx) {
     };
   };
 
-  window.__museSolo = (ground = '#f2f2f2') => {
+  window.__museSolo = (ground = '#f2f2f2', soft = 0) => {
     for (const o of scene.children) if (o !== characterGroup && !o.isLight) o.visible = false;
     scene.background = new THREE.Color(ground);
+    if (soft) studioLight(soft);
   };
+
+  /** One and the same light at every point of the probe volume. */
+  function studioLight(gain) {
+    const key = new THREE.Vector3(-0.5, 0.75, 0.9).applyQuaternion(camera.quaternion).normalize(), N = 2, FACES = 6;
+    const data = new Float32Array(N * N * N * FACES * 4);
+    for (let f = 0; f < FACES; f++) {
+      const n = new THREE.Vector3().setComponent(f >> 1, f % 2 ? -1 : 1), e = gain * (0.55 + 0.45 * Math.max(n.dot(key), -0.6));
+      for (let i = 0; i < N * N * N; i++) data.set([e * 1.02, e, e * 0.97, 1], (f * N * N * N + i) * 4);
+    }
+    const probe = new THREE.Data3DTexture(data, N, N, N * FACES);
+    Object.assign(probe, { type: THREE.FloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
+    characterGroup.traverse((o) => {
+      const u = o.material?.uniforms;
+      if (u?.tProbe) { u.tProbe = { value: probe }; u.probeN = { value: new THREE.Vector3(N, N, N) }; }
+    });
+  }
 
   window.__renderLoad = () => {
     const count = () => { renderer.info.reset(); renderer.render(scene, camera); return { triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }; };

@@ -8,8 +8,9 @@
   "shade": "#0452a4",
   "length": 1.45,
   "lie": 1.7,
-  "locks": 8,
-  "lock": 0.12,
+  "locks": 11,
+  "lock": 0.14,
+  "tuft": 0.6,
   "strands": 100000,
   "sheeny": 0.85,
   "form": 0.55

@@ -17,12 +17,12 @@ def spec():
     s['body'] = [(y, w * (1.04 if y < -0.1 else 1.0), d * (1.05 if y < -0.1 else 1.0), z) for y, w, d, z in s['body']]
     # round ears are lumps like the tail: they stay still. Pointed ones that flick are s['ears'], see figures/cat.py
     ear = lambda x: {'chain': [(x, 0.590, -0.030, 0.078), (x * 1.06, 0.635, -0.030, 0.074)], 'blend': 0.030}
-    s['lumps'] = [{'chain': [(0, -0.40, -0.360, 0.060), (0, -0.375, -0.420, 0.052)], 'blend': 0.030}, ear(0.245), ear(-0.245)]
+    s['lumps'] += [{'chain': [(0, -0.40, -0.385, 0.060), (0, -0.375, -0.448, 0.053)], 'blend': 0.030}, ear(0.245), ear(-0.245)]
     s['garment'] = 'kit.plush:Plush'
     s['plush'] = {'offset': 0.020, 'pile': 0.013, 'hem': -0.30, 'neck': None, 'hood': 1.13, 'arm_end': 0.72, 'faces': 7000}
     s['extras'] = ['figures.bear:nose']
     s['head_top'] = 0.73
-    s['brow'] = None         # a hood holds the pile down; standing out, it would break through the hood's edge
+    s['brow'] = s['chin'] = None         # a hood holds the pile down; standing out, it would break through the hood's edge
     s['accessories'] = ['Headphones']
     return s
 

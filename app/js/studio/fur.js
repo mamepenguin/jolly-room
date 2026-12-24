@@ -32,14 +32,16 @@ const lin = (hex) => { const c = new THREE.Color(hex); return new THREE.Vector3(
  * The plan of the hairs: r how high a hair stands at this spot, g its own tone, and the way to the
  * middle of the lock it leans into (b, a). Repeats every TILE.
  */
-function hairPlan(size, across, locks) {
+function hairPlan(size, across, locks, long = 1) {
   let s = 20011;
   const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647);
-  const n = across, m = locks;
+  const n = across, m = locks, my = Math.max(1, Math.round(locks / long));
   const hx = new Float32Array(n * n), hy = new Float32Array(n * n), hh = new Float32Array(n * n), ht = new Float32Array(n * n), hr = new Float32Array(n * n);
   for (let i = 0; i < n * n; i++) { hx[i] = (i % n) + 0.12 + rnd() * 0.76; hy[i] = Math.floor(i / n) + 0.12 + rnd() * 0.76; hh[i] = 0.55 + 0.45 * Math.sqrt(rnd()); ht[i] = rnd(); hr[i] = 0.62 + rnd() * 0.30; }
-  const lx = new Float32Array(m * m), ly = new Float32Array(m * m);
-  for (let i = 0; i < m * m; i++) { lx[i] = (i % m) + rnd(); ly[i] = Math.floor(i / m) + rnd(); }
+  const lx = new Float32Array(m * my), ly = new Float32Array(m * my);
+  for (let i = 0; i < m * my; i++) { lx[i] = (i % m) + rnd(); ly[i] = Math.floor(i / m) + rnd(); }
+  // long locks side by side would end in rows: every column of them starts at a height of its own
+  const start = Float32Array.from({ length: m }, () => (long > 1 ? rnd() * my : 0));
   const out = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = (x + 0.5) / size, v = (y + 0.5) / size;
@@ -53,10 +55,10 @@ function hairPlan(size, across, locks) {
       if (h > top) { top = h; tone = ht[k]; }
     }
     let bd = 9, bx = 0, by = 0;
-    const qx = u * m, qy = v * m, jx = Math.floor(qx), jy = Math.floor(qy);
+    const qx = u * m, jx = Math.floor(qx);
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
-      const cx = jx + a, cy = jy + b, k = ((cy + m) % m) * m + ((cx + m) % m);
-      const dx = lx[k] + (cx - ((cx + m) % m)) - qx, dy = ly[k] + (cy - ((cy + m) % m)) - qy, d = dx * dx + dy * dy;
+      const cx = jx + a, qy = v * my + start[(cx + m) % m], cy = Math.floor(qy) + b, k = ((cy + my) % my) * m + ((cx + m) % m);
+      const dx = lx[k] + (cx - ((cx + m) % m)) - qx, dy = ly[k] + (cy - ((cy + my) % my)) - qy, d = dx * dx + dy * dy;
       if (d < bd) { bd = d; bx = dx; by = dy; }
     }
     const o = (y * size + x) * 4;
@@ -110,6 +112,16 @@ ${HASH}
 varying vec3 vW, vN, vT; varying vec2 vUv0; varying vec3 vC0, vC1, vC2, vC3, vC4, vC5; varying vec2 vH;
 varying float vAo, vRim; varying vec3 vObj;
 uniform sampler2D plan; uniform vec3 color, tipColor, shadeColor; uniform float layers, lock, shine, density, hairs, fill, adapt, lift, form;
+#ifdef TUFT
+/** Which way on the skin the two axes of the plan run, per TILE. */
+mat2x3 across(vec3 n) {
+  vec3 a = cross(dFdy(vW), n), b = cross(n, dFdx(vW));
+  vec2 s = dFdx(vUv0), t = dFdy(vUv0);
+  vec3 T = a * s.x + b * t.x, B = a * s.y + b * t.y;
+  float d = max(dot(T, T), dot(B, B)), k = d == 0.0 ? 0.0 : inversesqrt(d);
+  return mat2x3(T * k, B * k);
+}
+#endif
 void main() {
   float h = clamp(vH.x, 0.0, 1.0);
   // Seen aslant or from far a hair is thinner than a pixel. The mean over the pixel would be a smooth
@@ -121,16 +133,29 @@ void main() {
   vec2 q = vUv0 * s0;
   vec2 lean = textureGrad(plan, q, dx, dy).ba * 2.0 - 1.0;
   // locks: towards the tip the hairs of a tuft close up, and between tufts the pile parts
+#ifdef TUFT
+  // a short pile has no locks to close: drawn together as far as a long one it would curl
+  float tuft = TUFT * smoothstep(0.012, 0.030, vH.y);
+  vec2 pull = lean * lock * h * h * smoothstep(0.004, 0.028, vH.y);
+#else
   vec2 pull = lean * lock * h * h;
+#endif
   vec4 p = mix(textureGrad(plan, q - pull, dx, dy), textureGrad(plan, (q - pull) * 0.5, dx * 0.5, dy * 0.5), oct - o0);
   // the coarser the stand-in, the less a single hair of it may show
   p = mix(p, vec4(0.66, 0.5, 0.5, 0.5), min(oct * 0.17, 0.5));
   float part = smoothstep(0.16, 0.46, length(lean));
+#ifdef TUFT
+  // tufts stand as rounded heaps: lower where they meet, and lit on one side
+  vec3 heap = across(normalize(vN)) * lean;
+  float dip = tuft * 0.12 * smoothstep(0.10, 0.62, length(lean));
+#else
+  const float dip = 0.0;
+#endif
   float w = min(px * s0 * hairs * 0.55 + 0.03, 0.45);
   // edge-on the layers are a haze: there the single hairs of strands.js carry the outline
   float rim = 1.0 - smoothstep(0.05, 0.40, abs(dot(normalize(vN), normalize(cameraPosition - vW))));
   w *= 1.0 - 0.6 * rim;
-  float a = h < 0.02 ? 1.0 : smoothstep(h - w, h + w, p.r * density * (1.0 - 0.16 * part) + 0.02 - 0.22 * rim * h);
+  float a = h < 0.02 ? 1.0 : smoothstep(h - w, h + w, p.r * density * (1.0 - 0.16 * part - dip) + 0.02 - 0.22 * rim * h);
   // whole samples of the four a pixel has: between two steps some GPUs lay a pattern of dots
   a = floor(a * 4.0 + 0.5) * 0.25;
   if (a < 0.2) discard;
@@ -145,12 +170,15 @@ void main() {
   base *= (0.80 + 0.40 * tone) * (0.95 + 0.14 * patchy);
   // between the tufts, long and narrow as the hair lies, one looks further down into its colour
   float streak = vnoise(vUv0 * vec2(21.0, 4.4));
-  float hollow = clamp(0.30 * part + 0.95 * (0.52 - streak) + 0.34 * vRim, 0.0, 0.70);
+  float hollow = clamp((0.30 + dip) * part + STREAK * (0.52 - streak) + 0.34 * vRim, 0.0, 0.70);
   base *= mix(vec3(1.0), shadeColor / max(shadeColor.r, max(shadeColor.g, shadeColor.b)) * 0.72, hollow);
 
   vec3 c[6]; c[0] = vC0; c[1] = vC1; c[2] = vC2; c[3] = vC3; c[4] = vC4; c[5] = vC5;
   // the pile as a whole faces outwards; a single hair adds a little of its own lie
   vec3 Ns = normalize(N + T * 0.35 * h + V * 0.10);
+#ifdef TUFT
+  Ns = normalize(Ns - heap * tuft * 2.2);
+#endif
   vec3 D = cubeDir(c);
   vec3 E = adapted(cubeLight(c, Ns) + presence(c, Ns, V, fill), adapt) * lift * modelled(D, N, form);
   // down among the roots only light that has been from hair to hair arrives, and it has taken their colour
@@ -175,12 +203,13 @@ void main() {
 
 /**
  * @param {THREE.Mesh} mesh  the skin, with _skin and _flow
- * @param {object} F  pack.json "fur": { color, tip, shade, layers, length, lie, lock, shine, density, hairs }
+ * @param {object} F  pack.json "fur": { color, tip, shade, layers, length, lie, lock, shine, density, hairs,
+ *   lockLong: how many times longer than wide a lock is; tuft: how far the locks stand out as heaps, 0 not at all; streak: how strongly the hair's own colour varies in streaks }
  */
 export function growFur(mesh, F, shared, tier) {
   const most = Math.round((F.layers ?? 30) * (tier.name === 'phone' ? 0.7 : 1));
   const u = {
-    ...shared, plan: { value: hairPlan(512, F.hairs ?? 34, F.locks ?? 11) },
+    ...shared, plan: { value: hairPlan(512, F.hairs ?? 34, F.locks ?? 11, F.lockLong) },
     color: { value: lin(F.color) }, tipColor: { value: lin(F.tip) }, shadeColor: { value: lin(F.shade) },
     layers: { value: most }, lengthScale: { value: F.length ?? 1 }, lie: { value: F.lie ?? 1 }, drag: { value: new THREE.Vector3() }, press: { value: Array.from({ length: PRESS }, () => new THREE.Vector4()) }, pressTo: { value: Array.from({ length: PRESS }, () => new THREE.Vector3()) },
     lock: { value: F.lock ?? 0.05 }, shine: { value: F.shine ?? 1 }, density: { value: F.density ?? 1 }, form: { value: F.form ?? 0.45 }, hairs: { value: F.hairs ?? 34 },
@@ -189,7 +218,7 @@ export function growFur(mesh, F, shared, tier) {
   g.index = mesh.geometry.index; for (const k in mesh.geometry.attributes) g.setAttribute(k, mesh.geometry.attributes[k]);
   g.instanceCount = most;
   mesh.geometry = g;
-  mesh.material = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u, defines: { BONES: shared.bones.value.length, ...(shared.elbowTurn && { ELBOWS: 1 }) } });
+  mesh.material = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u, defines: { BONES: shared.bones.value.length, ...(shared.elbowTurn && { ELBOWS: 1 }), STREAK: (F.streak ?? 0.95).toFixed(2), ...(F.tuft && { TUFT: F.tuft.toFixed(2) }) } });
   mesh.material.alphaToCoverage = true;
   mesh.material.name = 'Fur';
   const outline = growStrands(mesh, F, u, tier, PILE);

@@ -125,7 +125,7 @@ def main():
         x, y = fig.on_rim(way, 1.03)
         way += np.arctan2((v[row, 1] - F['y']) / F['hy'], v[row, 0] / F['hx']) - np.arctan2((y - F['y']) / F['hy'], x / F['hx'])
     x, y = fig.on_rim(way, 1.03)
-    v[row] = np.stack([x, y, fig.skin_z(x, y)], 1); n[row] = sdf.normals(fig.trunk, v[row])
+    v[row] = np.stack([x, y, fig.lip_z(x, y)], 1); n[row] = sdf.normals(fig.trunk, v[row])
     # the hem is rolled: its last hairs stand towards the face and fringe it
     k = smooth(1.12, 0.96, fig.rim(v))[:, None] * 0.6
     n = unit(n * (1 - k * 0.5) - unit(np.stack([v[:, 0], v[:, 1] - F['y'], v[:, 0] * 0], 1)) * k)
