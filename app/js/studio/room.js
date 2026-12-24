@@ -32,7 +32,7 @@ export function pickTier() {
   const touch = matchMedia('(pointer: coarse)').matches;
   const name = q === 'phone' || q === 'desk' ? q : touch ? 'phone' : 'desk';
   return name === 'phone'
-    ? { name, max: 1024, atlas: 2048, shells: 0.75, samples: 4, env: 128, pixels: 1.6e6, ratio: 2.5, sky: 0.34 }
+    ? { name, max: 1024, atlas: 2048, shells: 0.75, samples: 4, env: 128, pixels: 1.6e6, ratio: 2.5, sky: 0.34, skyEvery: 3 }
     : { name, max: 2048, atlas: 2048, shells: 1, samples: 4, env: 256, pixels: 5.0e6, ratio: 2, sky: 0.45 };
 }
 
@@ -134,7 +134,7 @@ export async function loadRoom({ scene, renderer, pack, loadGLB, file, words }) 
   const clock = makeClockFace(root, lib, pack.clockFace ?? {});
   const calendar = makeCalendarPage(root, lib, pack.calendarFace ?? {});
 
-  const sky = makeSky(renderer, { share: tier.sky, ...pack.cloudSea });
+  const sky = makeSky(renderer, { share: tier.sky, every: tier.skyEvery, ...pack.cloudSea });
   scene.add(sky.object);
   const mist = pack.mist ? makeMist(pack.mist, sky) : null;
   if (mist) scene.add(mist);

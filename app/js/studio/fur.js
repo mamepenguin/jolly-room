@@ -207,7 +207,7 @@ void main() {
  *   lockLong: how many times longer than wide a lock is; tuft: how far the locks stand out as heaps, 0 not at all; streak: how strongly the hair's own colour varies in streaks }
  */
 export function growFur(mesh, F, shared, tier) {
-  const most = Math.round((F.layers ?? 30) * (tier.name === 'phone' ? 0.7 : 1));
+  const most = Math.round((F.layers ?? 30) * (tier.name === 'phone' ? 0.45 : 1));
   const u = {
     ...shared, plan: { value: hairPlan(512, F.hairs ?? 34, F.locks ?? 11, F.lockLong) },
     color: { value: lin(F.color) }, tipColor: { value: lin(F.tip) }, shadeColor: { value: lin(F.shade) },

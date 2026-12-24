@@ -182,8 +182,9 @@ void main() {
 }`;
 const TURNS = [[0, 0], [1, 1], [1, 0], [0, 1]];
 
-/** The sky and its clouds: `object` stands behind the scene, `render` works the clouds out before it. */
-export function makeSky(renderer, { share = 0.34, topY = -3.2, billow = 34, banks = 1.6, thin = 0.16, windDeg = 0, streakDeg = 0 } = {}) {
+/** The sky and its clouds: `object` stands behind the scene, `render` works the clouds out before it; while the camera
+ *  stands still only in one frame of `every`, for they drift slower than a pixel a frame. */
+export function makeSky(renderer, { share = 0.34, every = 1, topY = -3.2, billow = 34, banks = 1.6, thin = 0.16, windDeg = 0, streakDeg = 0 } = {}) {
   const block = new THREE.WebGL3DRenderTarget(NOISE, NOISE, NOISE, { depthBuffer: false });
   Object.assign(block.texture, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, wrapR: THREE.RepeatWrapping });
   const maker = new Pass(NOISE_FRAGMENT, { slice: { value: 0 } });
@@ -218,7 +219,8 @@ export function makeSky(renderer, { share = 0.34, topY = -3.2, billow = 34, bank
   }));
   m.name = 'Sky'; m.frustumCulled = false; m.renderOrder = -10;
   const size = new THREE.Vector2(), look = new THREE.Vector3(), vp = new THREE.Matrix4(), was = new THREE.Matrix4();
-  let n = 0, stale = 4, then = 0;
+  let n = 0, stale = 4, then = 0, idle = 0;
+  const still = () => vp.elements.every((v, i) => Math.abs(v - was.elements[i]) < 1e-4);
   return {
     object: m, uniforms: u, noise: block.texture,
     /** The colours have changed: work the whole picture out again for some frames. */
@@ -233,6 +235,8 @@ export function makeSky(renderer, { share = 0.34, topY = -3.2, billow = 34, bank
       renderer.getDrawingBufferSize(size).multiplyScalar(share / 2).ceil();
       if (quarter.width !== size.x || quarter.height !== size.y) { quarter.setSize(size.x, size.y); pair.forEach((t) => t.setSize(size.x * 2, size.y * 2)); stale = 4; }
       vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (stale === 0 && still() && ++idle < every) return;
+      idle = 0;
       const v = march.material.uniforms, g = gather.material.uniforms;
       where.toWorld.value.copy(vp).invert(); where.eye.value.setFromMatrixPosition(camera.matrixWorld); where.size.value.copy(size).multiplyScalar(2); where.turn.value.fromArray(TURNS[n & 3]);
       // a sun overhead lights every billow alike and flattens the sea

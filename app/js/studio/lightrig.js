@@ -115,7 +115,7 @@ export class LightRig {
       probeLo: { value: new THREE.Vector3(...P.lo) }, probeHi: { value: new THREE.Vector3(...P.hi) },
       probeN: { value: new THREE.Vector3(nx, ny, nz) },
     };
-    this.ready = null;
+    this.lit = new Promise((resolve) => { this.light = resolve; });
     this.dirty = false;
     this.onChange = null;
   }
@@ -147,9 +147,11 @@ export class LightRig {
     return t;
   }
 
-  /** Fetches the files of all layers without decoding them, so that a change of hour never waits. */
-  prefetch() {
-    for (const n of Object.keys(this.layers)) this.#blob(n);
+  /** Fetches the files of all layers without decoding them, so that a change of hour never waits: once the first light
+   *  stands, and one after another, or they would hold up what the picture is waiting for. */
+  async prefetch() {
+    await this.lit;
+    for (const n of Object.keys(this.layers)) await this.#blob(n).catch(() => {});
   }
 
   /**
@@ -183,6 +185,7 @@ export class LightRig {
     this.t = instant || !this.started ? 1 : 0;
     this.started = true;
     this.dirty = true;
+    this.light();
     if (this.t === 1) this.tick(0);
   }
 
