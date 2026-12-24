@@ -3,12 +3,15 @@
 // came from and the lower one in turn and compares: only if the lower one is faster every time were the
 // pixels what was slow. A passing load, a cap on the frames (a phone saving power) or frames that take
 // just about one refresh so cost no pixels for good. A share that has proved itself is kept for the view
-// it was found in, so the picture does not pump.
+// it was found in, so the picture does not pump. While that is smooth a little more is tried now and then:
+// a phone low on power or hot takes three times as long for the same picture, and only for a while.
 const FRAMES = 60, SLOW = 1 / 54, STEP = 0.78, LEAST = 0.34, GAIN = 0.92, ROUNDS = 2, PLAIN = 0.75;
 // a window ends sooner when its frames are long: nobody should look at them for three seconds
 const ENOUGH = 24, LONG = 0.8, SMOOTH = 1 / 60;
 // seconds without another try after one in vain: the load had passed, or the frames are capped; longer each time
 const PASSED = [30, 60, 120, 240], CAPPED = [180, 540];
+// seconds of smooth frames before more pixels are tried: the first time, and after tries in vain
+const SOON = 6, VAIN = [60, 180, 540];
 
 // below how many metres a view begins; it is left a little further off, or a hand at the border would change it to and fro
 const VIEWS = [['near', 2.6], ['close', 7], ['home', Infinity]], LEAVE = 1.15;
@@ -26,7 +29,7 @@ export function viewAt(far, was) {
  */
 export function makePace({ kept: known = {}, keep = () => {} } = {}) {
   let seen = [], skip = 45;            // the first seconds are spent compiling shaders and loading light
-  let rest = 0, passed = 0, capped = 0;
+  let rest = 0, passed = 0, capped = 0, up = { wait: SOON, vain: 0 };
   let name = '', kept = 1, state;      // state: what the next measured window is for
   const others = Object.fromEntries(Object.entries(known).map(([n, share]) => [n, { kept: share, share }]));
 
@@ -40,8 +43,18 @@ export function makePace({ kept: known = {}, keep = () => {} } = {}) {
     return show(kept, watch);
   };
   const watch = (mid) => {
+    if (mid < SLOW && kept < 1 && up.wait <= 0) return show(Math.min(1, kept / STEP), rise);
     if (mid < SLOW || rest > 0 || kept <= LEAST) return false;
     return descend([])(mid);
+  };
+  const rise = (mid) => {
+    if (mid >= SLOW) { up = { wait: VAIN[Math.min(up.vain, VAIN.length - 1)], vain: up.vain + 1 }; return show(kept, watch); }
+    up = { wait: 0, vain: up.vain }; found(pace.share);
+    return false;
+  };
+  const found = (share) => {
+    kept = share; state = watch;
+    keep({ ...Object.fromEntries(Object.entries(others).map(([n, o]) => [n, o.kept])), [name]: kept });
   };
   const descend = (steps) => (mid) => {
     const all = [...steps, { share: pace.share, mid }];
@@ -62,9 +75,8 @@ export function makePace({ kept: known = {}, keep = () => {} } = {}) {
     return show(low.share, (again) => {
       if (again >= mid * GAIN) return giveUp(mid);
       if (rounds > 1) return show(kept, compare({ ...low, mid: again }, rounds - 1));
-      kept = low.share; state = watch;
+      found(low.share); up = { ...up, wait: SOON };
       if (low.mid >= SLOW) rest = CAPPED[0];
-      keep({ ...Object.fromEntries(Object.entries(others).map(([n, o]) => [n, o.kept])), [name]: kept });
       return false;
     });
   };
@@ -76,11 +88,14 @@ export function makePace({ kept: known = {}, keep = () => {} } = {}) {
     set hold(share) { if (held === null && share !== null) others[name] = { kept, share: pace.share, state }; held = share; if (share !== null) pace.share = share; else { const back = others[name]; kept = back.kept; show(back.share, back.state); } },
     tick(dt) {
       if (held !== null) return false;
-      rest -= dt;
+      rest -= dt; up = { ...up, wait: up.wait - dt };
       if (dt > 0.25) { seen = []; skip = Math.max(skip, 20); return false; }
       if (skip > 0) { skip--; return false; }
       seen = [...seen, dt];
-      if (seen.length < FRAMES && !(seen.length >= ENOUGH && seen.reduce((a, b) => a + b, 0) >= LONG)) return false;
+      const sum = seen.reduce((a, b) => a + b, 0);
+      // a try with more pixels that plainly fails is over at once
+      const vain = state === rise && seen.length >= 12 && sum / seen.length > SLOW * 1.3;
+      if (!vain && seen.length < FRAMES && !(seen.length >= ENOUGH && sum >= LONG)) return false;
       // the mean without the worst few: when every third frame is late the middle one is still on time
       const mid = seen.sort((a, b) => a - b).slice(0, -3).reduce((a, b) => a + b, 0) / (seen.length - 3);
       seen = [];
@@ -89,11 +104,11 @@ export function makePace({ kept: known = {}, keep = () => {} } = {}) {
     view(to) {
       if (to === name || held !== null) return false;
       // a search that a short visit cuts off goes on with the next, or it would begin again every time
-      others[name] = { kept, share: pace.share, state };
+      others[name] = { kept, share: pace.share, state, up };
       // nearer by, a picture costs no less
       const at = (n) => VIEWS.findIndex(([v]) => v === n), first = name && at(to) < at(name) ? kept : 1;
       const then = others[to] ?? { kept: first, share: first };
-      name = to; kept = then.kept;
+      name = to; kept = then.kept; up = then.up ?? { wait: SOON, vain: 0 };
       return show(then.share, then.state ?? watch);
     },
     stand(far) { return pace.view(viewAt(far, name)); },

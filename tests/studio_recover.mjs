@@ -62,6 +62,11 @@ const visit = makePace({ keep: (k) => { notes = k; } }); visit.view('close');
 for (let t = 0; t < 30;) { const dt = vsync(4 + 30 * visit.share); t += dt; visit.tick(dt); }
 const next = makePace({ kept: notes }); next.view('close');
 check('the next visit begins with what this one found', notes.close < 1 && next.share === notes.close, notes);
+for (const [what, begin] of [['when the load has passed', {}], ['on a visit that began with few', { kept: { close: 0.44 } }]]) {
+  const tired = makePace(begin); tired.view('close'); let worst = 1, late = 0;
+  for (let t = 0; t < 90;) { const dt = vsync((!begin.kept && t < 25 ? 45 : 14) * tired.share + 2); t += dt; if (tired.tick(dt)) worst = Math.min(worst, tired.share); if (t > 60 && tired.share < 1) late += dt; }
+  check(`the pixels come back ${what}`, (begin.kept || worst < 1) && late === 0, { worst, late });
+}
 // looks of ten seconds, each shorter than the search for the right share
 const glances = makePace(), late = [];
 for (let look = 0; look < 12; look++) for (const [view, full] of [['home', 9], ['close', 28]]) {
