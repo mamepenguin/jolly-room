@@ -10,6 +10,10 @@ const FRAMES = 60, SLOW = 1 / 54, STEP = 0.78, LEAST = 0.34, GAIN = 0.92, ROUNDS
 const ENOUGH = 24, LONG = 0.8, SMOOTH = 1 / 60;
 // seconds without another try after one in vain: the load had passed, or the frames are capped; longer each time
 const PASSED = [30, 60, 120, 240], CAPPED = [180, 540];
+// no cap makes frames this long: such a device is slow in earnest, so it is tried again soon, and without going back to all the pixels first
+const CRAWL = 1 / 27, AGAIN = [15, 60, 180, 540];
+// a rest is over when the frames have become this much longer than those it was taken at
+const WORSE = 1.5;
 // seconds of smooth frames before more pixels are tried: the first time, and after tries in vain
 const SOON = 6, VAIN = [60, 180, 540];
 
@@ -29,7 +33,7 @@ export function viewAt(far, was) {
  */
 export function makePace({ kept: known = {}, keep = () => {} } = {}) {
   let seen = [], skip = 45;            // the first seconds are spent compiling shaders and loading light
-  let rest = 0, passed = 0, capped = 0, up = { wait: SOON, vain: 0 };
+  let gaveAt = Infinity, rest = 0, passed = 0, capped = 0, up = { wait: SOON, vain: 0 };
   let name = '', kept = 1, state;      // state: what the next measured window is for
   const others = Object.fromEntries(Object.entries(known).map(([n, share]) => [n, { kept: share, share }]));
 
@@ -39,11 +43,13 @@ export function makePace({ kept: known = {}, keep = () => {} } = {}) {
     return changed;
   };
   const giveUp = (mid) => {
-    rest = mid < SLOW ? PASSED[Math.min(passed++, PASSED.length - 1)] : CAPPED[Math.min(capped++, CAPPED.length - 1)];
+    gaveAt = Math.max(mid, SLOW);
+    rest = mid > CRAWL ? AGAIN[Math.min(capped++, AGAIN.length - 1)] : mid < SLOW ? PASSED[Math.min(passed++, PASSED.length - 1)] : CAPPED[Math.min(capped++, CAPPED.length - 1)];
     return show(kept, watch);
   };
   const watch = (mid) => {
     if (mid < SLOW && kept < 1 && up.wait <= 0) return show(Math.min(1, kept / STEP), rise);
+    if (mid > gaveAt * WORSE && mid > SLOW) rest = 0;
     if (mid < SLOW || rest > 0 || kept <= LEAST) return false;
     return descend([])(mid);
   };
@@ -56,34 +62,40 @@ export function makePace({ kept: known = {}, keep = () => {} } = {}) {
     kept = share; state = watch;
     keep({ ...Object.fromEntries(Object.entries(others).map(([n, o]) => [n, o.kept])), [name]: kept });
   };
+  const take = (low) => {
+    gaveAt = low.mid; found(low.share); up = { ...up, wait: SOON };
+    if (low.mid >= SLOW) rest = CAPPED[0];
+    return show(low.share, watch);
+  };
   const descend = (steps) => (mid) => {
     const all = [...steps, { share: pace.share, mid }];
     if (all.length === 1 || (mid >= SLOW && pace.share > LEAST)) return show(Math.max(LEAST, pace.share * Math.min(STEP, SMOOTH / mid)), descend(all));
     if (mid >= all[0].mid * GAIN) return giveUp(all[0].mid);
-    return mid < SLOW ? settle(all.at(-1)) : climb(all.at(-1));
+    const low = all.at(-1);
+    return mid < SLOW ? settle(low, all[0].mid) : climb(low, all[0].mid);
   };
   // never smooth: back up to the most pixels that are as good as the fewest
-  const climb = (low) => {
+  const climb = (low, first) => {
     const up = low.share / STEP;
-    if (up >= kept * 0.99) return settle(low);
-    return show(up, (mid) => (mid * GAIN <= low.mid ? climb({ share: up, mid: Math.min(mid, low.mid) }) : settle(low)));
+    if (up >= kept * 0.99) return settle(low, first);
+    return show(up, (mid) => (mid * GAIN <= low.mid ? climb({ share: up, mid: Math.min(mid, low.mid) }, first) : settle(low, first)));
   };
   // a plain gain is looked at once more, a doubtful one twice
-  const settle = (low) => show(kept, (mid) => compare(low, low.mid < mid * PLAIN ? 1 : ROUNDS)(mid));
+  const settle = (low, first) => (first > CRAWL && low.mid < first * PLAIN ? take(low) : show(kept, (mid) => compare(low, low.mid < mid * PLAIN ? 1 : ROUNDS)(mid)));
   const compare = (low, rounds) => (mid) => {
     if (low.mid >= mid * GAIN) return giveUp(mid);
     return show(low.share, (again) => {
       if (again >= mid * GAIN) return giveUp(mid);
       if (rounds > 1) return show(kept, compare({ ...low, mid: again }, rounds - 1));
-      found(low.share); up = { ...up, wait: SOON };
-      if (low.mid >= SLOW) rest = CAPPED[0];
-      return false;
+      return take(low);
     });
   };
 
   let held = null;
   const pace = {
     share: 1,
+    /** It is finding out something and needs every frame there is. */
+    get busy() { return state !== watch || (kept < 1 && up.wait <= 0); },
     /** A share to stay at while something is measured; null lets go. */
     set hold(share) { if (held === null && share !== null) others[name] = { kept, share: pace.share, state }; held = share; if (share !== null) pace.share = share; else { const back = others[name]; kept = back.kept; show(back.share, back.state); } },
     tick(dt) {

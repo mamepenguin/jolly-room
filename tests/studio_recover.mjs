@@ -3,6 +3,7 @@
 //   node tests/studio_recover.mjs URL [INSTANCE]      URL = the page with no query
 import { chromium } from './browser.mjs';
 import { makePace, viewAt } from '../app/js/studio/pace.js';
+import { makeEase } from '../app/js/studio/ease.js';
 
 const [url, instance = 'jolly'] = process.argv.slice(2);
 const results = [];
@@ -67,6 +68,12 @@ for (const [what, begin] of [['when the load has passed', {}], ['on a visit that
   for (let t = 0; t < 90;) { const dt = vsync((!begin.kept && t < 25 ? 45 : 14) * tired.share + 2); t += dt; if (tired.tick(dt)) worst = Math.min(worst, tired.share); if (t > 60 && tired.share < 1) late += dt; }
   check(`the pixels come back ${what}`, (begin.kept || worst < 1) && late === 0, { worst, late });
 }
+const heating = makePace(); let stuck = 0;
+for (let t = 0; t < 120;) { const dt = vsync(2 + (t < 20 ? 14 : Math.min(60, 14 + (t - 20) * 4)) * heating.share); t += dt; if (heating.tick(dt)) stuck = 0; stuck = dt > 1 / 27 && heating.share > 0.5 ? stuck + dt : 0; if (stuck > 20) break; }
+check('a phone that gets slower while it is looked at is not left with all the pixels', stuck < 20 && heating.share < 0.5, { stuck, share: heating.share });
+const ease = makeEase(); let drew = [0, 0, 0];
+for (let i = 0; i < 1200; i++) { const t = i / 60; if (Math.abs(t - 15) < 0.001) ease.touch(); if (!ease.skip(t, false)) drew[t < 4 ? 0 : t >= 5 && t < 15 ? 1 : t >= 15.1 && t < 19 ? 2 : 0] += 1; }
+check('untouched it draws every other frame, touched every one', Math.abs(drew[1] - 300) < 5 && Math.abs(drew[2] - 234) < 3, drew);
 // looks of ten seconds, each shorter than the search for the right share
 const glances = makePace(), late = [];
 for (let look = 0; look < 12; look++) for (const [view, full] of [['home', 9], ['close', 28]]) {

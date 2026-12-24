@@ -16,6 +16,7 @@ import { makeSteam } from './steam.js';
 import { makeDesktop } from './desktop.js';
 import { makePace } from './pace.js';
 import { makeParts } from './parts.js';
+import { makeEase } from './ease.js';
 import { contactUniforms, makeContact } from './contact.js';
 
 const TEXTURES = new URL('../../textures/', import.meta.url).href;
@@ -360,7 +361,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     /** Until then it can be furnished but not drawn. */
     ready: scenery, pictures, programs,
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
-    pace, parts: pace && makeParts({ scene, sky, postfx, pace }),
+    pace, ease: pace && tier.name === 'phone' ? makeEase() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },
     hourForLook: (name) => table().find(([, l]) => l === name)?.[0] ?? null,
     setLook, setState, setSky, update,

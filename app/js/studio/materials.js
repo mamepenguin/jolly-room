@@ -106,7 +106,8 @@ void main() {
   w.xyz = dented(w.xyz, n, vDent);
 #endif
 #ifdef SHELL
-  vH = (float(gl_InstanceID) + 1.0) / float(SHELLS);
+  // the outermost layer first: what it covers need not be shaded again
+  vH = (float(SHELLS) - float(gl_InstanceID)) / float(SHELLS);
   w.xyz += (n * 0.86 + vec3(0.0, 0.14, 0.0)) * shellLen * vH;
 #endif
   vW = w.xyz; vN = n; vUv0 = uv * uvScale;
@@ -213,6 +214,41 @@ void main() {
   a = smoothstep(0.25, 0.95, vFine);
   if (a < 0.02) discard;
 #endif
+#ifdef SHELL
+  // tufts: each cell of a jittered lattice is one loop of pile or blade of grass, thinning upwards
+  vec2 g = vUv0 / uvScaleInv * shellCells;
+  vec2 id = floor(g), f = fract(g);
+  float best = 9.0; vec2 bid = id;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(x, y); vec2 h = hash22(id + o);
+    vec2 d = o + 0.5 + (h - 0.5) * 0.75 - f;
+    float hh = 0.55 + 0.45 * hash21(id + o + 7.7);
+  #ifdef GRASS
+    d += (hash22(id + o + 3.1) - 0.5) * vH * vH * 2.6;
+  #else
+    d += (hash22(id + o + 3.1) - 0.5) * vH * 1.1;
+  #endif
+    float q = dot(d, d) / (hh * hh);
+    if (q < best) { best = q; bid = id + o; }
+  }
+  float tall = 0.45 + 0.55 * hash21(bid + 1.3);
+  #ifdef TURF
+  // it has not been mown: thick clumps and thin places
+  vec2 lawn = vW.xz - normalize(vN).xz * vW.y * 1.2;
+  float lush = swell(lawn * 2.7 + 1.0) * 0.6 + swell(lawn * 7.5 + 4.0) * 0.4;
+  tall *= mix(0.42, 1.0, smoothstep(0.30, 0.66, lush));
+  #endif
+  float hh = vH / tall;
+  #ifdef GRASS
+  float w = 0.40 * (1.0 - hh);
+  #else
+  float w = 0.62 * sqrt(max(1.0 - hh * hh, 0.0));
+  #endif
+  float cover = clamp((w - sqrt(best)) / max(fwidth(sqrt(best)), 0.04) + 0.5, 0.0, 1.0);
+  cover = floor(cover * 4.0 + 0.5) * 0.25;
+  // before the light is worked out: most of a layer is gaps
+  if (cover < 0.2) discard;
+#endif
 #ifdef FACE
   // where on the plate: 1 on the edge of the hood
   float fy = (vObj.y - faceBox.x) / faceBox.z, fx = vObj.x / (faceBox.y * (1.0 - faceBox.w * clamp(fy, -1.2, 1.2)));
@@ -301,36 +337,7 @@ void main() {
   float open = 1.0 - smoothstep(0.70, 0.94, fr); so *= open;
 #endif
 #ifdef SHELL
-  // tufts: each cell of a jittered lattice is one loop of pile or blade of grass, thinning upwards
-  vec2 g = vUv0 / uvScaleInv * shellCells;
-  vec2 id = floor(g), f = fract(g);
-  float best = 9.0; vec2 bid = id;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    vec2 o = vec2(x, y); vec2 h = hash22(id + o);
-    vec2 d = o + 0.5 + (h - 0.5) * 0.75 - f;
-    float hh = 0.55 + 0.45 * hash21(id + o + 7.7);
-  #ifdef GRASS
-    d += (hash22(id + o + 3.1) - 0.5) * vH * vH * 2.6;
-  #else
-    d += (hash22(id + o + 3.1) - 0.5) * vH * 1.1;
-  #endif
-    float q = dot(d, d) / (hh * hh);
-    if (q < best) { best = q; bid = id + o; }
-  }
-  float tall = 0.45 + 0.55 * hash21(bid + 1.3);
-  #ifdef TURF
-  // it has not been mown: thick clumps and thin places
-  vec2 lawn = vW.xz - Ng.xz * vW.y * 1.2;
-  float lush = swell(lawn * 2.7 + 1.0) * 0.6 + swell(lawn * 7.5 + 4.0) * 0.4;
-  tall *= mix(0.42, 1.0, smoothstep(0.30, 0.66, lush));
-  #endif
-  float hh = vH / tall;
-  #ifdef GRASS
-  float w = 0.40 * (1.0 - hh);
-  #else
-  float w = 0.62 * sqrt(max(1.0 - hh * hh, 0.0));
-  #endif
-  a = clamp((w - sqrt(best)) / max(fwidth(sqrt(best)), 0.04) + 0.5, 0.0, 1.0);
+  a = cover;
   #ifdef TURF
   vec2 at = vW.xz - Ng.xz * vW.y * 1.2;      // down a bank as well as across the top
   #endif
@@ -339,8 +346,6 @@ void main() {
   #ifdef TURF
   base *= mix(vec3(1.22, 1.06, 0.80), vec3(0.80, 0.98, 0.94), smoothstep(0.35, 0.62, lush));
   #endif
-  a = floor(a * 4.0 + 0.5) * 0.25;
-  if (a < 0.2) discard;
   #ifdef GRASS
   base = mix(base * 0.60, base * 1.25 + vec3(0.02, 0.03, 0.0) * hash21(bid + 9.0), vH);
   E *= 0.46 + 0.70 * vH;

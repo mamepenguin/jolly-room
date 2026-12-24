@@ -1,6 +1,6 @@
 // What the room costs on this very device: five taps on the clock show and hide it. A phone has no console, and no other machine tells how it fares.
 /** The kit's version, the number at the top of CHANGES.md: tells whether a page put up again is the one that runs. */
-export const VERSION = 6;
+export const VERSION = 7;
 
 const TAPS = 5, WITHIN = 2500, WINDOW = 120, LATE = 1 / 50;
 const s = (ms) => `${(ms / 1000).toFixed(1)}秒`, mb = (n) => `${(n / 1e6).toFixed(1)}MB`;
@@ -11,7 +11,7 @@ export function makeMeter({ over, more, measure }) {
   box.id = 'meter'; box.hidden = true;
   box.style.cssText = 'position:fixed;left:16px;bottom:150px;z-index:40;margin:0;padding:10px 12px;border-radius:10px;background:rgba(20,18,28,0.88);color:#fff;font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;cursor:pointer';
   document.body.append(box);
-  let taps = [], frames = [], shown = 0, costs = null, busy = false;
+  let taps = [], frames = [], shown = 0, costs = null, busy = false, resting = false;
 
   function load() {
     const files = performance.getEntriesByType('resource').filter((r) => r.responseEnd <= (marks.shown ?? Infinity) && r.startTime < (marks.shown ?? Infinity));
@@ -28,7 +28,7 @@ export function makeMeter({ over, more, measure }) {
     if (box.hidden || busy || frames.length < 10) return;
     if (costs) { box.textContent = [`版 ${VERSION}　1コマの時間`, ...costs, ...more()].join('\n'); return; }
     const mean = frames.reduce((a, b) => a + b, 0) / frames.length;
-    box.textContent = [...load(), `毎秒 ${(1 / mean).toFixed(0)}コマ、遅れ ${Math.round(100 * frames.filter((f) => f > LATE).length / frames.length)}%`, ...more(), '▶ ここをたたくと、部品ごとの重さを測る（約20秒）'].join('\n');
+    box.textContent = [...load(), `${resting ? '休み中は毎秒30コマ。さわっている間は' : ''}毎秒 ${(1 / mean).toFixed(0)}コマ、遅れ ${Math.round(100 * frames.filter((f) => f > LATE).length / frames.length)}%`, ...more(), '▶ ここをたたくと、部品ごとの重さを測る（約20秒）'].join('\n');
   }
   box.addEventListener('click', () => {
     if (busy) return;
@@ -47,10 +47,11 @@ export function makeMeter({ over, more, measure }) {
   return {
     /** Notes when a stage of the loading was reached. */
     mark(name) { marks[name] ??= performance.now(); },
-    /** Once a frame, with the seconds since the last. */
-    tick(dt) {
+    /** Once a frame, with the seconds since the last; atRest: frames are left out on purpose. */
+    tick(dt, atRest = false) {
       if (dt > 0.5) return;
-      frames = [...frames.slice(1 - WINDOW), dt];
+      resting = atRest;
+      if (!resting) frames = [...frames.slice(1 - WINDOW), dt];
       if (!box.hidden && ++shown % 30 === 0) draw();
     },
   };

@@ -1711,14 +1711,17 @@ let furnished = false;
 const middle = new THREE.Vector3();
 /** How far off the nearer of the character and what the camera looks at is (m). */
 const nearest = () => Math.min(...[controls.target, characterGroup.getWorldPosition(middle)].map((p) => camera.position.distanceTo(p)));
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'touchmove', 'wheel']) window.addEventListener(type, () => room?.ease?.touch(), { capture: true, passive: true });
 function animate() {
   requestAnimationFrame(animate);
   if (!furnished) return;
+  if (room?.ease?.skip(performance.now() / 1000, camGoal.active || room.pace.busy || room.parts.running)) return;
   // a frame after the tab was hidden would otherwise jump the motion ahead
   const since = clock.getDelta();
-  meter.tick(since);
+  const resting = room?.ease?.resting ?? false;
+  meter.tick(since, resting);
   const dt = Math.min(since, 0.1);
-  if (room?.pace && (room.pace.stand(nearest()) || room.pace.tick(since) || room.parts.tick(since))) { fitPixels(); postfx.resize(); }
+  if (room?.pace && (room.pace.stand(nearest()) || (!resting && room.pace.tick(since)) || room.parts.tick(since))) { fitPixels(); postfx.resize(); }
   frame++;
   if (director && !motionBroken) {
     try {
