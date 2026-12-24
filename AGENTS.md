@@ -8,6 +8,7 @@
 | 頼まれたこと | 先に読むもの |
 |---|---|
 | 別のキャラクターや別の部屋にする。体・服・毛・家具・間取り・背景・光・テクスチャ・行動・セリフを変える | `.claude/skills/new-room/SKILL.md` |
+| 前に作った部屋を、新しい版のキットに合わせる | `SETUP.md` の 9 |
 | パックの JSON のキーの意味、行動の選ばれ方 | `ARCHITECTURE.md` |
 | Blender と光の焼き込みのコマンド | `assets/studio/README.md` |
 | Blender の一般的な使い方 | `.claude/skills/blender-*/SKILL.md` |

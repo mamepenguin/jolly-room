@@ -1,0 +1,305 @@
+{
+"ARCHITECTURE.md": [
+"5e4a0597ad22421552ecdc3c38ff78a33e987c67"
+],
+"CHANGES.md": [
+"81ea536fb49b015e7440f98ffb49d39063374163"
+],
+"app/index.html": [
+"3c7dcb2deaba6e170433b04d06b4bdcffa163ab2"
+],
+"app/js/core/actions.js": [
+"c3fe018ba52d18febcd0b0d91126379d1fd3f21c"
+],
+"app/js/core/animator.js": [
+"020f8911bd4fae1e68bffbeb3178f7e67357eb56"
+],
+"app/js/core/audio.js": [
+"35c7d63b8cf69d1eb01bb82f266e499fd4fe3407"
+],
+"app/js/core/autonomy.js": [
+"68acd573a63520f58c7aa9b622713e36bc834cd5"
+],
+"app/js/core/clock.js": [
+"05366b135e2135994c7f0b8759ada0155a514694"
+],
+"app/js/core/config.js": [
+"c7fb60cd0c2a9dcc0c886bfcfad179df35e84a4e"
+],
+"app/js/core/director.js": [
+"33c55a9ff72ff8254bef08710cd509a124d03fd7"
+],
+"app/js/core/framing.js": [
+"242ab8cb4d896d89a879de8313bac0f53f533cb6"
+],
+"app/js/core/hooks.js": [
+"05ff1dae8630c17d411a0cadc337232acc6ffcb8",
+"37b1b3d5b1119401e3263a726a3af502d2f547c3",
+"ef418523385fd44bc470e115db2788fd69935c38"
+],
+"app/js/core/interact.js": [
+"571f7b8926057f2d045fb5ce8851b439c2fe90dc"
+],
+"app/js/core/keepsake.js": [
+"3b271dc0f4fea433c27f5cb9037cddf7e0f9360a"
+],
+"app/js/core/life.js": [
+"06f753b46a7b9602b09c9b8bdcc8ea0d603e4842"
+],
+"app/js/core/locomotion.js": [
+"ddf6970c6e9b47701c5828e947ce6aab62f93e2b"
+],
+"app/js/core/main.js": [
+"7ad53a55cc7a072b904dcf5ee8cf5260e3af8ac2",
+"fa934fdde0d4518051f1f3222a3a6b96074403a1"
+],
+"app/js/core/memory.js": [
+"72dcbde6aceda280ecacb8c8f49641268ddf780b"
+],
+"app/js/core/modules.js": [
+"83d9cbefd6402d060ebf4eaa9a8f873857208522"
+],
+"app/js/core/mood.js": [
+"35c8cba88de6c9aa8fe262752cc1ed17072e746a"
+],
+"app/js/core/motion.js": [
+"d256a2392d0201719afe05a14508ccee87385a96"
+],
+"app/js/core/pose.js": [
+"f7b7a08d92d55bcd6dd78bb76298fdf32ba03271"
+],
+"app/js/core/props.js": [
+"514fc861da690f644a0a3b209d722c4a93cbaed7"
+],
+"app/js/core/random.js": [
+"3167d918c799b5684d00249fcddba92627760b79"
+],
+"app/js/core/reach.js": [
+"83b26e323dbb4b7bcfc4dcfa0422352ddd835e5e"
+],
+"app/js/core/real-weather.js": [
+"7ed3294a5dfb80101083a7e53c55da609928c6ee"
+],
+"app/js/core/rig.js": [
+"54091cd241e3e32fb7a861ebd216317d83520667"
+],
+"app/js/core/roles.js": [
+"1a2f2eca89e5e5479e3b0af46b01a10e892d43ef"
+],
+"app/js/core/rules.js": [
+"05d237828cf89e930a40efb81828dd10ed64c824"
+],
+"app/js/core/weather.js": [
+"93d4f14c4f8a2a9b1e6f68d592ac03c3925fde12"
+],
+"app/js/studio/cards.js": [
+"5cfacddab79802ab843bda7b277d86a913eb30c2"
+],
+"app/js/studio/character.js": [
+"df9e252bf98475082155b222393c1dbbcf0ebac8",
+"f87403c5cc262e5d479013b410cded3c6533e041"
+],
+"app/js/studio/check.js": [
+"68d8ffe7dc530184f25df46dcb65a2c9d0ab732e"
+],
+"app/js/studio/contact.js": [
+"d233c9ddb447bc53a4bfe723fe3d20aa23c022e4"
+],
+"app/js/studio/desktop.js": [
+"7b9f1a017eb3daaf275814fff6e782f4b01db508"
+],
+"app/js/studio/dials.js": [
+"8ef658f326d9b25330b7b4e3525f4dab51b1f20a"
+],
+"app/js/studio/focus.js": [
+"e639e5177be905d9f316491dc14a0fed0840b51b"
+],
+"app/js/studio/fur.js": [
+"17790220a354ebb2346e06fb8ebdb19ab1ccfb5b",
+"89450e4612fdd0a3bf3a084f26a028a1e83f8c2e",
+"dcd3a11a1e45c74344e35cce4e37312f64004a1b"
+],
+"app/js/studio/glsl.js": [
+"950e266ca4962f703baed98405e12670f3886955"
+],
+"app/js/studio/lightrig.js": [
+"24c1744d71a4fd7d50d159bbd03ec9d360f935c7",
+"fe124a7a3a1eba939822f3acf945fcce3db5e3ef"
+],
+"app/js/studio/looks.js": [
+"50c275fc6c11800fd66b1a7ac0df0f0fe55ed961"
+],
+"app/js/studio/materials.js": [
+"675bdef88d20df670b6f4c93a6ee0a11c02d3e15"
+],
+"app/js/studio/mist.js": [
+"33fa2e7d63f75a47c737b0738189594f6cafffbf"
+],
+"app/js/studio/pace.js": [
+"2b00a32890dfd15c528bc4d2d9a82cc4b12aae21"
+],
+"app/js/studio/post.js": [
+"2b630550dda73476557a1ca416a31ee133610d42"
+],
+"app/js/studio/props.js": [
+"25fc41d0bdb8d7df8d97eb033a7cd2d9b4fbfe98"
+],
+"app/js/studio/room.js": [
+"29c2fc5d619183fa4227d05ab0dd9b102cedc27a",
+"4ce4ccd5c426050faac47f5c3d9f2200fd476c42",
+"e26221c7d1c1f7aa31917cd3c0171d5ecff53683"
+],
+"app/js/studio/sky.js": [
+"50e2e6d8ef32e9ecc5e49ad37af10256179ec5da",
+"7570a581cbe39b8a87076b992147f43a8395ffdc"
+],
+"app/js/studio/steam.js": [
+"c1ded586289fe09b3ca2f01220896189e7403a80"
+],
+"app/js/studio/strands.js": [
+"52710337b196034f4be9b71642361021ac58dd86"
+],
+"app/vendor/three/LICENSE": [
+"d33709fbf00f10b928bae20baf72a5c6da92d03a"
+],
+"app/vendor/three/build/three.module.js": [
+"8d5189a055a5608efc16d8084a26b2d74c9c8f01"
+],
+"app/vendor/three/examples/jsm/controls/OrbitControls.js": [
+"d21c1eb9d05d262537738ccd75e0ec67fc876418"
+],
+"app/vendor/three/examples/jsm/libs/draco/LICENSE": [
+"7cd40e552f41493c9a4ac5934ac471285e7ae871"
+],
+"app/vendor/three/examples/jsm/libs/draco/README.md": [
+"6dfa1d3a9b603f637e7297dac10e15f8b7ac386f"
+],
+"app/vendor/three/examples/jsm/libs/draco/gltf/draco_decoder.js": [
+"7c84b0be2aa46407df9f3f3371d574dc165b55f8"
+],
+"app/vendor/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm": [
+"469904ebcb7b83523db73913a19c349528105ff8"
+],
+"app/vendor/three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js": [
+"43f15568384c84f9506cd86fc4a8736e1ba2ec1f"
+],
+"app/vendor/three/examples/jsm/libs/meshopt_decoder.LICENSE.md": [
+"468827f4b86ef754465396a9e163db25af406626"
+],
+"app/vendor/three/examples/jsm/libs/meshopt_decoder.module.js": [
+"d0933a9401f74ce5ef680344a4ae6c27ce293ebc"
+],
+"app/vendor/three/examples/jsm/loaders/DRACOLoader.js": [
+"b176ebf78b5fb832e855cee730c277a9fc0a7410"
+],
+"app/vendor/three/examples/jsm/loaders/GLTFLoader.js": [
+"440ecb714846d41bcce840bec05eb9dcb5513793"
+],
+"app/vendor/three/examples/jsm/utils/BufferGeometryUtils.js": [
+"f620433bb5e00f10aceb8d944a04743d0f0acb28"
+],
+"kit/engine.js": [
+"046cb429a30757a88f70d93267bd5fa0828a9bd0",
+"8081dc45d4d91b2cb9f9fd3bebd150812f95d206",
+"e1d78a8fdb26dc7b1bf5a719c53397ab356c661f"
+],
+"scripts/arm_ik.py": [
+"ecb7accaa44df33753ffa7e0f9e223d39035e5ad"
+],
+"scripts/behavior_pack.py": [
+"3a9596478f827c832d9ed12b5b30ebfb7ba7341a",
+"de361261a27c76a0ebf54091f7044bdf1c08d841",
+"eeee1fe89081c91261c8301501894e3acd985e90"
+],
+"scripts/bundle.mjs": [
+"3d8384e09bed70791f508d4ed80e91c5a4a7aacd"
+],
+"scripts/check_all.sh": [
+"178d2a0c8169e6040b0a312d9b3a8cc42b66d5de",
+"50753bc516c24251e03e7183cb4f843759d11d1e",
+"5f3b3bbfd549a36a722dcc143e3a955cc3ef2a96"
+],
+"scripts/check_instance.mjs": [
+"3ad6733a7fc1e8c65b214f962ada42a3af8da2d5"
+],
+"scripts/export_space.mjs": [
+"3bd27c8918f362d9744ae0ed7c2dd69128b7ebe4",
+"be565da389b6f5069b393af67aaaca3d5421d174"
+],
+"scripts/measure_reach.mjs": [
+"3ca509a5df29ed05952926fab430d129f63cae39"
+],
+"scripts/pack_glb.mjs": [
+"e266b98c9ba57e2c83ce02ac473324a77560fa51"
+],
+"scripts/packs.mjs": [
+"1b3dac6197d6fbccd6ab55d6c31fba571ab6adc1"
+],
+"scripts/packs.py": [
+"bd1e88fd9f994458624b60fd32354164c90c10a9",
+"c20a3cec3ab586b4429e93bcb964039e0a0cb690"
+],
+"scripts/prune_pack.py": [
+"79578b566ff8f061762225b08fbc2d01d33894c8",
+"bb6e15cfd3bddfe87e404667950f538eb36c48dd"
+],
+"scripts/room_plan.py": [
+"0a04689e3ce6c12c8564cf204f98238baad68183",
+"b43f840646b603d884bba2acf10d0f651ed1261d",
+"c528632bf7ce29d854e4462128767994712d28af"
+],
+"scripts/sample_photos.sh": [
+"3f825c5073a4a9201d786d9dd8058bbc44d86ec9"
+],
+"scripts/serve.py": [
+"b0395c68195027bb8113ff87a1475c1f73bec9be"
+],
+"scripts/snap.mjs": [
+"107bbd4a4c2a8a6370ec621860d4065cb1e767d5",
+"db60e3ec73bed1df9cdb51f4627e0e7fbee186a7"
+],
+"scripts/start_instance.py": [
+"0e0de7e8bca3338caf81ed9cebce65c012734736",
+"1e39212ecfc2762c21d9463e92752ac3755622e5",
+"36021d4e3de3f0c8ee42499f67516055239e73f4",
+"a2039c4d9cc66115588660f515e9a22fa7fb1e3c",
+"c83b771514413cf12221295618764b35989bd96b"
+],
+"scripts/update_room.mjs": [
+"a2ef16f85ea619931940a2bf3a4e7b83ed36aea1"
+],
+"scripts/verify_memory.mjs": [
+"30f32ddcdc8af170f0d65192cdddab349b7bd842"
+],
+"tests/behavior_pack.mjs": [
+"1e6d9ad589df2d838ee5d99b2c0e7d44fa4e15d2"
+],
+"tests/browser.mjs": [
+"c4f7aea1ba2f435b93ee315904640d21b8192920"
+],
+"tests/export_space.mjs": [
+"1a18d78d45fb0d87ced951ebe0c631e1098620a5"
+],
+"tests/start_instance.mjs": [
+"076468d51b8148a7bd62537bc6c84c1a66a5b098",
+"083f4e11bed8d82acd734cd72bcae07f3b525e8c",
+"6e58ec7d43e49607e00e78488a28406d72cafadf",
+"aadac9b658bbdc8964b8aae6b4df246815f15c83"
+],
+"tests/studio_pack.mjs": [
+"fb5d84ab514996b4aa9419d8aae52930533b33bf"
+],
+"tests/studio_recover.mjs": [
+"23805a0329108b94b420debecaff92fb28640953",
+"92a31f44eccd79acbbd5fa552f77cfd44e89bea0"
+],
+"tests/studio_ui.mjs": [
+"6326a50d1e5402a1d8de90952dd21fe6a962c79f"
+],
+"tests/ways.mjs": [
+"d86d1e7c62719369d99afb6b08ccf5257161be8f"
+],
+"tests/ways_in_page.mjs": [
+"17124a9de9a2e6df7c76b008778d929146688032"
+]
+}

@@ -1,6 +1,8 @@
 // One character's room as a page of plain files: index.html and assets/, nothing to build or to run on a server.
 //   node scripts/export_space.mjs INSTANCE [DIR]        DIR = space/INSTANCE; an earlier export there is replaced
+// Says which files differ from the earlier export: only those have to be put up again.
 // Needs only Node. Of the packs it takes what this instance reads, so nothing of the other rooms goes along.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ENGINE, MODULES, bundle, firstLine } from './bundle.mjs';
@@ -66,6 +68,11 @@ page = swap(page, /<title>[^<]*<\/title>/, `<title>${text(I.title ?? I.name ?? i
 page = swap(page, /<script type="importmap">[\s\S]*?<\/script>\n/, '');
 page = swap(page, /'\.\/js\/core\/main\.js'/, `'./assets/${MAIN}'`);
 
+const written = () => Object.fromEntries(['index.html', 'assets'].flatMap((n) => {
+  const p = path.join(OUT, n);
+  return !fs.existsSync(p) ? [] : n === 'assets' ? fs.readdirSync(p, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name !== '.DS_Store').map((e) => path.join(e.parentPath, e.name)) : [p];
+}).map((p) => [path.relative(OUT, p).split(path.sep).join('/'), createHash('sha1').update(fs.readFileSync(p)).digest('hex')]));
+const before = written();
 if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) {
   if (!fs.existsSync(path.join(OUT, 'assets', MAIN))) stop(`${OUT} holds something that is no export`);
   for (const n of ['index.html', 'assets']) fs.rmSync(path.join(OUT, n), { recursive: true, force: true });
@@ -77,4 +84,10 @@ sizes.push(['textures/textures.json', put('assets/textures/textures.json', `${JS
 const mb = (n) => `${(n / 1e6).toFixed(1)} MB`;
 const [big, size] = sizes.reduce((a, b) => (b[1] > a[1] ? b : a));
 console.log(`${path.relative(process.cwd(), OUT) || '.'}: ${sizes.length} files, ${mb(sizes.reduce((n, [, s]) => n + s, 0))}; the largest is ${big}, ${mb(size)}`);
+if (Object.keys(before).length) {
+  const after = written(), fresh = Object.keys(after).filter((n) => after[n] !== before[n]), gone = Object.keys(before).filter((n) => !after[n]);
+  console.log(fresh.length + gone.length ? 'since the earlier export:' : 'the same as the earlier export');
+  for (const n of fresh) console.log(`  ${before[n] ? 'changed' : 'new    '} ${n}`);
+  for (const n of gone) console.log(`  gone    ${n}`);
+}
 if (I.realWeather?.lat != null) console.log('realWeather holds a place: whoever can open the page can read it');
