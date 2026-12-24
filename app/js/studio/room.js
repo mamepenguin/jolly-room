@@ -349,7 +349,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   }
 
   // three uploads pictures and shapes again by itself; what was drawn once into a target is gone
-  renderer.domElement.addEventListener('webglcontextrestored', () => { uploads.restore([...lib.textures.values()].map((s) => s.value)); sky.restore(); rig.restore(); envDue = true; });
+  renderer.domElement.addEventListener('webglcontextrestored', () => { sky.restore(); rig.restore(); envDue = true; });
 
   const pictures = lib.loaded(), programs = Promise.all([postfx.prepare(scene, camera), sky.prepare(), rig.prepare()]), scenery = Promise.all([pictures, programs]);
   scenery.catch(() => {});
@@ -363,7 +363,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     /** Until then it can be furnished but not drawn. */
     ready: scenery, pictures, programs,
     /** How often the light map had to be drawn again, and pictures handed to the GPU another way. */
-    redone: () => [rig.redone, uploads.again],
+    redone: () => [rig.redone, uploads.again, uploads.tried.join(' ')],
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
     pace, ease: pace && tier.name === 'phone' ? makeEase() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },

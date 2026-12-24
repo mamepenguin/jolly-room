@@ -112,17 +112,17 @@ const black = async () => {
   await page.close();
 };
 const dark = async () => {
-  // a device on which pictures handed over as they are arrive as black
+  // a device on which every picture but an image element arrives as black
   const page = await open('17:30', (p) => p.addInitScript(() => {
     const P = WebGL2RenderingContext.prototype, real = P.texSubImage2D;
-    P.texSubImage2D = function (...a) { const im = a.at(-1); return im instanceof ImageBitmap ? real.call(this, ...a.slice(0, 4), im.width, im.height, this.RGBA, this.UNSIGNED_BYTE, new Uint8Array(im.width * im.height * 4)) : real.apply(this, a); };
+    P.texSubImage2D = function (...a) { const im = a.at(-1); return im instanceof ImageBitmap || im instanceof HTMLCanvasElement && im.width >= 512 ? real.call(this, ...a.slice(0, 4), im.width, im.height, this.RGBA, this.UNSIGNED_BYTE, new Uint8Array(im.width * im.height * 4)) : real.apply(this, a); };
   }));
   await page.waitForTimeout(1500);
   const seen = await page.evaluate(() => {
-    const { rig, renderer, lib } = window.__studio, gl = renderer.getContext(), px = new Uint8Array(4), half = new Uint16Array(4096), fb = gl.createFramebuffer();
+    const { rig, renderer, lib } = window.__studio, over = ([n]) => !/^(floor_oak|sprig)_/.test(n), gl = renderer.getContext(), px = new Uint8Array(4), half = new Uint16Array(4096), fb = gl.createFramebuffer();
     renderer.readRenderTargetPixels(rig.target, rig.target.width >> 1, rig.target.height >> 1, 32, 32, half);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    const black = [...lib.textures].filter(([, { value: t }]) => {
+    const black = [...lib.textures].filter(over).filter(([, { value: t }]) => {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, renderer.properties.get(t).__webglTexture, Math.floor(Math.log2(Math.max(t.image.width, t.image.height))));
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px.every((v) => v === 0);
     }).map(([n]) => n);

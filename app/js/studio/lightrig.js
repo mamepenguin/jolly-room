@@ -35,7 +35,7 @@ export async function loadTexture(url, { srgb = false, max = 0, aniso = 4, repea
   t.anisotropy = aniso;
   t.generateMipmaps = mips;
   t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
-  t.needsUpdate = true;
+  t.needsUpdate = true; t.userData.url = url;
   return t;
 }
 
@@ -167,7 +167,8 @@ export class LightRig {
     const t = new THREE.Texture(await decode(await this.#blob(name)));
     t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false;
     t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-    this.uploads.put(t);
+    t.userData.url = this.file(this.layers[name].file);
+    await this.uploads.put(t);
     this.textures.set(name, t);
     return t;
   }
@@ -224,7 +225,7 @@ export class LightRig {
     if (this.t >= 1) {
       this.dirty = false;
       this.look = { tries: this.look?.again ? this.look.tries : 0, wait: LOOK[this.look?.again ? this.look.tries : 0] };
-      for (const [n, t] of this.textures) if (!this.wanted.has(n) && this.goal[n].every((v) => v === 0)) { t.image?.close?.(); t.dispose(); this.textures.delete(n); }
+      for (const [n, t] of this.textures) if (!this.wanted.has(n) && this.goal[n].every((v) => v === 0)) { this.uploads.drop(t); t.image?.close?.(); t.dispose(); this.textures.delete(n); }
     }
     this.onChange?.();
     return true;
@@ -248,8 +249,7 @@ export class LightRig {
     console.warn(`light: the light map is empty, drawn again (${tries})`);
     this.redone++;
     this.look = { tries, again: true, wait: Infinity };
-    this.uploads.doubt();
-    this.dirty = true;
+    this.uploads.doubt().then(() => { this.dirty = true; });
     return false;
   }
 
@@ -314,7 +314,7 @@ export class LightRig {
   }
 
   /** Composes the light again: what was drawn into the light map is lost with the graphics context. */
-  restore() { this.uploads.restore(this.textures.values()); if (this.started) this.dirty = true; }
+  restore() { this.uploads.restore().then(() => { if (this.started) this.dirty = true; }); }
 
   /** The gain of a layer now, as a colour (for lamps that glow with it). */
   gain(name) { return this.weights[name] ?? [0, 0, 0]; }
