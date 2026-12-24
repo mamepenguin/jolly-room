@@ -2,6 +2,7 @@
 // same layers' probes into a small volume that lights everything that moves. A look is a colour and a
 // gain for each layer, so day turns to evening by changing eight numbers, not by new lights.
 import * as THREE from 'three';
+import { fetchKept } from '../core/kept.js';
 
 const COMPOSE_MAX = 6;
 // the light map is drawn once and then stands: a device short of memory or time may drop that very drawing, and the room stays black.
@@ -9,7 +10,7 @@ const COMPOSE_MAX = 6;
 const LOOK = [0.4, 1, 2, 4, 8, 15], PATCH = 32;
 
 async function loadLayer(url) {
-  const res = await fetch(url);
+  const res = await fetchKept(url);
   if (!res.ok) throw new Error(`${new URL(url).pathname}: ${res.status} ${res.statusText}`);
   return res.blob();
 }
@@ -160,7 +161,7 @@ export class LightRig {
   prepare() { return this.pass.prepare(this.renderer, this.target); }
 
   async loadProbes() {
-    const res = await fetch(this.file(this.P.file));
+    const res = await fetchKept(this.file(this.P.file));
     if (!res.ok) throw new Error(`probes: ${res.status}`);
     const raw = new Uint16Array(await res.arrayBuffer());
     this.probeSrc = new Float32Array(raw.length);

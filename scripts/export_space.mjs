@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { ENGINE, MODULES, bundle, firstLine } from './bundle.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..'), APP = path.join(ROOT, 'app');
@@ -86,7 +87,9 @@ if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) {
   for (const n of ['index.html', 'assets']) fs.rmSync(path.join(OUT, n), { recursive: true, force: true });
 }
 const put = (rel, data) => { const to = path.join(OUT, rel); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, data); return Buffer.byteLength(data); };
-const sizes = [...take].map((rel) => [rel, put(`assets/${rel}`, fs.readFileSync(path.join(APP, rel)))]);
+// a host may send shapes as they are, though they pack to half: the page unpacks them
+const packed = (rel, data) => (rel.endsWith('.glb') ? gzipSync(data, { level: 9 }) : data);
+const sizes = [...take].map((rel) => [rel, put(`assets/${rel}`, packed(rel, fs.readFileSync(path.join(APP, rel))))]);
 sizes.push(['index.html', put('index.html', page)], [MAIN, put(`assets/${MAIN}`, engine)]);
 sizes.push(['textures/textures.json', put('assets/textures/textures.json', `${JSON.stringify(Object.fromEntries(Object.entries(table).filter(([k]) => used.has(k))), null, 1)}\n`)]);
 const mb = (n) => `${(n / 1e6).toFixed(1)} MB`;

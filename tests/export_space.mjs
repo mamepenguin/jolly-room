@@ -1,7 +1,9 @@
 // A room written by scripts/export_space.mjs, made in a copy without node_modules and served with nothing else beside it, under a policy that
-// lets it ask for its own files only: it opens, and every season, weather and hour finds what it asks for.
+// lets it ask for its own files only: it opens, and every season, weather and hour finds what it asks for. The host forbids the browser to
+// keep anything and names each file's content, as Muse's shared pages do.
 //   node tests/export_space.mjs [INSTANCE ...]        without names: the samples, and rooms begun with start_instance.py
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -14,7 +16,7 @@ const results = [];
 const check = (name, ok, detail) => { results.push(Boolean(ok)); console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : String(detail).slice(0, 800)); };
 const start = (...args) => execFileSync('python3', ['scripts/start_instance.py', ...args], { cwd: at, encoding: 'utf8', stdio: 'pipe' });
 const write = (...args) => spawnSync('node', ['scripts/export_space.mjs', ...args], { cwd: at, encoding: 'utf8' });
-const POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:";
+const POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'";
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
 const SKIES = [['2027-04-10', 'sunny'], ['2027-04-10', 'rain'], ['2027-07-20', 'sunny'], ['2026-10-30', 'cloudy'], ['2026-12-18', 'snow'], ['2027-01-02', 'sunny']];
 const HOURS = ['06:00', '10:00', '12:30', '16:00', '17:30', '21:30'];
@@ -23,10 +25,16 @@ for (const d of ['app', 'scripts', 'assets/studio/figures']) fs.cpSync(path.join
 fs.mkdirSync(path.join(at, 'kit'));
 const shipped = path.join(from, 'kit/engine.js');
 fs.writeFileSync(path.join(at, 'kit/engine.js'), fs.existsSync(shipped) ? fs.readFileSync(shipped) : await bundle());
+const sent = [];
+let policy = 'no-store';
 const server = http.createServer((q, r) => {
   const f = path.join(at, 'space', decodeURIComponent(new URL(q.url, 'http://x').pathname));
   if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404).end(); return; }
-  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'content-security-policy': POLICY }); fs.createReadStream(f).pipe(r);
+  const body = fs.readFileSync(f), etag = `"${createHash('sha1').update(body).digest('hex')}"`;
+  const headers = { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'content-security-policy': POLICY, 'cache-control': policy, etag };
+  const same = q.headers['if-none-match'] === etag;
+  sent.push([q.url.split('?')[0], same ? 304 : 200]);
+  r.writeHead(same ? 304 : 200, headers).end(same ? undefined : body);
 });
 await new Promise((ok) => { server.listen(0, '127.0.0.1', ok); });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -48,6 +56,40 @@ async function tour(id) {
   return [...new Set(said)].join(' | ');
 }
 
+/** What a later visit of one device receives. */
+async function visits(id) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 640 }, hasTouch: true, isMobile: true });
+  const address = `http://127.0.0.1:${server.address().port}/${id}/index.html?date=2027-04-10&weather=sunny&at=12:30&quality=phone`;
+  const visit = async (ctx = context) => {
+    const page = await ctx.newPage(); sent.length = 0;
+    await page.goto(address);
+    await page.waitForFunction(() => window.__museStatus === 'loaded', null, { timeout: 45000 });
+    await page.waitForLoadState('networkidle', { timeout: 20000 });
+    const floor = await page.evaluate(() => window.__studio.lib.textures.get('floor_oak_d').value.image.width);
+    await page.close();
+    return { floor, heavy: sent.filter(([u]) => /\.(glb|webp|bin)$/.test(u)) };
+  };
+  const first = await visit(), second = await visit(), anew = second.heavy.filter(([, s]) => s !== 304);
+  check('a later visit receives no picture, shape or light again', first.heavy.length > 30 && second.heavy.length === first.heavy.length && !anew.length, `${first.heavy.length} ${second.heavy.length} ${anew.slice(0, 5)}`);
+  const maps = path.join(at, 'space', id, 'assets/textures');
+  fs.copyFileSync(path.join(maps, 'half/velvet_d.webp'), path.join(maps, 'half/floor_oak_d.webp'));
+  const third = await visit(), got = third.heavy.filter(([, s]) => s !== 304).map(([u]) => path.basename(u));
+  check('a file that was changed is received, and it alone, and is what is shown', got.join() === 'floor_oak_d.webp' && third.floor !== second.floor, `${got} ${second.floor} ${third.floor}`);
+  const fourth = await visit();
+  check('the changed file is kept in place of the old one', fourth.heavy.every(([, s]) => s === 304), fourth.heavy.filter(([, s]) => s !== 304).slice(0, 5));
+  policy = 'max-age=3600';
+  const cacheable = await browser.newContext({ viewport: { width: 390, height: 640 }, hasTouch: true, isMobile: true });
+  await visit(cacheable);
+  const later = await visit(cacheable);
+  check('where the browser may keep files itself, none is asked after', !later.heavy.length, `${later.heavy.length} ${later.heavy.slice(0, 3)}`);
+  policy = 'no-store';
+  await cacheable.close();
+  const without = await browser.newContext({ viewport: { width: 390, height: 640 } });
+  await without.addInitScript(() => { Object.defineProperty(window, 'caches', { get() { throw new DOMException('no', 'SecurityError'); } }); });
+  check('a page that may keep nothing still opens', await visit(without).then(() => true, () => false), '');
+  await without.close(); await context.close();
+}
+
 try {
   let ids = process.argv.slice(2);
   if (!ids.length) {
@@ -57,6 +99,9 @@ try {
   for (const id of ids) { const r = write(id); check(`${id} is written`, r.status === 0, r.stderr); if (r.status === 0) console.log('    ', r.stdout.trim()); }
   const queue = [...ids];
   await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const id = queue.shift(), wrong = await tour(id); check(`${id} opens and lacks nothing`, !wrong, wrong); } }));
+  const models = fs.readdirSync(path.join(at, 'space', ids[0]), { recursive: true }).filter((f) => f.endsWith('.glb'));
+  check('the shapes are written small', models.length && models.every((f) => fs.readFileSync(path.join(at, 'space', ids[0], f)).readUInt16BE(0) === 0x1f8b), models);
+  await visits(ids[0]);
   const again = write(ids[0]);
   check('a second export takes the place of the first', again.status === 0, again.stderr);
   fs.mkdirSync(path.join(at, 'mine')); fs.writeFileSync(path.join(at, 'mine/index.html'), 'mine');

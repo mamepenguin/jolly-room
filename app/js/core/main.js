@@ -27,6 +27,7 @@ import { makeKeepsakeItems, checkKeepsakeItems } from './keepsake.js';
 import { resolveRoles } from './roles.js';
 import { installHooks } from './hooks.js';
 import { makeMeter } from './meter.js';
+import { filesLine, keepNow, loadModel } from './kept.js';
 
 const DRACO_DECODER = new URL('../../vendor/three/examples/jsm/libs/draco/gltf/', import.meta.url).href;
 const params = new URLSearchParams(location.search);
@@ -61,7 +62,7 @@ window.__museStatus = 'loading';
 const meter = makeMeter({
   over: document.getElementById('time-display'),
   measure: (done) => room?.parts?.start(done),
-  more: () => { const { width, height } = renderer.domElement; return [`画素 ${width}×${height}（${Math.round((room?.pace?.share ?? 1) * 100)}%）、三角形 ${Math.round((postfx?.drawn?.() ?? 0) / 1e4)}万`, ...(room?.redone().slice(0, 2).some(Boolean) ? [`光の作り直し ${room.redone()[0]}回、画像の渡し直し ${room.redone()[1]}枚`, `画像の渡し方 ${room.redone()[2]}`] : []), ...(room?.kept ? [room.kept()] : [])]; },
+  more: () => { const { width, height } = renderer.domElement; return [`画素 ${width}×${height}（${Math.round((room?.pace?.share ?? 1) * 100)}%）、三角形 ${Math.round((postfx?.drawn?.() ?? 0) / 1e4)}万`, ...(room?.redone().slice(0, 2).some(Boolean) ? [`光の作り直し ${room.redone()[0]}回、画像の渡し直し ${room.redone()[1]}枚`, `画像の渡し方 ${room.redone()[2]}`] : []), ...(room?.kept ? [room.kept()] : []), filesLine()]; },
 });
 let cfg;
 try {
@@ -970,7 +971,7 @@ function checkContracts() {
   }
 }
 
-const loadGLB = (url) => new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_DECODER)).setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+const loadGLB = (url) => loadModel(new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_DECODER)).setMeshoptDecoder(MeshoptDecoder), url);
 
 installHooks({
   THREE, renderer, scene, camera, controls, characterGroup, camGoal, cfg,
@@ -1700,6 +1701,7 @@ Promise.all([
   meter.mark('shown');
   window.__museStatus = 'loaded';
   window.__museBoot?.done();
+  keepNow();
 }).catch(failed);
 
 const clock = new THREE.Clock();

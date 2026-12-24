@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { materialsOf, packFile } from '../core/config.js';
+import { loadModel } from '../core/kept.js';
 import { growFur } from './fur.js';
 import { recall } from './keep.js';
 import { MaterialLibrary } from './materials.js';
@@ -24,7 +25,7 @@ export async function loadCharacter(pack) {
   const names = pack.names;
   const match = Object.fromEntries(MATCHERS.map((k) => [k, new RegExp(names[k])]));
   const [gltf, listed, sets] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(packFile(pack, pack.glb)), json(packFile(pack, pack.materialsFile)), json(`${TEXTURES}textures.json`), recall(),
+    loadModel(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), packFile(pack, pack.glb)), json(packFile(pack, pack.materialsFile)), json(`${TEXTURES}textures.json`), recall(),
   ]);
   const drawn = new Set();
   gltf.scene.traverse((o) => { if (o.isMesh) drawn.add(o.material.name); });
