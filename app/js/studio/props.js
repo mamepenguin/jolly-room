@@ -14,16 +14,45 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 
 /**
+ * The triangles of these meshes that reach into a box in the world, as meshes a ray meets exactly as it meets the whole ones there.
+ * A ray tries every triangle of a mesh, and a room has hundreds of thousands of them.
+ */
+function within(meshes, box) {
+  const local = new THREE.Box3(), inv = new THREE.Matrix4(), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], tri = new THREE.Box3();
+  return meshes.flatMap((o) => {
+    if (o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences?.length || Array.isArray(o.material)) return [o];
+    const g = o.geometry, pos = g.attributes.position;
+    if (!g.boundingBox) g.computeBoundingBox();
+    local.copy(box).applyMatrix4(inv.copy(o.matrixWorld).invert());
+    if (!local.intersectsBox(g.boundingBox)) return [];
+    const index = [], n = g.index?.count ?? pos.count;
+    for (let i = 0; i + 2 < n; i += 3) {
+      const abc = [0, 1, 2].map((k) => (g.index ? g.index.getX(i + k) : i + k));
+      abc.forEach((a, k) => v[k].fromBufferAttribute(pos, a));
+      if (tri.setFromPoints(v).intersectsBox(local)) index.push(...abc);
+    }
+    if (!index.length) return [];
+    const part = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', pos).setIndex(index), o.material);
+    part.geometry.boundingSphere = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere);
+    part.matrixWorld.copy(o.matrixWorld);
+    return [part];
+  });
+}
+
+/**
  * Lays an object on what is under it: turned to the slope of the ground beneath its footprint and let into
  * it as far as a soft thing gives. Flat ground leaves it level.
  */
 function settle(o, solid) {
   const box = ownBox(o);
   const ray = new THREE.Raycaster(), p = new THREE.Vector3(), hits = [];
+  const near = box.clone().applyMatrix4(o.matrixWorld);
+  near.min.y = o.position.y - 0.10; near.max.y = o.position.y + 0.08;
+  const under = within(solid, near);
   for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
     p.set(THREE.MathUtils.lerp(box.min.x, box.max.x, i / 4), 0, THREE.MathUtils.lerp(box.min.z, box.max.z, j / 4)).applyMatrix4(o.matrixWorld);
     ray.set(p.setY(o.position.y + 0.06), DOWN); ray.far = 0.14;
-    const h = ray.intersectObjects(solid, false)[0];
+    const h = ray.intersectObjects(under, false)[0];
     if (h) hits.push(h.point);
   }
   if (hits.length < 12) return;                                       // it overhangs: leave it as it was put

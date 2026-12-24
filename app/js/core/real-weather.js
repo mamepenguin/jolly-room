@@ -6,12 +6,13 @@
 //   lat: number  latitude (municipality-level; no exact address)
 //   lon: number  longitude
 //
-// The forecast for today and tomorrow is fetched once at startup and cached in sessionStorage.
+// The forecast for today and tomorrow is fetched at startup unless one of this day for this place, younger than FRESH_MS, is in localStorage.
 // A missing lat/lon skips the fetch silently; the caller shows no fallback label.
 import { makeWeather, KINDS, kindOf } from './weather.js';
 
 const CACHE_KEY = 'museRealWeather';
 const TIMEOUT_MS = 3000;
+const FRESH_MS = 3 * 3600e3;
 
 // WMO weather interpretation code (https://open-meteo.com/en/docs) → dominant kind
 function wmoKind(code) {
@@ -32,18 +33,18 @@ function todayStr(timeZone) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
-function loadCache(timeZone) {
+/** The forecast fetched earlier today for this place: { at: ms, hourly }, or null. */
+function loadCache(place, timeZone) {
   try {
-    const c = JSON.parse(sessionStorage.getItem(CACHE_KEY) ?? 'null');
-    if (!c || c.fetchedDate !== todayStr(timeZone)) return null;
-    return c;
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null');
+    return c?.place === place && c.fetchedDate === todayStr(timeZone) && c.hourly ? c : null;
   } catch { return null; }
 }
 
-function saveCache(timeZone, hourly) {
+function saveCache(place, timeZone, hourly) {
   try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ fetchedDate: todayStr(timeZone), hourly }));
-  } catch { /* sessionStorage not available */ }
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ place, at: Date.now(), fetchedDate: todayStr(timeZone), hourly }));
+  } catch { /* localStorage not available */ }
 }
 
 // Returns { 'YYYY-MM-DD': number[24] } for today and tomorrow, or throws on failure
@@ -84,14 +85,15 @@ export async function makeRealWeather(I) {
 
   const pseudo = makeWeather(I.climate);
 
-  let hourly = loadCache(I.timeZone)?.hourly;
-  if (!hourly) {
+  const place = `${lat},${lon},${I.timeZone}`, saved = loadCache(place, I.timeZone);
+  let hourly = saved?.hourly;
+  if (!saved || Math.abs(Date.now() - saved.at) > FRESH_MS) {
     try {
       hourly = await fetchForecast(lat, lon, I.timeZone);
-      saveCache(I.timeZone, hourly);
+      saveCache(place, I.timeZone, hourly);
     } catch (err) {
       console.warn('[real-weather] fetch failed:', err.message);
-      return null;
+      if (!saved) return null;
     }
   }
 

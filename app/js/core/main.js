@@ -77,20 +77,25 @@ const syncActiveWeather = () => { activeWeather = baseWeather ? holdWeather(base
 const audio = makeAudio();
 // true when realWeather.lat/lon is set but fetch failed: show "疑似天気" in the weather chip
 let usePseudoFallback = false;
+// the forecast, asked for while the room loads; until it is settled the clock and the plan stay off the screen, as the plan follows from it
+let realWeather = null;
+let weatherOpen = false;
 try {
   if (WEATHER_PARAM !== null && !KINDS.includes(WEATHER_PARAM)) throw new Error(`?weather= is one of ${KINDS.join(', ')}`);
   if (SEASON_PARAM !== null && !SEASONS.includes(SEASON_PARAM)) throw new Error(`?season= is one of ${SEASONS.join(', ')}`);
   if (I.climate) {
     checkClimate(I.climate);
-    const rw = (I.realWeather?.lat != null && I.realWeather?.lon != null)
-      ? await makeRealWeather(I)
-      : null;
-    if (rw) {
-      baseWeather = rw;
-    } else {
-      if (I.realWeather?.lat != null && I.realWeather?.lon != null) usePseudoFallback = true;
-      baseWeather = makeWeather(I.climate);
+    if (I.realWeather?.lat != null && I.realWeather?.lon != null) {
+      weatherOpen = true;
+      realWeather = makeRealWeather(I).then((forecast) => {
+        if (forecast) baseWeather = forecast; else usePseudoFallback = true;
+        weatherOpen = false;
+        syncActiveWeather();
+        life.reset();
+        update();
+      });
     }
+    baseWeather = makeWeather(I.climate);
     syncActiveWeather();
     weather = {
       season: (date) => activeWeather.season(date),
@@ -622,7 +627,7 @@ function update() {
   const plan = nowPlan();
   const act = plan.act;
   if (!director) {
-    updateUI(hour, plan);
+    if (!weatherOpen) updateUI(hour, plan);
     return;
   }
   try {
@@ -1070,6 +1075,7 @@ installHooks({
 Promise.all([
   loadModule(RP).then((m) => m.loadRoom({ scene, renderer, pack: RP, loadGLB, file: (rel) => packFile(RP, rel), words: cfg.behavior.screen })),
   loadModule(CP).then((m) => m.loadCharacter(CP)),
+  realWeather,
 ]).then(([r, c]) => {
   room = r;
   character = c;

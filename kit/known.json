@@ -1,8 +1,10 @@
 {
 "ARCHITECTURE.md": [
-"5e4a0597ad22421552ecdc3c38ff78a33e987c67"
+"5e4a0597ad22421552ecdc3c38ff78a33e987c67",
+"afbdbf96dd05d4a96fbbeff85e288c27cd904a5e"
 ],
 "CHANGES.md": [
+"193536cf656a733c43bfe0590a5e51bc8a8b4095",
 "81ea536fb49b015e7440f98ffb49d39063374163"
 ],
 "app/index.html": [
@@ -51,6 +53,7 @@
 ],
 "app/js/core/main.js": [
 "7ad53a55cc7a072b904dcf5ee8cf5260e3af8ac2",
+"9d5365e3027d52cbf116486b755ca3163ff114fb",
 "fa934fdde0d4518051f1f3222a3a6b96074403a1"
 ],
 "app/js/core/memory.js": [
@@ -78,6 +81,7 @@
 "83b26e323dbb4b7bcfc4dcfa0422352ddd835e5e"
 ],
 "app/js/core/real-weather.js": [
+"222a8b6e7e3a29753736e19baa15a8ec3610eb7b",
 "7ed3294a5dfb80101083a7e53c55da609928c6ee"
 ],
 "app/js/core/rig.js": [
@@ -142,7 +146,8 @@
 "2b630550dda73476557a1ca416a31ee133610d42"
 ],
 "app/js/studio/props.js": [
-"25fc41d0bdb8d7df8d97eb033a7cd2d9b4fbfe98"
+"25fc41d0bdb8d7df8d97eb033a7cd2d9b4fbfe98",
+"cb2449d91ea14120e0fcd7ed6cae171b6917d7c2"
 ],
 "app/js/studio/room.js": [
 "29c2fc5d619183fa4227d05ab0dd9b102cedc27a",
@@ -200,6 +205,7 @@
 ],
 "kit/engine.js": [
 "046cb429a30757a88f70d93267bd5fa0828a9bd0",
+"35839bef43486cb67df9cb9abf74b938c09858c8",
 "8081dc45d4d91b2cb9f9fd3bebd150812f95d206",
 "e1d78a8fdb26dc7b1bf5a719c53397ab356c661f"
 ],
