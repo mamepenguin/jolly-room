@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { materialsOf } from '../core/config.js';
 import { MaterialLibrary } from './materials.js';
-import { LightRig } from './lightrig.js';
+import { LightRig, readAs } from './lightrig.js';
 import { makeStudioPost } from './post.js';
 import { makeMist } from './mist.js';
 import { makeFall, makeSky } from './sky.js';
@@ -365,7 +365,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     ready: scenery, pictures, programs,
     /** How often the light map had to be drawn again, and pictures handed to the GPU another way. */
     redone: () => [rig.redone, uploads.again, uploads.tried.join(' ')],
-    kept: keptLine,
+    kept: () => `画像の読み方 ${readAs}\n${keptLine()}`,
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
     pace, ease: pace && tier.name === 'phone' ? makeEase() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },

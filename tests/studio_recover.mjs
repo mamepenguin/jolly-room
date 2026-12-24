@@ -157,8 +157,7 @@ const hurried = async () => {
   await page.close();
 };
 
-const restored = async () => {
-  const page = await open('12:30');
+const survivesLoss = async (page, name) => {
   await page.waitForTimeout(3000);
   await page.evaluate(() => window.__still());                 // clouds that drift for five seconds change the picture as much as a lost light would
   const mean = async () => {
@@ -177,10 +176,48 @@ const restored = async () => {
   await page.waitForTimeout(4000);
   const after = await mean();
   const off = before.reduce((s, v, i) => s + Math.abs(v - after[i]), 0) / before.length;
-  check('the picture is the same after the graphics context was lost', off < 2.5, { off });
+  check(name, off < 2.5, { off });
+};
+const restored = async () => {
+  const page = await open('12:30');
+  await survivesLoss(page, 'the picture is the same after the graphics context was lost');
   await page.close();
 };
+// An iPad asks for pages as a Mac does; only the touch screen tells them apart
+const tablet = async () => {
+  const context = await browser.newContext({ viewport: { width: 640, height: 400 }, hasTouch: true, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15' });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+    const P = WebGL2RenderingContext.prototype, real = P.texSubImage2D;
+    P.texSubImage2D = function (...a) { const im = a.at(-1); return im instanceof ImageBitmap ? real.call(this, ...a.slice(0, 4), im.width, im.height, a.at(-3), a.at(-2), new Uint8Array(im.width * im.height * 4)) : real.apply(this, a); };
+  });
+  const from = Date.now();
+  await page.goto(`${url}?instance=${instance}&seed=3&weather=sunny&date=2026-04-10&at=17:30`);
+  await page.waitForFunction(() => window.__museStatus === 'loaded');
+  const took = Date.now() - from;
+  await page.waitForTimeout(1500);
+  const seen = await page.evaluate(() => {
+    const { rig, lib } = window.__studio, kind = (t) => t.image.constructor.name;
+    return { kinds: [...new Set([...[...lib.textures.values()].map((s) => kind(s.value)), ...[...rig.textures.values()].map(kind)])], again: rig.uploads.again, tried: rig.uploads.tried };
+  });
+  check('an iPad is handed image elements from the start, none a second time', seen.kinds.join() === 'HTMLImageElement' && seen.again === 0, seen);
+  check('and no picture waits for one that never comes', took < 2900, took);
+  await survivesLoss(page, 'and it comes back the same after the graphics context was lost');
+  await context.close();
+};
+const refused = async () => {
+  const context = await browser.newContext({ viewport: { width: 640, height: 400 }, userAgent: 'Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15' });
+  const page = await context.newPage();
+  await page.addInitScript(() => { URL.createObjectURL = () => 'blob:refused'; });
+  await page.goto(`${url}?instance=${instance}&seed=3&weather=sunny&date=2026-04-10&at=17:30`);
+  const opened = await page.waitForFunction(() => window.__museStatus === 'loaded', null, { timeout: 30000 }).then(() => true, () => false);
+  check('a room still opens where pictures from a blob address are refused', opened, {});
+  await context.close();
+};
 await Promise.all([black(), dark(), lost(), hurried(), restored()]);
+await tablet();
+await refused();
 await browser.close();
 const failed = results.filter((ok) => !ok).length;
 console.log(failed ? `FAIL ${failed}` : 'PASS', `${results.length - failed}/${results.length} passed`);

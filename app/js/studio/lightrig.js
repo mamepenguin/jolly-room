@@ -14,8 +14,23 @@ async function loadLayer(url) {
   return res.blob();
 }
 
+// On some iPads an ImageBitmap arrives on the GPU as black, not every time, while an image element does not; iPadOS names itself a Mac.
+const BY_ELEMENT = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+export let readAs = BY_ELEMENT ? 'img' : 'bitmap';
+
+function element(blob) {
+  const url = URL.createObjectURL(blob), img = new Image();
+  return new Promise((ok, no) => {
+    img.onload = () => ok(img); img.onerror = () => no(new Error('a picture did not decode'));
+    img.src = url;
+  }).finally(() => URL.revokeObjectURL(url));
+}
+
+const bitmap = (blob) => createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+
 async function decode(blob, max = 0) {
-  const img = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  // a host may refuse pictures from a blob address: a room that may start black is better than none
+  const img = readAs === 'img' ? await element(blob).catch(() => { readAs = 'bitmap'; return bitmap(blob); }) : await bitmap(blob);
   if (!max || img.width <= max) return img;
   const c = document.createElement('canvas');
   c.width = max; c.height = Math.round(img.height * max / img.width);

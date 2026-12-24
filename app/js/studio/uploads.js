@@ -72,7 +72,7 @@ export function makeUploads(renderer) {
     tried: [],
     /** @returns resolves when the picture is on the GPU */
     async put(t) {
-      if (!sure && !(t.generateMipmaps && t.image instanceof ImageBitmap)) await Promise.race([first, new Promise((r) => { setTimeout(r, 3000); })]);
+      if (!sure && !(t.generateMipmaps && !(t.image instanceof HTMLCanvasElement))) await Promise.race([first, new Promise((r) => { setTimeout(r, 3000); })]);
       given.add(t);
       if (!sure) { sure = find(t); begun(); await sure; return; }
       await sure; await moving;
