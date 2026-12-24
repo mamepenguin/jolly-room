@@ -26,6 +26,7 @@ import { makeMemories, checkMemories } from './memory.js';
 import { makeKeepsakeItems, checkKeepsakeItems } from './keepsake.js';
 import { resolveRoles } from './roles.js';
 import { installHooks } from './hooks.js';
+import { makeMeter } from './meter.js';
 
 const DRACO_DECODER = new URL('../../vendor/three/examples/jsm/libs/draco/gltf/', import.meta.url).href;
 const params = new URLSearchParams(location.search);
@@ -57,6 +58,10 @@ function brokeAfterLoad(err) {
 }
 
 window.__museStatus = 'loading';
+const meter = makeMeter({
+  over: document.getElementById('time-display'),
+  more: () => { const { width, height } = renderer.domElement; return [`画素 ${width}×${height}（${Math.round((room?.pace?.share ?? 1) * 100)}%）、三角形 ${Math.round((postfx?.drawn?.() ?? 0) / 1e4)}万`]; },
+});
 let cfg;
 try {
   cfg = await loadConfig(INSTANCE);
@@ -1073,7 +1078,7 @@ installHooks({
 });
 
 Promise.all([
-  loadModule(RP).then((m) => m.loadRoom({ scene, renderer, pack: RP, loadGLB, file: (rel) => packFile(RP, rel), words: cfg.behavior.screen })),
+  loadModule(RP).then((m) => m.loadRoom({ scene, camera, renderer, pack: RP, loadGLB, file: (rel) => packFile(RP, rel), words: cfg.behavior.screen })),
   loadModule(CP).then((m) => m.loadCharacter(CP)),
   realWeather,
 ]).then(([r, c]) => {
@@ -1682,8 +1687,16 @@ Promise.all([
   update();
   pinnedCamera();
   // the first photos and the character's coat are part of loading: one that does not load fails it
-  return Promise.all([firstPhotos, dressed]);
+  meter.mark('furnished');
+  r.pictures?.then(() => meter.mark('pictures'), () => {});
+  r.programs?.then(() => meter.mark('programs'), () => {});
+  return Promise.all([firstPhotos, dressed, r.ready]);
 }).then(() => {
+  furnished = true;
+  // the notice stays until a picture stands: the first takes longest
+  return new Promise((drawn) => { requestAnimationFrame(() => requestAnimationFrame(drawn)); });
+}).then(() => {
+  meter.mark('shown');
   window.__museStatus = 'loaded';
   window.__museBoot?.done();
 }).catch(failed);
@@ -1692,12 +1705,19 @@ const clock = new THREE.Clock();
 let frame = 0;
 camGoal.currentOffset = 0;
 let motionBroken = false;
+// nothing is drawn behind the loading screen: a room without its pictures costs as much as one with them, and holds them up
+let furnished = false;
+const middle = new THREE.Vector3();
+/** How far off the nearer of the character and what the camera looks at is (m). */
+const nearest = () => Math.min(...[controls.target, characterGroup.getWorldPosition(middle)].map((p) => camera.position.distanceTo(p)));
 function animate() {
   requestAnimationFrame(animate);
+  if (!furnished) return;
   // a frame after the tab was hidden would otherwise jump the motion ahead
   const since = clock.getDelta();
+  meter.tick(since);
   const dt = Math.min(since, 0.1);
-  if (room?.pace && (room.pace.view(closeUp ? 'close' : 'home') || room.pace.tick(since))) { fitPixels(); postfx.resize(); }
+  if (room?.pace && (room.pace.stand(nearest()) || room.pace.tick(since))) { fitPixels(); postfx.resize(); }
   frame++;
   if (director && !motionBroken) {
     try {

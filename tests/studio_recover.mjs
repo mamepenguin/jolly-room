@@ -2,7 +2,7 @@
 // arrive, a graphics context taken away and given back.
 //   node tests/studio_recover.mjs URL [INSTANCE]      URL = the page with no query
 import { chromium } from './browser.mjs';
-import { makePace } from '../app/js/studio/pace.js';
+import { makePace, viewAt } from '../app/js/studio/pace.js';
 
 const [url, instance = 'jolly'] = process.argv.slice(2);
 const results = [];
@@ -25,9 +25,9 @@ const slow = [], given = [], wasted = [], rungs = [1];
 while (rungs.at(-1) > 0.34) rungs.push(Math.max(0.34, rungs.at(-1) * 0.78));
 for (let fixed = 0; fixed <= 16; fixed += 2) for (let full = 4; full <= 90; full += 2) {
   const took = (s) => vsync(fixed + full * s), share = settle((s) => took(s));
-  if (took(0.34) < 1 / 42 && took(share) > 1 / 42) slow.push([fixed, full, share]);
+  if (took(0.34) < 1 / 54 && took(share) > 1 / 54) slow.push([fixed, full, share]);
   if (took(0.34) === took(1) && share !== 1) given.push([fixed, full, share]);
-  if (took(0.34) > 1 / 42 && rungs.some((s) => s > share + 0.01 && took(s) <= took(share) + 1e-6)) wasted.push([fixed, full, share]);
+  if (took(0.34) > 1 / 54 && rungs.some((s) => s > share + 0.01 && took(s) <= took(share) + 1e-6)) wasted.push([fixed, full, share]);
 }
 check('a device that fewer pixels make smooth ends up smooth', !slow.length, slow);
 check('one that they do not help keeps them all', !given.length, given);
@@ -53,11 +53,13 @@ for (const [view, full] of [['home', 9], ['close', 28], ['home', 9], ['close', 2
   (ended[view] ??= []).push(+views.share.toFixed(2));
 }
 check('a close view that needs fewer pixels takes none from the other', ended.home.every((s) => s === 1) && ended.close.every((s) => s < 1 && s === ended.close[0]), ended);
+const walk = (...far) => far.reduce((seen, d) => [...seen, viewAt(d, seen.at(-1))], ['home']).slice(1).join();
+check('coming nearer by hand changes the view too, and a tremble at the border does not', walk(20, 6.9, 7.1, 6.9, 2.5, 2.7, 2.5, 4, 20) === 'home,close,close,close,near,near,near,close,home', walk(20, 6.9, 7.1, 6.9, 2.5, 2.7, 2.5, 4, 20));
 // looks of ten seconds, each shorter than the search for the right share
 const glances = makePace(), late = [];
 for (let look = 0; look < 12; look++) for (const [view, full] of [['home', 9], ['close', 28]]) {
   glances.view(view); let long = 0;
-  for (let t = 0; t < 10;) { const dt = vsync(3 + full * glances.share); t += dt; if (dt > 1 / 42) long += dt; glances.tick(dt); }
+  for (let t = 0; t < 10;) { const dt = vsync(3 + full * glances.share); t += dt; if (dt > 1 / 54) long += dt; glances.tick(dt); }
   if (view === 'close' && look > 3 && long > 1) late.push([look, +long.toFixed(1)]);
 }
 check('nor is the search begun anew with every short look', !late.length, late);

@@ -4,13 +4,22 @@
 // pixels what was slow. A passing load, a cap on the frames (a phone saving power) or frames that take
 // just about one refresh so cost no pixels for good. A share that has proved itself is kept for the view
 // it was found in, so the picture does not pump.
-const FRAMES = 50, SLOW = 1 / 42, STEP = 0.78, LEAST = 0.34, GAIN = 0.85, ROUNDS = 2;
+const FRAMES = 60, SLOW = 1 / 54, STEP = 0.78, LEAST = 0.34, GAIN = 0.92, ROUNDS = 2;
 // seconds without another try after one in vain: the load had passed, or the frames are capped; longer each time
 const PASSED = [30, 60, 120, 240], CAPPED = [180, 540];
 
+// below how many metres a view begins; it is left a little further off, or a hand at the border would change it to and fro
+const VIEWS = [['near', 2.6], ['close', 7], ['home', Infinity]], LEAVE = 1.15;
+
+/** Which view the camera has from `far` metres off, coming from the view `was`: a pinch gets as near as the button does. */
+export function viewAt(far, was) {
+  const from = VIEWS.findIndex(([n]) => n === was);
+  return VIEWS.find(([, to], i) => far < to * (i === from ? LEAVE : 1))[0];
+}
+
 /**
- * @returns {{share: number, tick(dt: number): boolean, view(name: string): boolean}}
- *   tick: seconds since the last frame; view: which of its views the page now shows; both are true when the share has just changed
+ * @returns {{share: number, tick(dt: number): boolean, view(name: string): boolean, stand(far: number): boolean}}
+ *   tick: seconds since the last frame; view: which of its views the page now shows; stand: the same, told by how far off the camera is (m); each is true when the share has just changed
  */
 export function makePace() {
   let seen = [], skip = 90;            // the first seconds are spent compiling shaders and loading light
@@ -56,7 +65,8 @@ export function makePace() {
       if (skip > 0) { skip--; return false; }
       seen = [...seen, dt];
       if (seen.length < FRAMES) return false;
-      const mid = seen.sort((a, b) => a - b)[FRAMES >> 1];
+      // the mean without the worst few: when every third frame is late the middle one is still on time
+      const mid = seen.sort((a, b) => a - b).slice(0, FRAMES - 3).reduce((a, b) => a + b, 0) / (FRAMES - 3);
       seen = [];
       return state(mid);
     },
@@ -68,6 +78,7 @@ export function makePace() {
       name = to; kept = then.kept;
       return show(then.share, then.state);
     },
+    stand(far) { return pace.view(viewAt(far, name)); },
   };
   state = watch;
   return pace;

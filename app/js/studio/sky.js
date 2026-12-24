@@ -223,6 +223,7 @@ export function makeSky(renderer, { share = 0.34, every = 1, topY = -3.2, billow
   const still = () => vp.elements.every((v, i) => Math.abs(v - was.elements[i]) < 1e-4);
   return {
     object: m, uniforms: u, noise: block.texture,
+    prepare: () => Promise.all([march.prepare(renderer, quarter), gather.prepare(renderer, pair[0])]),
     /** The colours have changed: work the whole picture out again for some frames. */
     renew() { stale = 4; },
     /** Draws again what was lost with the graphics context. */

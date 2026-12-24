@@ -66,7 +66,8 @@ let page = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
 page = swap(page, /<meta name="muse-instance" content="[^"]*">/, `<meta name="muse-instance" content="${id}">`);
 page = swap(page, /<title>[^<]*<\/title>/, `<title>${text(I.title ?? I.name ?? id)}</title>`);
 page = swap(page, /<script type="importmap">[\s\S]*?<\/script>\n/, '');
-page = swap(page, /'\.\/js\/core\/main\.js'/, `'./assets/${MAIN}'`);
+// a phone may hold on to a file of the same address for days: the page asks for this very text
+page = swap(page, /'\.\/js\/core\/main\.js'/, `'./assets/${MAIN}?v=${createHash('sha1').update(engine).digest('hex').slice(0, 10)}'`);
 
 const written = () => Object.fromEntries(['index.html', 'assets'].flatMap((n) => {
   const p = path.join(OUT, n);

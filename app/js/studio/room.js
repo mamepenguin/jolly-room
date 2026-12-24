@@ -40,8 +40,9 @@ export function pickTier() {
  * @param {{scene, renderer, pack, loadGLB, file}} ctx  as every room module gets
  * @returns the contract main.js expects of a room, plus `postfx` and `setCharacter`
  */
-export async function loadRoom({ scene, renderer, pack, loadGLB, file, words }) {
-  const tier = pickTier();
+export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, words }) {
+  const pace = new URLSearchParams(location.search).has('quality') ? null : makePace();
+  const tier = { ...pickTier(), share: () => pace?.share ?? 1 };
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = false;
   const [gltf, listed, manifest, sets] = await Promise.all([
@@ -73,7 +74,7 @@ export async function loadRoom({ scene, renderer, pack, loadGLB, file, words }) 
     tEnv: { value: null }, envPos: { value: new THREE.Vector3(...box.eye) }, envLo: { value: new THREE.Vector3(...box.lo) }, envHi: { value: new THREE.Vector3(...box.hi) }, envGain: { value: 0 }, cutSide: { value: new THREE.Vector2() },
     time: { value: 0 }, mistTop: { value: pack.mistTop ?? -99 }, tCloud: { value: null }, snowLies: { value: 0 }, framePx: { value: new THREE.Vector2(1, 1) },
   };
-  const lib = new MaterialLibrary(spec, shared, { base: TEXTURES, sets, max: tier.max, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+  const lib = new MaterialLibrary(spec, shared, { base: TEXTURES, sets, max: tier.max, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), put: (t) => renderer.initTexture(t) });
 
   const unbaked = new Set(pack.unbaked ?? []);
   const fine = Object.keys(spec).filter((k) => spec[k].fine);
@@ -338,7 +339,8 @@ export async function loadRoom({ scene, renderer, pack, loadGLB, file, words }) 
   // three uploads pictures and shapes again by itself; what was drawn once into a target is gone
   renderer.domElement.addEventListener('webglcontextrestored', () => { sky.restore(); rig.restore(); envDue = true; });
 
-  await lib.loaded();
+  const pictures = lib.loaded(), programs = Promise.all([postfx.prepare(scene, camera), sky.prepare(), rig.prepare()]), scenery = Promise.all([pictures, programs]);
+  scenery.catch(() => {});
   rig.prefetch();
 
   // for measuring and for trying values from the console
@@ -346,8 +348,10 @@ export async function loadRoom({ scene, renderer, pack, loadGLB, file, words }) 
 
   const table = () => (skyNow?.season && pack.lookBySeason?.[skyNow.season]) || pack.lookByHour;
   return {
+    /** Until then it can be furnished but not drawn. */
+    ready: scenery, pictures, programs,
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
-    pace: new URLSearchParams(location.search).has('quality') ? null : makePace(),
+    pace,
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },
     hourForLook: (name) => table().find(([, l]) => l === name)?.[0] ?? null,
     setLook, setState, setSky, update,
@@ -369,7 +373,7 @@ export async function loadRoom({ scene, renderer, pack, loadGLB, file, words }) 
         a.add(o); o.position.set(...w.at); o.rotation.set(...(w.rot ?? [0, 0, 0]).map(THREE.MathUtils.degToRad));
         if (w.armsOver) c.layArmsOver?.(o, w.armsOver);
       }
-      if (c.light) return c.light(shared, lib, tier);
+      if (c.light) { const worn = c.light(shared, lib, tier); return Promise.all([worn, postfx.prepare(group, camera, scene)]); }
       // a figure of the older kind brings materials lit by lamps
       scene.add(new THREE.HemisphereLight('#ffe6c8', '#8a6a50', 1.6));
       return null;

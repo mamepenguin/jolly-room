@@ -44,6 +44,7 @@ export function makeFocus(renderer, main, hdr) {
   const take = new Pass(TAKE, { t: { value: main.texture }, ...uniforms }), disc = new Pass(DISC, { t: { value: taken.texture }, px: { value: new THREE.Vector2() } });
   return {
     uniforms, picture: soft.texture,
+    prepare: () => Promise.all([take.prepare(renderer, taken), disc.prepare(renderer, soft)]),
     render(camera, distance, on) {
       const { width, height } = main, w = Math.ceil(width / 2), h = Math.ceil(height / 2);
       // a body's depth behind the point looked at is in focus too

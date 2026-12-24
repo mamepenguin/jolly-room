@@ -500,7 +500,7 @@ export class MaterialLibrary {
   /**
    * @param {object} spec  materials.json
    * @param {object} shared  uniforms common to all (light, probes, occluders, environment, sun)
-   * @param {{base: string, sets: object, max: number, aniso: number}} tex  the texture library
+   * @param {{base: string, sets: object, max: number, aniso: number, put?: (t: THREE.Texture) => void}} tex  the texture library; put hands a picture to the GPU as it comes in, or the first frame has all of them to wait for
    */
   constructor(spec, shared, tex) {
     this.spec = spec;
@@ -516,7 +516,7 @@ export class MaterialLibrary {
     if (!this.textures.has(file)) {
       const slot = { value: null };
       this.textures.set(file, slot);
-      this.waits.push(loadTexture(new URL(`${file}.webp`, this.tex.base).href, { max: this.tex.max, aniso: this.tex.aniso, ...opts }).then((t) => { slot.value = t; }));
+      this.waits.push(loadTexture(new URL(`${file}.webp`, this.tex.base).href, { max: this.tex.max, aniso: this.tex.aniso, ...opts }).then((t) => { slot.value = t; this.tex.put?.(t); }));
     }
     return this.textures.get(file);
   }

@@ -5,7 +5,8 @@
 ],
 "CHANGES.md": [
 "193536cf656a733c43bfe0590a5e51bc8a8b4095",
-"81ea536fb49b015e7440f98ffb49d39063374163"
+"81ea536fb49b015e7440f98ffb49d39063374163",
+"e30ee9e71186450afdcaffd53ce61d4318fc56c5"
 ],
 "app/index.html": [
 "3c7dcb2deaba6e170433b04d06b4bdcffa163ab2"
@@ -52,12 +53,16 @@
 "ddf6970c6e9b47701c5828e947ce6aab62f93e2b"
 ],
 "app/js/core/main.js": [
+"03961138bdb5d93af6eccc44c65070e8b76325e0",
 "7ad53a55cc7a072b904dcf5ee8cf5260e3af8ac2",
 "9d5365e3027d52cbf116486b755ca3163ff114fb",
 "fa934fdde0d4518051f1f3222a3a6b96074403a1"
 ],
 "app/js/core/memory.js": [
 "72dcbde6aceda280ecacb8c8f49641268ddf780b"
+],
+"app/js/core/meter.js": [
+"3a644d91cf41009ec82929ab426e4ab0fbe0c140"
 ],
 "app/js/core/modules.js": [
 "83d9cbefd6402d060ebf4eaa9a8f873857208522"
@@ -116,34 +121,40 @@
 "8ef658f326d9b25330b7b4e3525f4dab51b1f20a"
 ],
 "app/js/studio/focus.js": [
+"bf79196aed3f1d3af820ed3273384abff6cc346a",
 "e639e5177be905d9f316491dc14a0fed0840b51b"
 ],
 "app/js/studio/fur.js": [
 "17790220a354ebb2346e06fb8ebdb19ab1ccfb5b",
 "89450e4612fdd0a3bf3a084f26a028a1e83f8c2e",
-"dcd3a11a1e45c74344e35cce4e37312f64004a1b"
+"dcd3a11a1e45c74344e35cce4e37312f64004a1b",
+"e3d48636ea76120b7719c835e31be7cd605c5a1e"
 ],
 "app/js/studio/glsl.js": [
 "950e266ca4962f703baed98405e12670f3886955"
 ],
 "app/js/studio/lightrig.js": [
 "24c1744d71a4fd7d50d159bbd03ec9d360f935c7",
+"685b818233266e39a37ef21d908cd857c28e304c",
 "fe124a7a3a1eba939822f3acf945fcce3db5e3ef"
 ],
 "app/js/studio/looks.js": [
 "50c275fc6c11800fd66b1a7ac0df0f0fe55ed961"
 ],
 "app/js/studio/materials.js": [
-"675bdef88d20df670b6f4c93a6ee0a11c02d3e15"
+"675bdef88d20df670b6f4c93a6ee0a11c02d3e15",
+"b0d7bd48c28bd931713fe1875ea115486c238c7b"
 ],
 "app/js/studio/mist.js": [
 "33fa2e7d63f75a47c737b0738189594f6cafffbf"
 ],
 "app/js/studio/pace.js": [
+"04d60f2ddb2194d9f21759b0263b5df596539f44",
 "2b00a32890dfd15c528bc4d2d9a82cc4b12aae21"
 ],
 "app/js/studio/post.js": [
-"2b630550dda73476557a1ca416a31ee133610d42"
+"2b630550dda73476557a1ca416a31ee133610d42",
+"c798afe4f1a19ce20c5688fdd6547d2d463a3bf6"
 ],
 "app/js/studio/props.js": [
 "25fc41d0bdb8d7df8d97eb033a7cd2d9b4fbfe98",
@@ -152,9 +163,11 @@
 "app/js/studio/room.js": [
 "29c2fc5d619183fa4227d05ab0dd9b102cedc27a",
 "4ce4ccd5c426050faac47f5c3d9f2200fd476c42",
+"cce2da8cefa465dd6fd3e8c41b5c09a5a9a3f998",
 "e26221c7d1c1f7aa31917cd3c0171d5ecff53683"
 ],
 "app/js/studio/sky.js": [
+"4be9e975d2abe00d5d6cb8015d21658db2ed310a",
 "50e2e6d8ef32e9ecc5e49ad37af10256179ec5da",
 "7570a581cbe39b8a87076b992147f43a8395ffdc"
 ],
@@ -162,7 +175,8 @@
 "c1ded586289fe09b3ca2f01220896189e7403a80"
 ],
 "app/js/studio/strands.js": [
-"52710337b196034f4be9b71642361021ac58dd86"
+"52710337b196034f4be9b71642361021ac58dd86",
+"b7af22cf4daf8c2f74a877c788ce50d55f92cd17"
 ],
 "app/vendor/three/LICENSE": [
 "d33709fbf00f10b928bae20baf72a5c6da92d03a"
@@ -207,6 +221,7 @@
 "046cb429a30757a88f70d93267bd5fa0828a9bd0",
 "35839bef43486cb67df9cb9abf74b938c09858c8",
 "8081dc45d4d91b2cb9f9fd3bebd150812f95d206",
+"95dbddc20f3dafab75f4138518d33922975d7f5e",
 "e1d78a8fdb26dc7b1bf5a719c53397ab356c661f"
 ],
 "scripts/arm_ik.py": [
@@ -230,6 +245,7 @@
 ],
 "scripts/export_space.mjs": [
 "3bd27c8918f362d9744ae0ed7c2dd69128b7ebe4",
+"98e26bdb580121f0917de2a5d7383f2f8aea6dc1",
 "be565da389b6f5069b393af67aaaca3d5421d174"
 ],
 "scripts/measure_reach.mjs": [
@@ -297,7 +313,8 @@
 ],
 "tests/studio_recover.mjs": [
 "23805a0329108b94b420debecaff92fb28640953",
-"92a31f44eccd79acbbd5fa552f77cfd44e89bea0"
+"92a31f44eccd79acbbd5fa552f77cfd44e89bea0",
+"f92acc3e54d0bdab791ec804affdfd6872dd0e41"
 ],
 "tests/studio_ui.mjs": [
 "6326a50d1e5402a1d8de90952dd21fe6a962c79f"

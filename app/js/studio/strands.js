@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { LIGHT_PARS } from './glsl.js';
 import { SKIN_PARS } from './materials.js';
 
-const STEPS = 4;
 
 const vertex = (pile) => /* glsl */`
 #define SKINNED
@@ -86,14 +85,16 @@ function plant(skin, count) {
  * @param {string} pile  GLSL of pressed() and faceRim()
  */
 export function growStrands(mesh, F, uniforms, tier, pile) {
-  const few = 32000 / (F.strands ?? 32000), count = Math.round((F.strands ?? 32000) * (tier.name === 'phone' ? 0.6 : 1));
+  const phone = tier.name === 'phone', STEPS = phone ? 3 : 4, all = F.strands ?? 32000, outline = Math.min(all, 32000) * (phone ? 0.6 : 1), count = Math.round(phone ? Math.max(all * 0.3, outline) : all);
+  // what of the hairs may stand on the outline, so that it is as dense however many there are
+  const few = (n) => Math.min(1, outline / n);
   const g = new THREE.InstancedBufferGeometry();
   for (const [k, v] of Object.entries(plant(mesh.geometry, count))) g.setAttribute(k, new THREE.InstancedBufferAttribute(v, v.length / count));
   const along = [], index = [];
   for (let i = 0; i <= STEPS; i++) along.push(i / STEPS, -1, i / STEPS, 1);
   for (let i = 0; i < STEPS; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
   g.setAttribute('along', new THREE.Float32BufferAttribute(along, 2)); g.setIndex(index); g.instanceCount = count;
-  const u = { ...uniforms, pixel: { value: 0.001 }, wide: { value: F.strandWidth ?? 0.0012 }, share: { value: few } };
+  const u = { ...uniforms, pixel: { value: 0.001 }, wide: { value: F.strandWidth ?? 0.0012 }, share: { value: few(count) } };
   const m = new THREE.ShaderMaterial({ vertexShader: vertex(pile), fragmentShader: FRAGMENT, uniforms: u, side: THREE.DoubleSide, defines: { ...mesh.material.defines, SHEENY: (F.sheeny ?? 0.7).toFixed(2) } });
   m.alphaToCoverage = true; m.name = 'Strands';
   const hairs = new THREE.Mesh(g, m);
@@ -102,7 +103,9 @@ export function growStrands(mesh, F, uniforms, tier, pile) {
   const size = new THREE.Vector2();
   const at = new THREE.Vector3();
   return {
-    fit(renderer, camera) {
+    /** @param {number} ease  the share of the hairs to draw */
+    fit(renderer, camera, ease = 1) {
+      g.instanceCount = Math.round(count * ease); u.share.value = few(g.instanceCount);
       renderer.getDrawingBufferSize(size); u.pixel.value = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / size.y;
       // from afar no single hair is drawn
       hairs.visible = u.pixel.value * (mesh.getWorldPosition(at).distanceTo(camera.position) - 0.8) < 0.0034;

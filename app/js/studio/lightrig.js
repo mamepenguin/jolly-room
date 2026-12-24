@@ -36,6 +36,18 @@ export async function loadTexture(url, { srgb = false, max = 0, aniso = 4, repea
   return t;
 }
 
+/**
+ * Has the programs of a scene, hidden things too, made side by side while other things load. One made at its first use stops the page
+ * until it is done, and the next begins only then. A program is made for its target: the same scene drawn to another needs others.
+ */
+export async function prepare(renderer, scene, camera, target, lights = scene) {
+  const was = renderer.getRenderTarget();
+  renderer.setRenderTarget(target);
+  const made = renderer.compileAsync(scene, camera, lights);
+  renderer.setRenderTarget(was);
+  await made;
+}
+
 /** Runs one triangle over a render target with a raw fragment shader. */
 export class Pass {
   constructor(fragmentShader, uniforms, extra = {}) {
@@ -52,6 +64,9 @@ export class Pass {
     this.scene.add(m);
     this.camera = new THREE.Camera();
   }
+
+  /** Has its program made for this target; resolves when it can draw without a wait. */
+  prepare(renderer, target) { return prepare(renderer, this.scene, this.camera, target); }
 
   render(renderer, target, layer = 0) {
     const was = renderer.getRenderTarget(), auto = renderer.autoClear;
@@ -119,6 +134,8 @@ export class LightRig {
     this.dirty = false;
     this.onChange = null;
   }
+
+  prepare() { return this.pass.prepare(this.renderer, this.target); }
 
   async loadProbes() {
     const res = await fetch(this.file(this.P.file));

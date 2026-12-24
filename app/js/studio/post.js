@@ -1,7 +1,7 @@
 // The camera: draws the scene in linear light at several samples a pixel, spreads the glare of what
 // is brighter than the film holds, and develops it to the screen.
 import * as THREE from 'three';
-import { Pass } from './lightrig.js';
+import { Pass, prepare } from './lightrig.js';
 import { HASH } from './glsl.js';
 import { makeFocus, SPREAD } from './focus.js';
 
@@ -80,7 +80,7 @@ export function makeStudioPost(renderer, { samples = 4 } = {}) {
   const hdr = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
   const main = hdr({ depthBuffer: true, samples });
   const focus = makeFocus(renderer, main, hdr);
-  let open = 0;
+  let open = 0, triangles = 0;
   const down = Array.from({ length: LEVELS }, () => hdr()), up = Array.from({ length: LEVELS - 1 }, () => hdr());
   const pDown = new Pass(DOWN, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 }, knee: { value: 1 } });
   const pUp = new Pass(UP, { t: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.9 } });
@@ -107,12 +107,17 @@ export function makeStudioPost(renderer, { samples = 4 } = {}) {
     enabled: true,
     uniforms: u,
     resize: fit,
+    /** How many triangles the last picture of the scene took. */
+    drawn: () => triangles,
+    /** Has the programs of the scene and of the film made; resolves when a picture can be drawn without a wait. */
+    prepare: (scene, camera, lights) => Promise.all([prepare(renderer, scene, camera, main, lights), focus.prepare(), pDown.prepare(renderer, down[0]), pUp.prepare(renderer, up[0]), film.prepare(renderer, null)]),
     render(scene, camera, { dt = 0, focusDist = 1, closeDist = 3.4, closeUp = false } = {}) {
       fit();
       u.crisp.value = 0.16 * Math.min(1, Math.max(0, window.devicePixelRatio / renderer.getPixelRatio() - 1) / 0.5);
       renderer.setRenderTarget(main);
       renderer.clear();
       renderer.render(scene, camera);
+      triangles = renderer.info.render.triangles;
       open = Math.min(1, Math.max(0, open + (closeUp ? dt : -dt) / 0.6));
       // drawn back by hand, the view is a wide one again
       focus.render(camera, focusDist, open * open * (3 - 2 * open) * (1 - THREE.MathUtils.smoothstep(focusDist, closeDist * 1.5, closeDist * 2.3)));

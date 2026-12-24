@@ -227,12 +227,13 @@ export function growFur(mesh, F, shared, tier) {
     uniforms: u,
     /** As many layers as the pile is pixels deep, within the device's means. */
     fit(renderer, camera) {
-      outline.fit(renderer, camera);
+      const ease = tier.share?.() ?? 1, top = Math.round(most * (0.5 + 0.5 * ease));
+      outline.fit(renderer, camera, ease);
       renderer.getDrawingBufferSize(size);
       mesh.getWorldPosition(at);
       const px = size.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / Math.max(0.3, at.distanceTo(camera.position)) * 0.034;
-      const n = Math.round(THREE.MathUtils.clamp(8 + px * 1.1, 10, most));
-      if (Math.abs(n - g.instanceCount) >= 2 || n === most) { g.instanceCount = n; u.layers.value = n; }
+      const n = Math.round(THREE.MathUtils.clamp(8 + px * 1.1, Math.min(10, top), top));
+      if (Math.abs(n - g.instanceCount) >= 2 || n === top) { g.instanceCount = n; u.layers.value = n; }
     },
   };
 }
