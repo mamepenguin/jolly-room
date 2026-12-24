@@ -95,6 +95,43 @@ const open = async (at, before = async () => {}) => {
   return page;
 };
 
+const black = async () => {
+  const page = await open('17:30');
+  const [empty, again] = await page.evaluate(async () => {
+    const { rig, renderer } = window.__studio, px = new Uint16Array(4 * 1024);
+    const max = () => { renderer.readRenderTargetPixels(rig.target, rig.target.width >> 1, rig.target.height >> 1, 32, 32, px); return px.reduce((m, v, i) => (i % 4 === 3 ? m : Math.max(m, v)), 0); };
+    const wipe = () => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(rig.target); renderer.clear(); renderer.setRenderTarget(was); };
+    // the drawing is dropped twice
+    const draw = rig.pass.render.bind(rig.pass); let left = 2;
+    rig.pass.render = (...a) => { if (left-- > 0) wipe(); else draw(...a); };
+    rig.restore(); await new Promise((r) => { setTimeout(r, 200); });
+    const none = max(); await new Promise((r) => { setTimeout(r, 4000); });
+    return [none, max()];
+  });
+  check('a light map that came out empty is drawn again', empty === 0 && again > 0, { empty, again });
+  await page.close();
+};
+const dark = async () => {
+  // a device on which pictures handed over as they are arrive as black
+  const page = await open('17:30', (p) => p.addInitScript(() => {
+    const P = WebGL2RenderingContext.prototype, real = P.texSubImage2D;
+    P.texSubImage2D = function (...a) { const im = a.at(-1); return im instanceof ImageBitmap ? real.call(this, ...a.slice(0, 4), im.width, im.height, this.RGBA, this.UNSIGNED_BYTE, new Uint8Array(im.width * im.height * 4)) : real.apply(this, a); };
+  }));
+  await page.waitForTimeout(1500);
+  const seen = await page.evaluate(() => {
+    const { rig, renderer, lib } = window.__studio, gl = renderer.getContext(), px = new Uint8Array(4), half = new Uint16Array(4096), fb = gl.createFramebuffer();
+    renderer.readRenderTargetPixels(rig.target, rig.target.width >> 1, rig.target.height >> 1, 32, 32, half);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    const black = [...lib.textures].filter(([, { value: t }]) => {
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, renderer.properties.get(t).__webglTexture, Math.floor(Math.log2(Math.max(t.image.width, t.image.height))));
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px.every((v) => v === 0);
+    }).map(([n]) => n);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { black, light: half.some((v, i) => i % 4 !== 3 && v > 0) };
+  });
+  check('pictures that arrive as black are handed over another way', !seen.black.length && seen.light, seen);
+  await page.close();
+};
 const lost = async () => {
   let asked = 0;
   const page = await open('17:30', (p) => p.route('**/evening.webp*', (r) => (asked++ ? r.continue() : r.abort())));
@@ -143,7 +180,7 @@ const restored = async () => {
   check('the picture is the same after the graphics context was lost', off < 2.5, { off });
   await page.close();
 };
-await Promise.all([lost(), hurried(), restored()]);
+await Promise.all([black(), dark(), lost(), hurried(), restored()]);
 await browser.close();
 const failed = results.filter((ok) => !ok).length;
 console.log(failed ? `FAIL ${failed}` : 'PASS', `${results.length - failed}/${results.length} passed`);

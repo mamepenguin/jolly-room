@@ -17,6 +17,7 @@ import { makeDesktop } from './desktop.js';
 import { makePace } from './pace.js';
 import { makeParts } from './parts.js';
 import { makeEase } from './ease.js';
+import { makeUploads } from './uploads.js';
 import { contactUniforms, makeContact } from './contact.js';
 
 const TEXTURES = new URL('../../textures/', import.meta.url).href;
@@ -62,7 +63,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   gltf.scene.traverse((o) => { if (o.isMesh) drawn.add(o.material.name); });
   const spec = materialsOf(pack, listed, drawn);
   const lightFile = (rel) => new URL(rel, file(pack.light)).href;
-  const rig = new LightRig(renderer, manifest, lightFile, tier);
+  const uploads = makeUploads(renderer), rig = new LightRig(renderer, manifest, lightFile, tier, uploads);
   await rig.loadProbes();
 
   const root = gltf.scene;
@@ -84,7 +85,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     tEnv: { value: null }, envPos: { value: new THREE.Vector3(...box.eye) }, envLo: { value: new THREE.Vector3(...box.lo) }, envHi: { value: new THREE.Vector3(...box.hi) }, envGain: { value: 0 }, cutSide: { value: new THREE.Vector2() },
     time: { value: 0 }, mistTop: { value: pack.mistTop ?? -99 }, tCloud: { value: null }, snowLies: { value: 0 }, framePx: { value: new THREE.Vector2(1, 1) },
   };
-  const lib = new MaterialLibrary(spec, shared, { base: TEXTURES, sets, max: tier.max, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), put: (t) => renderer.initTexture(t) });
+  const lib = new MaterialLibrary(spec, shared, { base: TEXTURES, sets, max: tier.max, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), put: (t) => uploads.put(t) });
 
   const unbaked = new Set(pack.unbaked ?? []);
   const fine = Object.keys(spec).filter((k) => spec[k].fine);
@@ -341,13 +342,14 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     steam.update(dt, !stateFlags.includes('sleeping'));
     fall.update(time, camera, renderer, (fallShown && skyNow?.shares) || NONE, camera.position.distanceTo(eye));
     if (envDue && !rig.dirty && !glides.size) { envDue = false; takeEnv(); }
+    uploads.tick();
     sky.render(camera);
     shared.tCloud.value = sky.picture();
     renderer.getDrawingBufferSize(shared.framePx.value);
   }
 
   // three uploads pictures and shapes again by itself; what was drawn once into a target is gone
-  renderer.domElement.addEventListener('webglcontextrestored', () => { sky.restore(); rig.restore(); envDue = true; });
+  renderer.domElement.addEventListener('webglcontextrestored', () => { uploads.restore([...lib.textures.values()].map((s) => s.value)); sky.restore(); rig.restore(); envDue = true; });
 
   const pictures = lib.loaded(), programs = Promise.all([postfx.prepare(scene, camera), sky.prepare(), rig.prepare()]), scenery = Promise.all([pictures, programs]);
   scenery.catch(() => {});
@@ -360,6 +362,8 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   return {
     /** Until then it can be furnished but not drawn. */
     ready: scenery, pictures, programs,
+    /** How often the light map had to be drawn again, and pictures handed to the GPU another way. */
+    redone: () => [rig.redone, uploads.again],
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
     pace, ease: pace && tier.name === 'phone' ? makeEase() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },

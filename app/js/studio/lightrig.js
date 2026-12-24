@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 
 const COMPOSE_MAX = 6;
+// the light map is drawn once and then stands: a device short of memory or time may drop that very drawing, and the room stays black.
+// Looked at so many seconds after; tried again so often
+const LOOK = [0.4, 1, 2, 4, 8, 15], PATCH = 32;
 
 async function loadLayer(url) {
   const res = await fetch(url);
@@ -84,9 +87,11 @@ export class LightRig {
    * @param {object} manifest  light.json of the room
    * @param {(rel: string) => string} file  a path beside light.json as a URL
    * @param {{atlas: number}} tier  the light map's size in texels
+   * @param {ReturnType<import('./uploads.js').makeUploads>} uploads
    */
-  constructor(renderer, manifest, file, tier) {
+  constructor(renderer, manifest, file, tier, uploads) {
     this.renderer = renderer;
+    this.uploads = uploads;
     this.layers = manifest.layers;
     this.file = file;
     this.blobs = new Map();
@@ -133,6 +138,8 @@ export class LightRig {
     this.lit = new Promise((resolve) => { this.light = resolve; });
     this.dirty = false;
     this.onChange = null;
+    this.redone = 0;
+    this.look = null;
   }
 
   prepare() { return this.pass.prepare(this.renderer, this.target); }
@@ -160,6 +167,7 @@ export class LightRig {
     const t = new THREE.Texture(await decode(await this.#blob(name)));
     t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false;
     t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    this.uploads.put(t);
     this.textures.set(name, t);
     return t;
   }
@@ -208,17 +216,41 @@ export class LightRig {
 
   /** Called every frame; recomposes only while the light changes. Returns whether it did. */
   tick(dt) {
-    if (!this.dirty) return false;
+    if (!this.dirty) return this.#check(dt);
     this.t = Math.min(1, this.t + dt / 1.2);
     const k = this.t * this.t * (3 - 2 * this.t);
     for (const n of Object.keys(this.goal)) this.weights[n] = this.goal[n].map((v, i) => this.from[n][i] + (v - this.from[n][i]) * k);
     this.#compose();
     if (this.t >= 1) {
       this.dirty = false;
+      this.look = { tries: this.look?.again ? this.look.tries : 0, wait: LOOK[this.look?.again ? this.look.tries : 0] };
       for (const [n, t] of this.textures) if (!this.wanted.has(n) && this.goal[n].every((v) => v === 0)) { t.image?.close?.(); t.dispose(); this.textures.delete(n); }
     }
     this.onChange?.();
     return true;
+  }
+
+  /** Whether the light map holds nothing though some layer shines. */
+  #black() {
+    if (!Object.entries(this.weights).some(([n, w]) => this.textures.has(n) && w.some((v) => v > 1e-3))) return false;
+    const px = new Uint16Array(PATCH * PATCH * 4), size = this.target.width;
+    return [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75], [0.1, 0.9]].every(([x, y]) => {
+      this.renderer.readRenderTargetPixels(this.target, Math.floor(x * size), Math.floor(y * size), PATCH, PATCH, px);
+      return px.every((v, i) => i % 4 === 3 || v === 0);
+    });
+  }
+
+  #check(dt) {
+    if (!this.look || (this.look.wait -= dt) > 0) return false;
+    if (!this.#black()) { this.look = null; return false; }
+    const tries = this.look.tries + 1;
+    if (tries >= LOOK.length) { this.look = null; return false; }
+    console.warn(`light: the light map is empty, drawn again (${tries})`);
+    this.redone++;
+    this.look = { tries, again: true, wait: Infinity };
+    this.uploads.doubt();
+    this.dirty = true;
+    return false;
   }
 
   #compose() {
@@ -282,7 +314,7 @@ export class LightRig {
   }
 
   /** Composes the light again: what was drawn into the light map is lost with the graphics context. */
-  restore() { if (this.started) this.dirty = true; }
+  restore() { this.uploads.restore(this.textures.values()); if (this.started) this.dirty = true; }
 
   /** The gain of a layer now, as a colour (for lamps that glow with it). */
   gain(name) { return this.weights[name] ?? [0, 0, 0]; }

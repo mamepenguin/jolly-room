@@ -61,7 +61,7 @@ window.__museStatus = 'loading';
 const meter = makeMeter({
   over: document.getElementById('time-display'),
   measure: (done) => room?.parts?.start(done),
-  more: () => { const { width, height } = renderer.domElement; return [`画素 ${width}×${height}（${Math.round((room?.pace?.share ?? 1) * 100)}%）、三角形 ${Math.round((postfx?.drawn?.() ?? 0) / 1e4)}万`]; },
+  more: () => { const { width, height } = renderer.domElement; return [`画素 ${width}×${height}（${Math.round((room?.pace?.share ?? 1) * 100)}%）、三角形 ${Math.round((postfx?.drawn?.() ?? 0) / 1e4)}万`, ...(room?.redone().some(Boolean) ? [`光の作り直し ${room.redone()[0]}回、画像の渡し直し ${room.redone()[1]}枚`] : [])]; },
 });
 let cfg;
 try {
