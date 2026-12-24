@@ -1,6 +1,6 @@
 // What the room costs on this very device: five taps on the clock show and hide it. A phone has no console, and no other machine tells how it fares.
 /** The kit's version, the number at the top of CHANGES.md: tells whether a page put up again is the one that runs. */
-export const VERSION = 7;
+export const VERSION = 8;
 
 const TAPS = 5, WITHIN = 2500, WINDOW = 120, LATE = 1 / 50;
 const s = (ms) => `${(ms / 1000).toFixed(1)}秒`, mb = (n) => `${(n / 1e6).toFixed(1)}MB`;
@@ -28,7 +28,7 @@ export function makeMeter({ over, more, measure }) {
     if (box.hidden || busy || frames.length < 10) return;
     if (costs) { box.textContent = [`版 ${VERSION}　1コマの時間`, ...costs, ...more()].join('\n'); return; }
     const mean = frames.reduce((a, b) => a + b, 0) / frames.length;
-    box.textContent = [...load(), `${resting ? '休み中は毎秒30コマ。さわっている間は' : ''}毎秒 ${(1 / mean).toFixed(0)}コマ、遅れ ${Math.round(100 * frames.filter((f) => f > LATE).length / frames.length)}%`, ...more(), '▶ ここをたたくと、部品ごとの重さを測る（約20秒）'].join('\n');
+    box.textContent = [...load(), `${resting ? '休み中は毎秒20〜30コマ。さわっている間は' : ''}毎秒 ${(1 / mean).toFixed(0)}コマ、遅れ ${Math.round(100 * frames.filter((f) => f > LATE).length / frames.length)}%`, ...more(), '▶ ここをたたくと、部品ごとの重さを測る（約20秒）'].join('\n');
   }
   box.addEventListener('click', () => {
     if (busy) return;

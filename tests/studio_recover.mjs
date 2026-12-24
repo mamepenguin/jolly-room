@@ -74,6 +74,9 @@ check('a phone that gets slower while it is looked at is not left with all the p
 const ease = makeEase(); let drew = [0, 0, 0];
 for (let i = 0; i < 1200; i++) { const t = i / 60; if (Math.abs(t - 15) < 0.001) ease.touch(); if (!ease.skip(t, false)) drew[t < 4 ? 0 : t >= 5 && t < 15 ? 1 : t >= 15.1 && t < 19 ? 2 : 0] += 1; }
 check('untouched it draws every other frame, touched every one', Math.abs(drew[1] - 300) < 5 && Math.abs(drew[2] - 234) < 3, drew);
+const alone = makeEase(); let rare = 0;
+for (let i = 0; i < 4800; i++) if (!alone.skip(i / 60, false) && i >= 4200) rare++;
+check('left alone for a minute it draws a third of the frames', Math.abs(rare - 200) < 5, rare);
 // looks of ten seconds, each shorter than the search for the right share
 const glances = makePace(), late = [];
 for (let look = 0; look < 12; look++) for (const [view, full] of [['home', 9], ['close', 28]]) {

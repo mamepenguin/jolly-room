@@ -36,13 +36,13 @@ function paceNotes() {
   return { kept, keep(shares) { try { localStorage.setItem(NOTES, JSON.stringify({ at: Date.now(), kept: shares })); } catch { /* the same */ } } };
 }
 
-/** What the device can carry: a phone draws the same picture with fewer hairs and smaller textures. */
+/** What the device can carry: a phone draws the same picture with fewer hairs and smaller textures, and no more pixels than its battery is worth; a tablet's larger screen would show the lack. */
 export function pickTier() {
   const q = new URLSearchParams(location.search).get('quality');
   const touch = matchMedia('(pointer: coarse)').matches;
   const name = q === 'phone' || q === 'desk' ? q : touch ? 'phone' : 'desk';
   return name === 'phone'
-    ? { name, max: 1024, atlas: 2048, shells: 0.75, samples: 4, env: 128, pixels: 1.6e6, ratio: 2.5, sky: 0.34, skyEvery: 3 }
+    ? { name, max: 1024, atlas: 2048, shells: 0.5, samples: 4, env: 128, pixels: Math.min(1.6e6, Math.max(0.9e6, window.innerWidth * window.innerHeight * 1.2)), hairs: 0.56, ratio: 2.5, sky: 0.34, skyEvery: 3 }
     : { name, max: 2048, atlas: 2048, shells: 1, samples: 4, env: 256, pixels: 5.0e6, ratio: 2, sky: 0.45 };
 }
 
@@ -52,7 +52,7 @@ export function pickTier() {
  */
 export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, words }) {
   const pace = new URLSearchParams(location.search).has('quality') ? null : makePace(paceNotes());
-  const tier = { ...pickTier(), share: () => pace?.share ?? 1 };
+  const own = pickTier(), tier = { ...own, share: () => (pace?.share ?? 1) * (own.hairs ?? 1) };
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = false;
   const [gltf, listed, manifest, sets] = await Promise.all([
