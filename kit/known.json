@@ -6,6 +6,7 @@
 "CHANGES.md": [
 "193536cf656a733c43bfe0590a5e51bc8a8b4095",
 "81ea536fb49b015e7440f98ffb49d39063374163",
+"c55aab039d3b2ae2e76be60d033896ca549bcc76",
 "e30ee9e71186450afdcaffd53ce61d4318fc56c5"
 ],
 "app/index.html": [
@@ -55,6 +56,7 @@
 "app/js/core/main.js": [
 "03961138bdb5d93af6eccc44c65070e8b76325e0",
 "7ad53a55cc7a072b904dcf5ee8cf5260e3af8ac2",
+"88cf149a8865e34691f80b7807eaaac03fc3484c",
 "9d5365e3027d52cbf116486b755ca3163ff114fb",
 "fa934fdde0d4518051f1f3222a3a6b96074403a1"
 ],
@@ -62,7 +64,8 @@
 "72dcbde6aceda280ecacb8c8f49641268ddf780b"
 ],
 "app/js/core/meter.js": [
-"3a644d91cf41009ec82929ab426e4ab0fbe0c140"
+"3a644d91cf41009ec82929ab426e4ab0fbe0c140",
+"48d550a561fb68361f55bddd5440c08549759f3a"
 ],
 "app/js/core/modules.js": [
 "83d9cbefd6402d060ebf4eaa9a8f873857208522"
@@ -149,11 +152,16 @@
 "33fa2e7d63f75a47c737b0738189594f6cafffbf"
 ],
 "app/js/studio/pace.js": [
+"021af44dcc27dcb26af649f1bb4bc679c18e5ffb",
 "04d60f2ddb2194d9f21759b0263b5df596539f44",
 "2b00a32890dfd15c528bc4d2d9a82cc4b12aae21"
 ],
+"app/js/studio/parts.js": [
+"a440c0977122ee3d491a3ab2035aa4021afa9b66"
+],
 "app/js/studio/post.js": [
 "2b630550dda73476557a1ca416a31ee133610d42",
+"901bcad85ccb158509dcd3155fbeeedf6a6ed570",
 "c798afe4f1a19ce20c5688fdd6547d2d463a3bf6"
 ],
 "app/js/studio/props.js": [
@@ -164,7 +172,8 @@
 "29c2fc5d619183fa4227d05ab0dd9b102cedc27a",
 "4ce4ccd5c426050faac47f5c3d9f2200fd476c42",
 "cce2da8cefa465dd6fd3e8c41b5c09a5a9a3f998",
-"e26221c7d1c1f7aa31917cd3c0171d5ecff53683"
+"e26221c7d1c1f7aa31917cd3c0171d5ecff53683",
+"ec6f4450b19d9fde1a1b3a522995e4f18e08870b"
 ],
 "app/js/studio/sky.js": [
 "4be9e975d2abe00d5d6cb8015d21658db2ed310a",
@@ -220,6 +229,7 @@
 "kit/engine.js": [
 "046cb429a30757a88f70d93267bd5fa0828a9bd0",
 "35839bef43486cb67df9cb9abf74b938c09858c8",
+"794d066670d358c0a61d8fbb85a2302d3a6be0f3",
 "8081dc45d4d91b2cb9f9fd3bebd150812f95d206",
 "95dbddc20f3dafab75f4138518d33922975d7f5e",
 "e1d78a8fdb26dc7b1bf5a719c53397ab356c661f"
@@ -313,6 +323,7 @@
 ],
 "tests/studio_recover.mjs": [
 "23805a0329108b94b420debecaff92fb28640953",
+"65e1ff4da49f7720c424a378938b032ab919d4e8",
 "92a31f44eccd79acbbd5fa552f77cfd44e89bea0",
 "f92acc3e54d0bdab791ec804affdfd6872dd0e41"
 ],

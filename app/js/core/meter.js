@@ -1,17 +1,17 @@
 // What the room costs on this very device: five taps on the clock show and hide it. A phone has no console, and no other machine tells how it fares.
 /** The kit's version, the number at the top of CHANGES.md: tells whether a page put up again is the one that runs. */
-export const VERSION = 4;
+export const VERSION = 5;
 
 const TAPS = 5, WITHIN = 2500, WINDOW = 120, LATE = 1 / 50;
 const s = (ms) => `${(ms / 1000).toFixed(1)}秒`, mb = (n) => `${(n / 1e6).toFixed(1)}MB`;
 
-/** @param {{over: HTMLElement, more: () => string[]}} o  over: what is tapped; more: lines of the room's own */
-export function makeMeter({ over, more }) {
+/** @param {{over: HTMLElement, more: () => string[], measure: (done: (lines: string[]) => void) => void}} o  over: what is tapped; more: lines of the room's own; measure: times the parts of the picture */
+export function makeMeter({ over, more, measure }) {
   const marks = {}, box = document.createElement('pre');
   box.id = 'meter'; box.hidden = true;
-  box.style.cssText = 'position:fixed;left:16px;bottom:150px;z-index:40;margin:0;padding:10px 12px;border-radius:10px;background:rgba(20,18,28,0.88);color:#fff;font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none';
+  box.style.cssText = 'position:fixed;left:16px;bottom:150px;z-index:40;margin:0;padding:10px 12px;border-radius:10px;background:rgba(20,18,28,0.88);color:#fff;font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;cursor:pointer';
   document.body.append(box);
-  let taps = [], frames = [], shown = 0;
+  let taps = [], frames = [], shown = 0, costs = null, busy = false;
 
   function load() {
     const files = performance.getEntriesByType('resource').filter((r) => r.responseEnd <= (marks.shown ?? Infinity) && r.startTime < (marks.shown ?? Infinity));
@@ -20,15 +20,22 @@ export function makeMeter({ over, more }) {
     return [
       `版 ${VERSION}`,
       `表示まで ${s(marks.shown ?? 0)}`,
-      ` ファイル ${s(last)} / 画像 ${s(marks.pictures ?? 0)} / 描画の準備 ${s(marks.programs ?? 0)} / 組み立て ${s(marks.furnished ?? 0)}`,
-      ` 通信 ${mb(sum('transferSize'))}（全体 ${mb(sum('encodedBodySize'))}、${files.length}個）`,
+      ` ${files.length ? `ファイル ${s(last)} / ` : ''}画像 ${s(marks.pictures ?? 0)} / 描画の準備 ${s(marks.programs ?? 0)} / 組み立て ${s(marks.furnished ?? 0)}`,
+      ...(files.length ? [` 通信 ${mb(sum('transferSize'))}（全体 ${mb(sum('encodedBodySize'))}、${files.length}個）`] : []),
     ];
   }
   function draw() {
-    if (box.hidden || frames.length < 10) return;
+    if (box.hidden || busy || frames.length < 10) return;
+    if (costs) { box.textContent = [`版 ${VERSION}　1コマの時間`, ...costs, ...more()].join('\n'); return; }
     const mean = frames.reduce((a, b) => a + b, 0) / frames.length;
-    box.textContent = [...load(), `毎秒 ${(1 / mean).toFixed(0)}コマ、遅れ ${Math.round(100 * frames.filter((f) => f > LATE).length / frames.length)}%`, ...more()].join('\n');
+    box.textContent = [...load(), `毎秒 ${(1 / mean).toFixed(0)}コマ、遅れ ${Math.round(100 * frames.filter((f) => f > LATE).length / frames.length)}%`, ...more(), '▶ ここをたたくと、部品ごとの重さを測る（約20秒）'].join('\n');
   }
+  box.addEventListener('click', () => {
+    if (busy) return;
+    if (costs) { costs = null; draw(); return; }
+    busy = true; box.textContent = '測っています…（約20秒。さわらずに待つ）';
+    measure((lines) => { costs = lines; busy = false; draw(); });
+  });
 
   window.addEventListener('pointerdown', (e) => {
     const r = over.getBoundingClientRect(), now = performance.now();

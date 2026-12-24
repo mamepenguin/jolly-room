@@ -105,6 +105,10 @@ export function makeStudioPost(renderer, { samples = 4 } = {}) {
 
   return {
     enabled: true,
+    /** Leaves out what is done to the finished picture, for measuring. */
+    plain: false,
+    /** Samples a pixel; null: as made. */
+    setSamples(n) { main.samples = n ?? samples; main.dispose(); },
     uniforms: u,
     resize: fit,
     /** How many triangles the last picture of the scene took. */
@@ -122,13 +126,13 @@ export function makeStudioPost(renderer, { samples = 4 } = {}) {
       // drawn back by hand, the view is a wide one again
       focus.render(camera, focusDist, open * open * (3 - 2 * open) * (1 - THREE.MathUtils.smoothstep(focusDist, closeDist * 1.5, closeDist * 2.3)));
       let src = main;
-      for (let i = 0; i < LEVELS; i++) {
+      for (let i = 0; i < LEVELS && !this.plain; i++) {
         const m = pDown.material.uniforms;
         m.t.value = src.texture; m.px.value.set(1 / src.width, 1 / src.height); m.first.value = i ? 0 : 1; m.knee.value = 1 / u.exposure.value;
         pDown.render(renderer, down[i]);
         src = down[i];
       }
-      for (let i = LEVELS - 2; i >= 0; i--) {
+      for (let i = LEVELS - 2; i >= 0 && !this.plain; i--) {
         const m = pUp.material.uniforms;
         m.t.value = src.texture; m.base.value = down[i].texture; m.px.value.set(1 / src.width, 1 / src.height);
         pUp.render(renderer, up[i]);

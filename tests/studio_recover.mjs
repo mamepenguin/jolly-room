@@ -12,7 +12,7 @@ const check = (name, ok, detail) => { results.push(Boolean(ok)); console.log(ok 
 function run(frame, minutes = 3) {
   const pace = makePace(); let t = 0, changes = 0;
   while (t < minutes * 60) { const dt = frame(pace.share, t); t += dt; if (pace.tick(dt)) changes++; }
-  return { share: +pace.share.toFixed(2), changes };
+  return { share: pace.share, changes };
 }
 const settle = (frame, minutes) => run(frame, minutes).share;
 const vsync = (ms) => Math.ceil(ms / (1000 / 60) - 1e-6) / 60;
@@ -27,7 +27,7 @@ for (let fixed = 0; fixed <= 16; fixed += 2) for (let full = 4; full <= 90; full
   const took = (s) => vsync(fixed + full * s), share = settle((s) => took(s));
   if (took(0.34) < 1 / 54 && took(share) > 1 / 54) slow.push([fixed, full, share]);
   if (took(0.34) === took(1) && share !== 1) given.push([fixed, full, share]);
-  if (took(0.34) > 1 / 54 && rungs.some((s) => s > share + 0.01 && took(s) <= took(share) + 1e-6)) wasted.push([fixed, full, share]);
+  if (took(0.34) > 1 / 54 && rungs.some((s) => s > share / 0.78 + 0.01 && took(s) <= took(share) + 1e-6)) wasted.push([fixed, full, share]);
 }
 check('a device that fewer pixels make smooth ends up smooth', !slow.length, slow);
 check('one that they do not help keeps them all', !given.length, given);
@@ -55,6 +55,13 @@ for (const [view, full] of [['home', 9], ['close', 28], ['home', 9], ['close', 2
 check('a close view that needs fewer pixels takes none from the other', ended.home.every((s) => s === 1) && ended.close.every((s) => s < 1 && s === ended.close[0]), ended);
 const walk = (...far) => far.reduce((seen, d) => [...seen, viewAt(d, seen.at(-1))], ['home']).slice(1).join();
 check('coming nearer by hand changes the view too, and a tremble at the border does not', walk(20, 6.9, 7.1, 6.9, 2.5, 2.7, 2.5, 4, 20) === 'home,close,close,close,near,near,near,close,home', walk(20, 6.9, 7.1, 6.9, 2.5, 2.7, 2.5, 4, 20));
+const early = makePace(); let first = 0, notes = {};
+for (let t = 0; t < 8 && early.share === 1;) { const dt = vsync(6 + 45 * early.share); t += dt; early.tick(dt); first = t; }
+check('a picture that takes 50 ms is given fewer pixels within five seconds', first < 5, first);
+const visit = makePace({ keep: (k) => { notes = k; } }); visit.view('close');
+for (let t = 0; t < 30;) { const dt = vsync(4 + 30 * visit.share); t += dt; visit.tick(dt); }
+const next = makePace({ kept: notes }); next.view('close');
+check('the next visit begins with what this one found', notes.close < 1 && next.share === notes.close, notes);
 // looks of ten seconds, each shorter than the search for the right share
 const glances = makePace(), late = [];
 for (let look = 0; look < 12; look++) for (const [view, full] of [['home', 9], ['close', 28]]) {

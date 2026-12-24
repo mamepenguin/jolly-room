@@ -60,6 +60,7 @@ function brokeAfterLoad(err) {
 window.__museStatus = 'loading';
 const meter = makeMeter({
   over: document.getElementById('time-display'),
+  measure: (done) => room?.parts?.start(done),
   more: () => { const { width, height } = renderer.domElement; return [`画素 ${width}×${height}（${Math.round((room?.pace?.share ?? 1) * 100)}%）、三角形 ${Math.round((postfx?.drawn?.() ?? 0) / 1e4)}万`]; },
 });
 let cfg;
@@ -1717,7 +1718,7 @@ function animate() {
   const since = clock.getDelta();
   meter.tick(since);
   const dt = Math.min(since, 0.1);
-  if (room?.pace && (room.pace.stand(nearest()) || room.pace.tick(since))) { fitPixels(); postfx.resize(); }
+  if (room?.pace && (room.pace.stand(nearest()) || room.pace.tick(since) || room.parts.tick(since))) { fitPixels(); postfx.resize(); }
   frame++;
   if (director && !motionBroken) {
     try {

@@ -15,6 +15,7 @@ import { composeLook, expandLooks } from './looks.js';
 import { makeSteam } from './steam.js';
 import { makeDesktop } from './desktop.js';
 import { makePace } from './pace.js';
+import { makeParts } from './parts.js';
 import { contactUniforms, makeContact } from './contact.js';
 
 const TEXTURES = new URL('../../textures/', import.meta.url).href;
@@ -24,6 +25,14 @@ async function json(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${new URL(url).pathname}: ${res.status} ${res.statusText}`);
   return res.json();
+}
+
+const NOTES = 'muse.pace', DAY = 864e5;
+/** What pace.js found on this device, for a day: a phone that was hot or short of power yesterday may not be so today. */
+function paceNotes() {
+  let kept = {};
+  try { const n = JSON.parse(localStorage.getItem(NOTES) ?? 'null'); if (n && Date.now() - n.at < DAY && Object.values(n.kept).every((s) => s > 0 && s <= 1)) kept = n.kept; } catch { /* no storage: it is found anew */ }
+  return { kept, keep(shares) { try { localStorage.setItem(NOTES, JSON.stringify({ at: Date.now(), kept: shares })); } catch { /* the same */ } } };
 }
 
 /** What the device can carry: a phone draws the same picture with fewer hairs and smaller textures. */
@@ -41,7 +50,7 @@ export function pickTier() {
  * @returns the contract main.js expects of a room, plus `postfx` and `setCharacter`
  */
 export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, words }) {
-  const pace = new URLSearchParams(location.search).has('quality') ? null : makePace();
+  const pace = new URLSearchParams(location.search).has('quality') ? null : makePace(paceNotes());
   const tier = { ...pickTier(), share: () => pace?.share ?? 1 };
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = false;
@@ -351,7 +360,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     /** Until then it can be furnished but not drawn. */
     ready: scenery, pictures, programs,
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
-    pace,
+    pace, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },
     hourForLook: (name) => table().find(([, l]) => l === name)?.[0] ?? null,
     setLook, setState, setSky, update,
