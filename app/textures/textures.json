@@ -11,6 +11,7 @@
  },
  "books": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.7045,
    0.702,
@@ -21,6 +22,7 @@
  },
  "boucle": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.6754,
    0.6754,
@@ -51,6 +53,7 @@
  },
  "cherry": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.7474,
    0.4333,
@@ -71,6 +74,7 @@
  },
  "fir": {
   "alpha": true,
+  "half": true,
   "mean": [
    0.0368,
    0.1214,
@@ -81,6 +85,7 @@
  },
  "floor_oak": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.3612,
    0.2128,
@@ -91,6 +96,7 @@
  },
  "handknit": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.3008,
    0.3008,
@@ -101,6 +107,7 @@
  },
  "herring": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.3584,
    0.1548,
@@ -131,6 +138,7 @@
  },
  "knit": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.4302,
    0.4302,
@@ -141,6 +149,7 @@
  },
  "leaf": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.1395,
    0.2595,
@@ -151,6 +160,7 @@
  },
  "leather": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.0382,
    0.0382,
@@ -161,6 +171,7 @@
  },
  "linen": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.3988,
    0.3988,
@@ -171,6 +182,7 @@
  },
  "moss": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.1704,
    0.1227,
@@ -181,6 +193,7 @@
  },
  "oak": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.2129,
    0.1226,
@@ -201,6 +214,7 @@
  },
  "print": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.7193,
    0.7241,
@@ -211,6 +225,7 @@
  },
  "print_bear": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.6176,
    0.617,
@@ -221,6 +236,7 @@
  },
  "quilt": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.6057,
    0.6057,
@@ -231,6 +247,7 @@
  },
  "rib": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.3743,
    0.3743,
@@ -241,6 +258,7 @@
  },
  "rock": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.2321,
    0.1453,
@@ -251,6 +269,7 @@
  },
  "snow": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.3786,
    0.3786,
@@ -271,6 +290,7 @@
  },
  "sprig": {
   "alpha": true,
+  "half": true,
   "mean": [
    0.5407,
    0.2375,
@@ -301,6 +321,7 @@
  },
  "velvet": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.1141,
    0.1141,
@@ -311,6 +332,7 @@
  },
  "veneer": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.3594,
    0.2107,
@@ -321,6 +343,7 @@
  },
  "wallpaper": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.8409,
    0.7284,
@@ -331,6 +354,7 @@
  },
  "wicker": {
   "alpha": false,
+  "half": true,
   "mean": [
    0.4157,
    0.2193,

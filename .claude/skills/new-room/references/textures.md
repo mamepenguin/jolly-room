@@ -63,7 +63,7 @@ GLB も光もない、この数行だけで部屋になる。名前を書き間�
 木 `floor_oak`（床板） `herring`（寄せ木） `oak` `cherry` `veneer` ／ 布 `linen` `jersey` `velvet` `quilt`（キルト） `terry`（タオル） `boucle`（もこもこ） `leather`（革） `chairwool` `hessian`（麻袋） `knit` `handknit`（細かく不ぞろい） `rib`（編み） ／
 壁 `wallpaper`（縦じま） `paint` ／ 焼き物 `ceramic` `terracotta` ／ 外 `rock` `moss` `snow` `soil` `bark` ／ 抜き `leaf` `fir` `sprig`（桜・レモン・楓・松） ／ ほか `cork` `wicker` `books`（背表紙） `print`（絵）
 
-それぞれ `_d.webp`（色）と `_n.webp`（凹凸とつや）の 2 枚で、`textures.json` に 1 枚の大きさ（m）と平均の色がある。画像だけ置いても使えない。必ず `prep.py` で作る。
+それぞれ `_d.webp`（色）と `_n.webp`（凹凸とつや）の 2 枚で、`textures.json` に 1 枚の大きさ（m）と平均の色がある。画像だけ置いても使えない。必ず `prep.py` で作る。スマホとタブレットは `half/` の半分の大きさを読む。`prep.py` が一緒に作る（手で画像を差し替えたときは `python3 scripts/half_textures.py`）。
 
 ## 新しいテクスチャ
 

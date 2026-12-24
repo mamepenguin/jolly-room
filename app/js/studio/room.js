@@ -8,6 +8,7 @@ import { makeStudioPost } from './post.js';
 import { makeMist } from './mist.js';
 import { makeFall, makeSky } from './sky.js';
 import { buildProps } from './props.js';
+import { keptLine } from './keep.js';
 import { makePhotos, makeKeepsakes } from './cards.js';
 import { makeClockFace, makeCalendarPage } from './dials.js';
 import { checkRoom } from './check.js';
@@ -37,7 +38,7 @@ function paceNotes() {
   return { kept, keep(shares) { try { localStorage.setItem(NOTES, JSON.stringify({ at: Date.now(), kept: shares })); } catch { /* the same */ } } };
 }
 
-/** What the device can carry: a phone draws the same picture with fewer hairs and smaller textures, and no more pixels than its battery is worth; a tablet's larger screen would show the lack. */
+/** What the device can carry: a phone draws the same picture with fewer hairs and textures of half the size, and no more pixels than its battery is worth; a tablet's larger screen would show the lack. */
 export function pickTier() {
   const q = new URLSearchParams(location.search).get('quality');
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -85,7 +86,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     tEnv: { value: null }, envPos: { value: new THREE.Vector3(...box.eye) }, envLo: { value: new THREE.Vector3(...box.lo) }, envHi: { value: new THREE.Vector3(...box.hi) }, envGain: { value: 0 }, cutSide: { value: new THREE.Vector2() },
     time: { value: 0 }, mistTop: { value: pack.mistTop ?? -99 }, tCloud: { value: null }, snowLies: { value: 0 }, framePx: { value: new THREE.Vector2(1, 1) },
   };
-  const lib = new MaterialLibrary(spec, shared, { base: TEXTURES, sets, max: tier.max, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), put: (t) => uploads.put(t) });
+  const lib = new MaterialLibrary(spec, shared, { base: TEXTURES, sets, small: tier.name === 'phone', max: tier.max, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), put: (t) => uploads.put(t) });
 
   const unbaked = new Set(pack.unbaked ?? []);
   const fine = Object.keys(spec).filter((k) => spec[k].fine);
@@ -364,6 +365,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     ready: scenery, pictures, programs,
     /** How often the light map had to be drawn again, and pictures handed to the GPU another way. */
     redone: () => [rig.redone, uploads.again, uploads.tried.join(' ')],
+    kept: keptLine,
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
     pace, ease: pace && tier.name === 'phone' ? makeEase() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },

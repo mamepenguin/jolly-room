@@ -2,6 +2,7 @@
 // layer keeps only the spots where a hair still reaches that high.
 import * as THREE from 'three';
 import { HASH, LIGHT_PARS } from './glsl.js';
+import { keep } from './keep.js';
 import { SKIN_PARS } from './materials.js';
 import { growStrands } from './strands.js';
 
@@ -33,6 +34,15 @@ const lin = (hex) => { const c = new THREE.Color(hex); return new THREE.Vector3(
  * middle of the lock it leans into (b, a). Repeats every TILE.
  */
 function hairPlan(size, across, locks, long = 1) {
+  const spec = `${size}|${across}|${locks}|${long}`;
+  const t = new THREE.DataTexture(keep(`plan:${spec}`, [spec, String(drawPlan)], () => drawPlan(size, across, locks, long)), size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** The pixels of a plan, from its four numbers alone. */
+function drawPlan(size, across, locks, long) {
   let s = 20011;
   const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647);
   const n = across, m = locks, my = Math.max(1, Math.round(locks / long));
@@ -64,10 +74,7 @@ function hairPlan(size, across, locks, long = 1) {
     const o = (y * size + x) * 4;
     out[o] = top * 255; out[o + 1] = tone * 255; out[o + 2] = Math.max(0, Math.min(255, 127.5 + bx * 85)); out[o + 3] = Math.max(0, Math.min(255, 127.5 + by * 85));
   }
-  const t = new THREE.DataTexture(out, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
-  t.needsUpdate = true;
-  return t;
+  return out;
 }
 
 const VERTEX = /* glsl */`

@@ -55,6 +55,13 @@ for (const [kind, name] of Object.entries(I.packs)) {
 const table = read('textures/textures.json');
 for (const m of used) if (!table[m]) stop(`the texture ${m} is not in app/textures/textures.json`);
 for (const n of fs.readdirSync(path.join(APP, 'textures'))) if (used.has(n.match(/^(\w+)_[a-z]+\.webp$/)?.[1])) take.add(`textures/${n}`);
+// phones read small copies of the large pictures; an old copy would show them what was there before
+const sets = [...take].flatMap((rel) => rel.match(/^textures\/((\w+)_[a-z]+\.webp)$/) ? [rel.match(/^textures\/((\w+)_[a-z]+\.webp)$/)] : []).filter(([, , m]) => table[m].half);
+const made = sets.length ? read('textures/half/made.json') : {};
+for (const [, file] of sets) {
+  if (made[file] !== createHash('sha1').update(fs.readFileSync(path.join(APP, 'textures', file))).digest('hex')) stop(`app/textures/half/${file} is not made from app/textures/${file}: python3 scripts/half_textures.py`);
+  take.add(`textures/half/${file}`);
+}
 for (const rel of take) if (!fs.existsSync(path.join(APP, rel))) stop(`app/${rel}: is not there`);
 
 let engine = fs.existsSync(ENGINE) ? fs.readFileSync(ENGINE, 'utf8') : '';

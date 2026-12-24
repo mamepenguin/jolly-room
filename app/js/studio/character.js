@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { materialsOf, packFile } from '../core/config.js';
 import { growFur } from './fur.js';
+import { recall } from './keep.js';
 import { MaterialLibrary } from './materials.js';
 
 const JOINTS = ['Character_Root', 'Joint_Arm_L', 'Joint_Arm_R', 'Leg_L', 'Leg_R', 'Ear_L', 'Ear_R', 'Joint_Elbow_L', 'Joint_Elbow_R'];
@@ -23,7 +24,7 @@ export async function loadCharacter(pack) {
   const names = pack.names;
   const match = Object.fromEntries(MATCHERS.map((k) => [k, new RegExp(names[k])]));
   const [gltf, listed, sets] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(packFile(pack, pack.glb)), json(packFile(pack, pack.materialsFile)), json(`${TEXTURES}textures.json`),
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(packFile(pack, pack.glb)), json(packFile(pack, pack.materialsFile)), json(`${TEXTURES}textures.json`), recall(),
   ]);
   const drawn = new Set();
   gltf.scene.traverse((o) => { if (o.isMesh) drawn.add(o.material.name); });

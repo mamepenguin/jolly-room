@@ -2,6 +2,7 @@
 // The layers of fur.js run edge-on there and can only show a translucent band.
 import * as THREE from 'three';
 import { LIGHT_PARS } from './glsl.js';
+import { keep } from './keep.js';
 import { SKIN_PARS } from './materials.js';
 
 
@@ -78,6 +79,16 @@ function plant(skin, count) {
   return to;
 }
 
+/** plant(), remembered for the next visit. */
+function planted(mesh, count) {
+  const { attributes, index } = mesh.geometry;
+  const read = ['position', 'normal', '_skin', '_flow'].flatMap((n) => {
+    const a = attributes[n];
+    return [a.isInterleavedBufferAttribute ? a.data.array : a.array, `${n}|${a.itemSize}|${a.normalized}|${a.offset ?? 0}|${a.data?.stride ?? 0}`];
+  });
+  return keep(`strands:${mesh.name}|${count}`, [String(plant), String(count), index.array, ...read], () => plant(mesh.geometry, count));
+}
+
 /**
  * @param {THREE.Mesh} mesh  the skin the fur grows on
  * @param {object} F  pack.json "fur"
@@ -89,7 +100,7 @@ export function growStrands(mesh, F, uniforms, tier, pile) {
   // what of the hairs may stand on the outline, so that it is as dense however many there are
   const few = (n) => Math.min(1, outline / n);
   const g = new THREE.InstancedBufferGeometry();
-  for (const [k, v] of Object.entries(plant(mesh.geometry, count))) g.setAttribute(k, new THREE.InstancedBufferAttribute(v, v.length / count));
+  for (const [k, v] of Object.entries(planted(mesh, count))) g.setAttribute(k, new THREE.InstancedBufferAttribute(v, v.length / count));
   const along = [], index = [];
   for (let i = 0; i <= STEPS; i++) along.push(i / STEPS, -1, i / STEPS, 1);
   for (let i = 0; i < STEPS; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);

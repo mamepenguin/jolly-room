@@ -707,3 +707,6 @@ if __name__ == '__main__':
         for part in ex.map(run, ONLY or list(SETS)):
             META.update(part)
     json.dump(META, open(p, 'w', encoding='utf-8'), indent=1, sort_keys=True)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'scripts'))
+    from half_textures import make
+    make(OUT)

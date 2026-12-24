@@ -521,7 +521,9 @@ export class MaterialLibrary {
     if (!this.textures.has(file)) {
       const slot = { value: null };
       this.textures.set(file, slot);
-      this.waits.push(loadTexture(new URL(`${file}.webp`, this.tex.base).href, { max: this.tex.max, aniso: this.tex.aniso, ...opts }).then((t) => { slot.value = t; return this.tex.put?.(t); }));
+      // scripts/half_textures.py made the small copy
+      const small = this.tex.small && this.tex.sets[file.slice(0, file.lastIndexOf('_'))]?.half;
+      this.waits.push(loadTexture(new URL(`${small ? 'half/' : ''}${file}.webp`, this.tex.base).href, { max: this.tex.max, aniso: this.tex.aniso, ...opts }).then((t) => { slot.value = t; return this.tex.put?.(t); }));
     }
     return this.textures.get(file);
   }

@@ -178,6 +178,7 @@ node scripts/export_space.mjs duck
 ```sh
 node ../new-kit/scripts/update_room.mjs . --dry     # 何が替わるかを見るだけ
 node ../new-kit/scripts/update_room.mjs .           # 替える。前のファイルは before-update-1/ に残る
+python3 scripts/half_textures.py                    # スマホ向けの小さい画像を作る（Pillow が必要）
 node scripts/export_space.mjs duck                  # 変わったファイルの名前が出る
 ```
 

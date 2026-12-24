@@ -1,6 +1,6 @@
 // What the room costs on this very device: five taps on the clock show and hide it. A phone has no console, and no other machine tells how it fares.
 /** The kit's version, the number at the top of CHANGES.md: tells whether a page put up again is the one that runs. */
-export const VERSION = 10;
+export const VERSION = 11;
 
 const TAPS = 5, WITHIN = 2500, WINDOW = 120, LATE = 1 / 50;
 const s = (ms) => `${(ms / 1000).toFixed(1)}秒`, mb = (n) => `${(n / 1e6).toFixed(1)}MB`;
@@ -21,7 +21,7 @@ export function makeMeter({ over, more, measure }) {
       `版 ${VERSION}`,
       `表示まで ${s(marks.shown ?? 0)}`,
       ` ${files.length ? `ファイル ${s(last)} / ` : ''}画像 ${s(marks.pictures ?? 0)} / 描画の準備 ${s(marks.programs ?? 0)} / 組み立て ${s(marks.furnished ?? 0)}`,
-      ...(files.length ? [` 通信 ${mb(sum('transferSize'))}（全体 ${mb(sum('encodedBodySize'))}、${files.length}個）`] : []),
+      files.length ? ` 通信 ${mb(sum('transferSize'))}（全体 ${mb(sum('encodedBodySize'))}、${files.length}個）` : ` 通信の記録なし（ブラウザの記録 ${performance.getEntriesByType('resource').length}件）`,
     ];
   }
   function draw() {

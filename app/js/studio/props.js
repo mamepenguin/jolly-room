@@ -249,7 +249,8 @@ export function buildProps(pack, { root, scene, lib, frameOf }) {
       const p = new THREE.Vector3(...f.origin).addScaledVector(right, P.on.offset[0]).addScaledVector(fwd, P.on.offset[2]);
       p.y += P.on.offset[1];
       root.traverse((o) => { if (o.isMesh && shown(o)) solid.push(o); });
-      const hit = new THREE.Raycaster(p.clone().setY(p.y + DROP), DOWN, 0, 2 * DROP).intersectObjects(solid, false)[0];
+      const column = new THREE.Box3(new THREE.Vector3(p.x, p.y - DROP, p.z), new THREE.Vector3(p.x, p.y + DROP, p.z)).expandByScalar(0.001);
+      const hit = new THREE.Raycaster(p.clone().setY(p.y + DROP), DOWN, 0, 2 * DROP).intersectObjects(within(solid, column), false)[0];
       if (!hit) throw new Error(`${where}.on: nothing to put it on within ${DROP} m of ${P.on.offset.join(', ')} from ${P.on.kind} place ${P.on.place}`);
       at = [p.x, hit.point.y, p.z]; rot = [rot[0], rot[1] + f.yawDeg, rot[2]];
     }

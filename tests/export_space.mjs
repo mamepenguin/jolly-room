@@ -37,7 +37,7 @@ async function tour(id) {
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) said.push(m.text()); });
   page.on('response', (r) => { if (r.status() >= 400) said.push(`${r.status()} ${new URL(r.url()).pathname}`); });
   for (const [date, weather] of SKIES) {
-    await page.goto(`http://127.0.0.1:${server.address().port}/${id}/index.html?date=${date}&weather=${weather}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/${id}/index.html?date=${date}&weather=${weather}&quality=${date === SKIES[0][0] ? 'phone' : 'desk'}`);
     const state = await page.waitForFunction(() => ['loaded', 'failed'].includes(window.__museStatus) && window.__museStatus, null, { timeout: 45000 }).then((h) => h.jsonValue(), () => 'slow');
     if (state !== 'loaded') { said.push(`${date} ${weather}: ${state}`); break; }
     for (const h of HOURS) { await page.evaluate((t) => window.__museLife.setTime(t), h); await page.waitForTimeout(250); }
@@ -61,6 +61,10 @@ try {
   check('a second export takes the place of the first', again.status === 0, again.stderr);
   fs.mkdirSync(path.join(at, 'mine')); fs.writeFileSync(path.join(at, 'mine/index.html'), 'mine');
   check('a folder that is no export is left alone', write(ids[0], 'mine').status !== 0 && fs.readFileSync(path.join(at, 'mine/index.html'), 'utf8') === 'mine', 'overwritten');
+  fs.appendFileSync(path.join(at, 'app/textures/floor_oak_d.webp'), 'x');
+  const old = write(ids[0]);
+  check('a picture changed without its small copy is not exported', old.status !== 0 && /half_textures\.py/.test(old.stderr), old.stderr || old.stdout);
+  fs.copyFileSync(path.join(from, 'app/textures/floor_oak_d.webp'), path.join(at, 'app/textures/floor_oak_d.webp'));
   fs.appendFileSync(path.join(at, 'app/js/core/mood.js'), '\n// changed\n');
   const stale = write(ids[0]);
   check('an engine older than app/js is not used', stale.status !== 0 && /bundle\.mjs/.test(stale.stderr), stale.stderr || stale.stdout);
