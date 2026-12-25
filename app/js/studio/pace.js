@@ -28,6 +28,39 @@ export function viewAt(far, was) {
   return VIEWS.find(([, to], i) => far < to * (i === from ? LEAVE : 1))[0];
 }
 
+const DAY = 864e5;
+// a device left with this much of the usual pixels for the whole room does without the turf's pile
+const SCANT = 0.7;
+
+/**
+ * What an earlier visit found on this device, for a day: a phone that was hot or short of power yesterday may not be so today.
+ * A device that was left with few pixels is `bare` for a day, and looks for its share anew without what was taken away.
+ * @param {{pixels: number, base: number, store: {getItem, setItem}, key?: string, now?: () => number}} o  pixels: the most the device draws; base: the usual budget
+ * @returns {{kept: Object<string, number>, keep(shares): void, bare: boolean, onBare(take: () => void): void}}  onBare: take is called if a later share leaves the device with few
+ */
+export function paceNotes({ pixels, base, store, key = 'muse.pace', now = Date.now }) {
+  let kept = {}, bare = 0, taken = () => {}, stale = false;
+  try {
+    const n = JSON.parse(store.getItem(key) ?? 'null');
+    // a share is of the budget it was found under; a note that names none was found under the usual one
+    if (n && now() - n.at < DAY && Object.values(n.kept).every((s) => s > 0 && s <= 1)) kept = Object.fromEntries(Object.entries(n.kept).map(([view, s]) => [view, Math.min(1, s * (n.pixels ?? base) / pixels)]));
+    if (n && now() - n.bare < DAY) bare = n.bare;
+  } catch { /* no storage: it is found anew */ }
+  const scant = (shares) => shares.home * pixels < SCANT * base;
+  const save = (shares) => { try { store.setItem(key, JSON.stringify({ at: now(), kept: shares, pixels, ...(bare && { bare }) })); } catch { /* the same */ } };
+  if (!bare && scant(kept)) { bare = now(); kept = {}; save(kept); }
+  return {
+    kept,
+    get bare() { return Boolean(bare); },
+    onBare(take) { taken = take; },
+    keep(shares) {
+      // what is found on the visit that takes it away was begun with it: the next visit looks again
+      if (!bare && scant(shares)) { bare = now(); stale = true; taken(); }
+      save(stale ? {} : shares);
+    },
+  };
+}
+
 /**
  * @param {{kept?: Object<string, number>, keep?: (shares: Object<string, number>) => void, least?: number}} o  kept: the shares an earlier visit found, by view; keep: is given them when one is found; least: the lowest share
  * @returns {{share: number, tick(dt: number): boolean, view(name: string): boolean, stand(far: number): boolean}}

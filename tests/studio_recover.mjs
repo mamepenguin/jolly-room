@@ -2,7 +2,7 @@
 // arrive, a graphics context taken away and given back.
 //   node tests/studio_recover.mjs URL [INSTANCE]      URL = the page with no query
 import { chromium } from './browser.mjs';
-import { makePace, viewAt } from '../app/js/studio/pace.js';
+import { makePace, paceNotes, viewAt } from '../app/js/studio/pace.js';
 import { makeEase } from '../app/js/studio/ease.js';
 
 const [url, instance = 'jolly'] = process.argv.slice(2);
@@ -91,6 +91,25 @@ const older = (s) => (14.9 + 23.6 * s) / 1000;
 const ends = (cap, opts) => { const pace = makePace(opts); for (let t = 0; t < 180;) { const dt = older(pace.share * cap / 0.9e6); t += dt; pace.tick(dt); } return pace.share * cap; };
 const small = ends(0.9e6, {}), large = ends(1.6e6, { least: 0.34 * 0.9 / 1.6 });
 check('with a larger cap a slow tablet still comes down to as few pixels', large <= small * 1.05, { small, large });
+// a device left with few pixels does without the turf, for a day
+const DAY = 864e5, box = () => { let v = null; return { getItem: () => v, setItem: (_, x) => { v = x; }, read: () => JSON.parse(v) }; };
+const notesOf = (store, now = 1e12) => { const n = paceNotes({ pixels: 1.6e6, base: 0.9e6, store, now: () => now }); n.cut = 0; n.onBare(() => { n.cut++; }); return n; };
+const shelf = box(), opened = notesOf(shelf);
+opened.keep({ home: 0.6 }); opened.keep({ home: 0.6, close: 0.2 });
+check('a little less than the usual pixels, or few from close by, leaves the turf', !opened.bare && opened.cut === 0, { bare: opened.bare });
+opened.keep({ home: 0.3 }); opened.keep({ home: 0.3, close: 0.3 });
+check('few pixels for the whole room take it, once, and what was found with it is not kept', opened.bare && opened.cut === 1 && Object.keys(shelf.read().kept).length === 0, { cut: opened.cut, saved: shelf.read() });
+const again = notesOf(shelf, 1e12 + 3600e3); again.keep({ home: 0.7 });
+check('the next visit that day is without it from the start and keeps what it finds', again.bare && again.cut === 0 && shelf.read().kept.home === 0.7, shelf.read());
+check('a day later it stands again', !notesOf(shelf, 1e12 + DAY + 1).bare, shelf.read());
+const before = box(); before.setItem('', JSON.stringify({ at: 1e12, kept: { home: 0.5 } }));
+const updated = notesOf(before);
+check('what an older version found counts, and the search begins anew', updated.bare && !updated.kept.home && before.read().bare === 1e12, { saved: before.read() });
+for (const [what, frame, want] of [['a slow tablet ends up without it', older, true], ['a tablet that keeps up does not', () => 1 / 60, false]]) {
+  const notes = notesOf(box()), pace = makePace({ least: 0.34 * 0.9 / 1.6, keep: notes.keep }); pace.view('home');
+  for (let t = 0; t < 120;) { const dt = frame(pace.share * 1.6 / 0.9); t += dt; pace.tick(dt); }
+  check(what, notes.bare === want, { share: pace.share });
+}
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const open = async (at, before = async () => {}) => {
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
@@ -194,7 +213,7 @@ const caps = async () => {
     ['a phone draws what it did', { width: 402, height: 874 }, { width: 402, height: 748 }, 0.9e6],
     ['a tablet draws up to 1.6 million pixels', { width: 744, height: 1133 }, { width: 744, height: 987 }, 1.6e6],
     ['a tablet with a narrow page too', { width: 1024, height: 1366 }, { width: 500, height: 900 }, 1.6e6],
-    ['what was found under the smaller cap counts as the same pixels', { width: 744, height: 1133 }, { width: 744, height: 987 }, 0.45e6, { home: 0.5 }],
+    ['what was found under the smaller cap counts as the same pixels', { width: 744, height: 1133 }, { width: 744, height: 987 }, 0.72e6, { home: 0.8 }],
   ]) {
     const context = await browser.newContext({ screen, viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const page = await context.newPage();
@@ -206,8 +225,25 @@ const caps = async () => {
     check(what, Math.abs(got / want - 1) < 0.01, { got, want });
     if (kept) {
       const fur = await page.evaluate(() => window.__studio.tier.share());
-      check('and the same pixels carry the same fur', Math.abs(fur - 0.5 * 0.56) < 0.01, fur);
+      check('and the same pixels carry the same fur', Math.abs(fur - 0.8 * 0.56) < 0.01, fur);
     }
+    await context.close();
+  }
+};
+
+const turf = async () => {
+  for (const [what, home, want] of [['a room opens with its turf standing', null, true], ['a device left with few pixels opens without it', 0.5, false]]) {
+    const context = await browser.newContext({ screen: { width: 744, height: 1133 }, viewport: { width: 744, height: 987 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    if (home) await page.addInitScript((k) => localStorage.setItem('muse.pace', JSON.stringify({ at: Date.now(), kept: k })), { home });
+    await page.goto(`${url}?instance=${instance}&seed=3&weather=sunny&date=2026-04-10&at=12:30`);
+    await page.waitForFunction(() => window.__museStatus === 'loaded');
+    const seen = await page.evaluate(() => {
+      const piles = { turf: [], rug: [] };
+      window.__studio.scene.traverse((o) => { const m = o.isMesh && /^(turf|rug).*_Shell$/.exec(o.material.name); if (m) piles[m[1]].push(o.visible); });
+      return piles;
+    });
+    check(what, seen.turf.length && seen.turf.every((v) => v === want) && seen.rug.every(Boolean), seen);
     await context.close();
   }
 };
@@ -247,6 +283,7 @@ const refused = async () => {
 await Promise.all([black(), dark(), lost(), hurried(), restored()]);
 await tablet();
 await caps();
+await turf();
 await refused();
 await browser.close();
 const failed = results.filter((ok) => !ok).length;

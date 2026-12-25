@@ -15,7 +15,7 @@ import { checkRoom } from './check.js';
 import { composeLook, expandLooks } from './looks.js';
 import { makeSteam } from './steam.js';
 import { makeDesktop } from './desktop.js';
-import { makePace, LEAST } from './pace.js';
+import { makePace, paceNotes, LEAST } from './pace.js';
 import { makeParts } from './parts.js';
 import { makeEase } from './ease.js';
 import { makeUploads } from './uploads.js';
@@ -28,18 +28,6 @@ async function json(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${new URL(url).pathname}: ${res.status} ${res.statusText}`);
   return res.json();
-}
-
-const NOTES = 'muse.pace', DAY = 864e5;
-/** What pace.js found on this device, for a day: a phone that was hot or short of power yesterday may not be so today. */
-function paceNotes({ pixels, base }) {
-  let kept = {};
-  try {
-    const n = JSON.parse(localStorage.getItem(NOTES) ?? 'null');
-    // a share is of the budget it was found under; a note that names none was found under the usual one
-    if (n && Date.now() - n.at < DAY && Object.values(n.kept).every((s) => s > 0 && s <= 1)) kept = Object.fromEntries(Object.entries(n.kept).map(([view, s]) => [view, Math.min(1, s * (n.pixels ?? base) / pixels)]));
-  } catch { /* no storage: it is found anew */ }
-  return { kept, keep(shares) { try { localStorage.setItem(NOTES, JSON.stringify({ at: Date.now(), kept: shares, pixels })); } catch { /* the same */ } } };
 }
 
 /** What the device can carry: a phone or tablet draws the same picture with fewer hairs and textures of half the size, and no more pixels than its battery is worth; a tablet's larger screen would show the lack, so it may draw more.
@@ -62,7 +50,10 @@ export function pickTier() {
  */
 export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, words }) {
   const own = pickTier(), more = own.pixels / own.base;
-  const pace = new URLSearchParams(location.search).has('quality') ? null : makePace({ ...paceNotes(own), least: LEAST / more });
+  // the getter of localStorage itself throws where storage is refused
+  const store = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) };
+  const notes = new URLSearchParams(location.search).has('quality') ? null : paceNotes({ ...own, store });
+  const pace = notes && makePace({ ...notes, least: LEAST / more });
   const tier = { ...own, share: () => Math.min(1, (pace?.share ?? 1) * more) * (own.hairs ?? 1) };
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = false;
@@ -109,6 +100,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     if (spec[name].fine) o.renderOrder = 1 + fine.indexOf(name) / fine.length;
     if (spec[name].shell) shells.push(o);
   });
+  const turf = [];
   for (const o of shells) {
     const { material, layers } = lib.shell(o.material.name, tier.shells);
     const g = new THREE.InstancedBufferGeometry();
@@ -117,7 +109,10 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     const m = new THREE.Mesh(g, material);
     m.name = `${o.name}_Pile`; m.frustumCulled = false; m.raycast = () => {};
     o.add(m);
+    if (spec[o.material.name].shell === 'grass') turf.push(m);
   }
+  const strip = () => { for (const m of turf) m.visible = false; };
+  if (notes?.bare) strip(); else notes?.onBare(strip);
   scene.add(root);
 
   // places: an anchor name, { anchor, offset } in the anchor's axes, or { at, yawDeg }
@@ -374,7 +369,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     ready: scenery, pictures, programs,
     /** How often the light map had to be drawn again, and pictures handed to the GPU another way. */
     redone: () => [rig.redone, uploads.again, uploads.tried.join(' ')],
-    kept: () => `画像の読み方 ${readAs}\n${keptLine()}`,
+    kept: () => `画像の読み方 ${readAs}\n${keptLine()}${turf.length ? `\n芝の立体: ${turf[0].visible ? 'あり' : 'なし（画素が少ないため）'}` : ''}`,
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
     pace, ease: pace && tier.name === 'phone' ? makeEase() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },
