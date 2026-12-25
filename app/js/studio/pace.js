@@ -5,7 +5,9 @@
 // just about one refresh so cost no pixels for good. A share that has proved itself is kept for the view
 // it was found in, so the picture does not pump. While that is smooth a little more is tried now and then:
 // a phone low on power or hot takes three times as long for the same picture, and only for a while.
-const FRAMES = 60, SLOW = 1 / 54, STEP = 0.78, LEAST = 0.34, GAIN = 0.92, ROUNDS = 2, PLAIN = 0.75;
+const FRAMES = 60, SLOW = 1 / 54, STEP = 0.78, GAIN = 0.92, ROUNDS = 2, PLAIN = 0.75;
+/** The fewest pixels a picture is given, as a share of the usual budget. */
+export const LEAST = 0.34;
 // a window ends sooner when its frames are long: nobody should look at them for three seconds
 const ENOUGH = 24, LONG = 0.8, SMOOTH = 1 / 60;
 // seconds without another try after one in vain: the load had passed, or the frames are capped; longer each time
@@ -27,11 +29,11 @@ export function viewAt(far, was) {
 }
 
 /**
- * @param {{kept?: Object<string, number>, keep?: (shares: Object<string, number>) => void}} o  kept: the shares an earlier visit found, by view; keep: is given them when one is found
+ * @param {{kept?: Object<string, number>, keep?: (shares: Object<string, number>) => void, least?: number}} o  kept: the shares an earlier visit found, by view; keep: is given them when one is found; least: the lowest share
  * @returns {{share: number, tick(dt: number): boolean, view(name: string): boolean, stand(far: number): boolean}}
  *   tick: seconds since the last frame; view: which of its views the page now shows; stand: the same, told by how far off the camera is (m); each is true when the share has just changed
  */
-export function makePace({ kept: known = {}, keep = () => {} } = {}) {
+export function makePace({ kept: known = {}, keep = () => {}, least = LEAST } = {}) {
   let seen = [], skip = 45;            // the first seconds are spent compiling shaders and loading light
   let gaveAt = Infinity, rest = 0, passed = 0, capped = 0, up = { wait: SOON, vain: 0 };
   let name = '', kept = 1, state;      // state: what the next measured window is for
@@ -50,7 +52,7 @@ export function makePace({ kept: known = {}, keep = () => {} } = {}) {
   const watch = (mid) => {
     if (mid < SLOW && kept < 1 && up.wait <= 0) return show(Math.min(1, kept / STEP), rise);
     if (mid > gaveAt * WORSE && mid > SLOW) rest = 0;
-    if (mid < SLOW || rest > 0 || kept <= LEAST) return false;
+    if (mid < SLOW || rest > 0 || kept <= least) return false;
     return descend([])(mid);
   };
   const rise = (mid) => {
@@ -69,7 +71,7 @@ export function makePace({ kept: known = {}, keep = () => {} } = {}) {
   };
   const descend = (steps) => (mid) => {
     const all = [...steps, { share: pace.share, mid }];
-    if (all.length === 1 || (mid >= SLOW && pace.share > LEAST)) return show(Math.max(LEAST, pace.share * Math.min(STEP, SMOOTH / mid)), descend(all));
+    if (all.length === 1 || (mid >= SLOW && pace.share > least)) return show(Math.max(least, pace.share * Math.min(STEP, SMOOTH / mid)), descend(all));
     if (mid >= all[0].mid * GAIN) return giveUp(all[0].mid);
     const low = all.at(-1);
     return mid < SLOW ? settle(low, all[0].mid) : climb(low, all[0].mid);

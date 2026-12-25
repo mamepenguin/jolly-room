@@ -15,7 +15,7 @@ import { checkRoom } from './check.js';
 import { composeLook, expandLooks } from './looks.js';
 import { makeSteam } from './steam.js';
 import { makeDesktop } from './desktop.js';
-import { makePace } from './pace.js';
+import { makePace, LEAST } from './pace.js';
 import { makeParts } from './parts.js';
 import { makeEase } from './ease.js';
 import { makeUploads } from './uploads.js';
@@ -32,20 +32,28 @@ async function json(url) {
 
 const NOTES = 'muse.pace', DAY = 864e5;
 /** What pace.js found on this device, for a day: a phone that was hot or short of power yesterday may not be so today. */
-function paceNotes() {
+function paceNotes({ pixels, base }) {
   let kept = {};
-  try { const n = JSON.parse(localStorage.getItem(NOTES) ?? 'null'); if (n && Date.now() - n.at < DAY && Object.values(n.kept).every((s) => s > 0 && s <= 1)) kept = n.kept; } catch { /* no storage: it is found anew */ }
-  return { kept, keep(shares) { try { localStorage.setItem(NOTES, JSON.stringify({ at: Date.now(), kept: shares })); } catch { /* the same */ } } };
+  try {
+    const n = JSON.parse(localStorage.getItem(NOTES) ?? 'null');
+    // a share is of the budget it was found under; a note that names none was found under the usual one
+    if (n && Date.now() - n.at < DAY && Object.values(n.kept).every((s) => s > 0 && s <= 1)) kept = Object.fromEntries(Object.entries(n.kept).map(([view, s]) => [view, Math.min(1, s * (n.pixels ?? base) / pixels)]));
+  } catch { /* no storage: it is found anew */ }
+  return { kept, keep(shares) { try { localStorage.setItem(NOTES, JSON.stringify({ at: Date.now(), kept: shares, pixels })); } catch { /* the same */ } } };
 }
 
-/** What the device can carry: a phone draws the same picture with fewer hairs and textures of half the size, and no more pixels than its battery is worth; a tablet's larger screen would show the lack. */
+/** What the device can carry: a phone or tablet draws the same picture with fewer hairs and textures of half the size, and no more pixels than its battery is worth; a tablet's larger screen would show the lack, so it may draw more.
+ * pixels: the most it draws; base: the usual budget for a page of this size, which the hairs and the fewest pixels go by. */
 export function pickTier() {
   const q = new URLSearchParams(location.search).get('quality');
   const touch = matchMedia('(pointer: coarse)').matches;
   const name = q === 'phone' || q === 'desk' ? q : touch ? 'phone' : 'desk';
+  const base = Math.min(1.6e6, Math.max(0.9e6, window.innerWidth * window.innerHeight * 1.2));
+  // the screen, not the page: a tablet's page may be as narrow as a phone's
+  const tablet = Math.min(screen.width, screen.height) >= 600;
   return name === 'phone'
-    ? { name, max: 1024, atlas: 2048, shells: 0.5, samples: 4, env: 128, pixels: Math.min(1.6e6, Math.max(0.9e6, window.innerWidth * window.innerHeight * 1.2)), hairs: 0.56, ratio: 2.5, sky: 0.34, skyEvery: 3 }
-    : { name, max: 2048, atlas: 2048, shells: 1, samples: 4, env: 256, pixels: 5.0e6, ratio: 2, sky: 0.45 };
+    ? { name, max: 1024, atlas: 2048, shells: 0.5, samples: 4, env: 128, pixels: tablet ? 1.6e6 : base, base, hairs: 0.56, ratio: 2.5, sky: 0.34, skyEvery: 3 }
+    : { name, max: 2048, atlas: 2048, shells: 1, samples: 4, env: 256, pixels: 5.0e6, base: 5.0e6, ratio: 2, sky: 0.45 };
 }
 
 /**
@@ -53,8 +61,9 @@ export function pickTier() {
  * @returns the contract main.js expects of a room, plus `postfx` and `setCharacter`
  */
 export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, words }) {
-  const pace = new URLSearchParams(location.search).has('quality') ? null : makePace(paceNotes());
-  const own = pickTier(), tier = { ...own, share: () => (pace?.share ?? 1) * (own.hairs ?? 1) };
+  const own = pickTier(), more = own.pixels / own.base;
+  const pace = new URLSearchParams(location.search).has('quality') ? null : makePace({ ...paceNotes(own), least: LEAST / more });
+  const tier = { ...own, share: () => Math.min(1, (pace?.share ?? 1) * more) * (own.hairs ?? 1) };
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = false;
   const [gltf, listed, manifest, sets] = await Promise.all([

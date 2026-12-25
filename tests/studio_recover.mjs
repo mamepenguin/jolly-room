@@ -86,6 +86,11 @@ for (let look = 0; look < 12; look++) for (const [view, full] of [['home', 9], [
 }
 check('nor is the search begun anew with every short look', !late.length, late);
 
+// an iPad of two generations ago: 38.5 ms with 900 000 pixels, 26.7 ms with half as many
+const older = (s) => (14.9 + 23.6 * s) / 1000;
+const ends = (cap, opts) => { const pace = makePace(opts); for (let t = 0; t < 180;) { const dt = older(pace.share * cap / 0.9e6); t += dt; pace.tick(dt); } return pace.share * cap; };
+const small = ends(0.9e6, {}), large = ends(1.6e6, { least: 0.34 * 0.9 / 1.6 });
+check('with a larger cap a slow tablet still comes down to as few pixels', large <= small * 1.05, { small, large });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const open = async (at, before = async () => {}) => {
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
@@ -183,6 +188,30 @@ const restored = async () => {
   await survivesLoss(page, 'the picture is the same after the graphics context was lost');
   await page.close();
 };
+// canvas sizes on the screens measured: [screen, page], the pixels drawn
+const caps = async () => {
+  for (const [what, screen, viewport, want, kept] of [
+    ['a phone draws what it did', { width: 402, height: 874 }, { width: 402, height: 748 }, 0.9e6],
+    ['a tablet draws up to 1.6 million pixels', { width: 744, height: 1133 }, { width: 744, height: 987 }, 1.6e6],
+    ['a tablet with a narrow page too', { width: 1024, height: 1366 }, { width: 500, height: 900 }, 1.6e6],
+    ['what was found under the smaller cap counts as the same pixels', { width: 744, height: 1133 }, { width: 744, height: 987 }, 0.45e6, { home: 0.5 }],
+  ]) {
+    const context = await browser.newContext({ screen, viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    if (kept) await page.addInitScript((k) => localStorage.setItem('muse.pace', JSON.stringify({ at: Date.now(), kept: k })), kept);
+    await page.goto(`${url}?instance=${instance}&seed=3&weather=sunny&date=2026-04-10&at=12:30`);
+    await page.waitForFunction(() => window.__museStatus === 'loaded');
+    await page.waitForTimeout(300);
+    const got = await page.evaluate(() => document.querySelector('canvas').width * document.querySelector('canvas').height);
+    check(what, Math.abs(got / want - 1) < 0.01, { got, want });
+    if (kept) {
+      const fur = await page.evaluate(() => window.__studio.tier.share());
+      check('and the same pixels carry the same fur', Math.abs(fur - 0.5 * 0.56) < 0.01, fur);
+    }
+    await context.close();
+  }
+};
+
 // An iPad asks for pages as a Mac does; only the touch screen tells them apart
 const tablet = async () => {
   const context = await browser.newContext({ viewport: { width: 640, height: 400 }, hasTouch: true, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15' });
@@ -217,6 +246,7 @@ const refused = async () => {
 };
 await Promise.all([black(), dark(), lost(), hurried(), restored()]);
 await tablet();
+await caps();
 await refused();
 await browser.close();
 const failed = results.filter((ok) => !ok).length;

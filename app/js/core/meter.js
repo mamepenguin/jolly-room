@@ -1,6 +1,6 @@
 // What the room costs on this very device: five taps on the clock show and hide it. A phone has no console, and no other machine tells how it fares.
 /** The kit's version, the number at the top of CHANGES.md: tells whether a page put up again is the one that runs. */
-export const VERSION = 13;
+export const VERSION = 14;
 
 const TAPS = 5, WITHIN = 2500, WINDOW = 120, LATE = 1 / 50;
 const s = (ms) => `${(ms / 1000).toFixed(1)}秒`, mb = (n) => `${(n / 1e6).toFixed(1)}MB`;
