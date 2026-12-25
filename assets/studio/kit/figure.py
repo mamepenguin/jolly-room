@@ -183,9 +183,30 @@ class Figure:
         d = a[-1] - a[0]
         return (p - a[0]) @ d / (d @ d)
 
-    def weights(self, p, arm_only=None, part=None):
+    def arm_share(self, p, k):
+        """How much of arm k's turn a point of the arm or its sleeve takes: with flesh, its root turns no further than the shoulder round it."""
+        T = self.s['flesh']['share']
+        return T + (1 - T) * smooth(0.02, 0.40, self.along(p, k))
+
+    def shoulder_share(self, p, k):
+        """How much of arm k's turn the trunk round the shoulder takes. It fades out below the joint: a side that
+        followed the arm all the way down would be drawn into a web."""
+        F = self.s['flesh']
+        side = [1, 1, 1] if k == 0 else [-1, 1, 1]
+        j = np.array(self.s['joints']['Joint_Arm'], float) * side
+        d = np.array([0.07, -0.07, -0.02]) * side
+        t = np.clip((p - j) @ d / (d @ d), 0, 1)
+        far = np.linalg.norm(p - j - t[:, None] * d, axis=1)
+        share = F['share'] * smooth(F['reach'], 0.07, far) * smooth(j[1] - F['below'], j[1] - 0.02, p[:, 1])
+        if F.get('above'):
+            share *= smooth(j[1] + F['above'], j[1] - 0.02, p[:, 1])
+        return np.where((p[:, 0] * side[0] > 0.1) & (share > 0.004), share, 0.0)
+
+    def weights(self, p, arm_only=None, part=None, flesh=True):
         """(bone, 0, share): what is not carried by a limb goes with the body. arm_only: 0|1, a sleeve.
-        part: for each point of the skin the arm (1|2) it belongs to, 0 for the trunk."""
+        part: for each point of the skin the arm (1|2) it belongs to, 0 for the trunk.
+        flesh: False for whose limb a point is, which the lie of the pile and the cuts of its plan go by."""
+        flesh = flesh and self.s.get('flesh')
         n = len(p)
         out = np.zeros((n, 3))
         body = self.torso(p)
@@ -199,16 +220,20 @@ class Figure:
         for k, a in enumerate(self.arms):
             if arm_only != k:
                 continue
-            give(1 + k, smooth(0.10, 0.40, self.along(p, k)))
+            give(1 + k, self.arm_share(p, k) if flesh else smooth(0.10, 0.40, self.along(p, k)))
         if arm_only is None:
             for k in range(2):
                 sgn = 1 if k == 0 else -1
                 give(3 + k, smooth(J['Leg'][1] + 0.055, J['Leg'][1] - 0.060, p[:, 1]) * smooth(-0.012, 0.045, p[:, 0] * sgn))
             for k, e in enumerate(self.ears):
                 give(5 + k, smooth(0.0, 0.05, body) * smooth(0.05, 0.0, e(p)))
+            for k in range(2 if flesh else 0):
+                give(1 + k, self.shoulder_share(p, k))
         out[:, 2] = best
         if part is not None:
             out[part > 0, 0], out[part > 0, 2] = part[part > 0], 1.0
+            for k in range(2 if flesh else 0):
+                out[part == 1 + k, 2] = self.arm_share(p[part == 1 + k], k)
         return out
 
     def fold(self, p, k):
@@ -283,11 +308,7 @@ class Figure:
         parts = [self.sheet(self.trunk, *self.around_trunk(), round(whole * 0.76))]
         v, f, n = self.sheet(self.arms[0], lo, hi, round(whole * 0.14))
         # what never leaves the shoulder needs no skin
-        ball = np.array(self.s['joints']['Joint_Arm'])
-        out = [np.zeros(len(v), bool)]
-        for lift, side in ((0, 0), (1.2, 0), (2.4, 0), (0, -0.5), (1.2, -0.5), (2.4, -0.5), (0, 0.9), (1.4, 0.9), (2.6, 0.9)):
-            out.append(self.trunk((v - ball) @ self.turned(lift, side).T + ball) > -0.022)
-        out = np.any(out, 0)
+        out = self.emerges(v)
         f = [t for t in f if any(out[i] for i in t)]
         use = np.unique([i for t in f for i in t]); new = -np.ones(len(v), int); new[use] = np.arange(len(use))
         v, n, f = v[use], n[use], [[int(new[i]) for i in t] for t in f]
@@ -298,6 +319,14 @@ class Figure:
             F += [[i + sum(map(len, V)) for i in t] for t in f]
             V.append(v); N.append(n); P.append(np.full(len(v), k))
         return np.concatenate(V), F, np.concatenate(N), np.concatenate(P)
+
+    def emerges(self, v):
+        """Which points of the left arm or its sleeve come out of the trunk in some pose of the arm."""
+        ball = np.array(self.s['joints']['Joint_Arm'])
+        out = np.zeros(len(v), bool)
+        for lift, side in ((0, 0), (1.2, 0), (2.4, 0), (0, -0.5), (1.2, -0.5), (2.4, -0.5), (0, 0.9), (1.4, 0.9), (2.6, 0.9)):
+            out |= self.trunk((v - ball) @ self.turned(lift, side).T + ball) > -0.022
+        return out
 
     def around_trunk(self):
         """The corners of a box that holds the trunk, the legs and the ears, whatever their size."""

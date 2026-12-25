@@ -1,5 +1,6 @@
 {
  "id": "late-riser",
+ "preset": true,
  "extends": "../everyday/pack.json",
  "day": {
   "must": [{ "activity": "sleep", "window": ["23:55", "08:30"] }],

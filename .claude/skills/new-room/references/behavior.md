@@ -7,7 +7,18 @@
 キャラは自分で 1 日の予定を組んで動く。予定・好み・セリフ・動きは行動パック（`packs/behaviors/<id>-day/pack.json`）にあり、`everyday`（ふつうの 1 日）→ 自分のパック、と差分で重なる。
 部屋の側は「ここで何ができるか」を役割の言葉で言うだけなので、部屋を替えても行動はそのまま使える。
 
-差分で書くので、変えるところだけ書けばよい。**セリフの一覧のような配列は、丸ごと置き換わる。**
+差分で書くので、変えるところだけ書けばよい。一覧（配列）は、キー名の後ろに `+` か `-` を付けて、足す・変える・外すだけを書く。
+
+```json
+"motion": { "random": { "pick+": [["curious", 3]], "pick-": ["yawn"] } },
+"activities+": [{ "id": "read", "label": "絵本を読む" }],
+"reactions": { "character+": [{ "id": "read", "lines+": ["この絵、すき"] }] }
+```
+
+- `+` は、同じ名前の項目があればその項目に重ね、無ければ足す。`-` には外す項目の名前を書く。何を名前と見るかは `ARCHITECTURE.md` の「パックの重ね方」
+- **キー名だけで書くと、一覧が丸ごと置き換わる。** その子だけの言葉にそっくり替えるセリフはこれでよいが、`activities` や `pick` を丸ごと書くと、キットに後から増えた行動やしぐさが入らなくなる
+
+**書いたら、まず `node scripts/check_behavior.mjs <id>`。** ブラウザなしで 1 秒もかからず、読まれないキー、無い名前、起動時に止まる間違いをまとめて言う。`wrong` は全部直す。`note` は見て、わざとならそのままでよい。手や家具の当たり方は見ないので、動きを変えたら `check_instance.mjs` と `tests/studio_ui.mjs` も流す。
 
 ## 個性（歩き方、しぐさ、性格）
 
@@ -26,17 +37,17 @@
 | 耳や腕がぴくっと動く（キャラの `rig.twitch` の部品） | `motion.micro.twitch` の `every` `amount` | [5, 12] / 0.14 | [2, 6]〜[10, 24] / 0.06〜0.24 |
 | 呼吸 | `idle`（配列なので 1 行まるごと書く） | amplitude 0.006 / speed 1.4 | 0.004〜0.009 / 1.0〜1.8 |
 | しぐさの多さ | `motion.random.every` | [45, 90] | 0.6〜1.8 倍 |
-| よくするしぐさ | `motion.random.pick`（配列なので全部写して重みを変える） | — | 重みは自由 |
+| よくするしぐさ | `motion.random.pick+`（`[動き, 重み]`。条件が付いているものは条件も書く） | — | 重みは自由 |
 | 食いしん坊、ねむがり、飽きっぽい | `day.needs.<名前>.perHour` | hunger 0.085 / sleepy 0.055 / bored 0.1 | 0.7〜1.4 倍 |
 | 好きなこと | `day.choices.<活動>.base` | — | 0.2 くらいずつ |
 | 気まぐれ | `day.noise`、`autonomy.intervalMin` | 0.6 / [4, 12] | 0.6〜1.2 / [3, 8]〜[10, 25] |
 
-- キーの名前を間違えても検査は通り、何も変わらないだけになる。表のとおりに書く
+- キーの名前を間違えても部屋は開き、何も変わらないだけになる。書いたら `node scripts/check_behavior.mjs <id>` を流す
 - **歩く速さは `speed` だけ変えない。** 歩幅は `speed / stepRate` で、脚の振り幅は別に決まっているので、片方だけだと足が滑る。小股にするなら、歩幅を縮めた比率（0.85〜1）を `legSwing` にも掛ける
 - 活動ごとの `actions` は、多くのやり方が自分のものを持つので、`motion.activities` を変えても効かないことが多い。しぐさは `motion.random` で変える
 - `day.noise` は下げない。下げると毎日同じ予定になり、点の低い活動が出なくなる
 - 次は個性に使わない: 道具を持つ動きの時間と腕の角度（手と道具がずれる）、`reach`、`walk.hop`（浮いて見えるか、家具に当たる）
-- 活動の中のやり方の好み（ギターか毛布か）は `like` だが、`activities` が配列なので全体を写すことになる。活動の好みで足りれば `day.choices` で済ませる
+- 活動の中のやり方の好み（ギターか毛布か）は `like`（`"activities+": [{ "id": "relax", "ways+": [{ "id": "guitar", "like": 2 }] }]`）。活動そのものの好みは `day.choices`
 - `day` `idle` `autonomy` を変えなくても、行動パックの `id` が違えば 1 日の予定の並びは違う
 
 のんびり屋で人なつこい子の例（`duck-day/pack.json`）:
@@ -116,12 +127,12 @@ python3 scripts/behavior_pack.py duck-day lines 釣 ギター つれ     # こ�
 ## やり方を足す
 
 今ある動きの組み合わせで足りるなら、JSON だけで足せる。書き方と例は `ARCHITECTURE.md` の「AI で新しい行動を足すとき」。
-注意: `activities` は配列なので、自分のパックに書くと**全部が置き換わる**。`everyday` の `activities` を丸ごと写し、そこへ足す。
+`"activities+": [{ "id": "<活動>", "ways+": [ … ] }]` で、元のやり方を残したまま足す。自分で作る活動・やり方・動きの名前は `my-` で始める（キットは使わないので、後の版とぶつからない）。
 
-例: 水晶玉をのぞく。部屋の居場所に `"stand": ["gaze"]` を付けるだけでも `gazeOut`（ながめる）は選ばれる。専用のセリフと動きを付けたいなら、行動パックの `roles` に言葉を足し（`"orb": "水晶玉をのぞける"`）、部屋の居場所にも同じ言葉を書いて、`window` の `ways` に次を足す:
+例: 水晶玉をのぞく。部屋の居場所に `"stand": ["gaze"]` を付けるだけでも `gazeOut`（ながめる）は選ばれる。専用のセリフと動きを付けたいなら、行動パックの `roles` に言葉を足し（`"orb": "水晶玉をのぞける"`）、部屋の居場所にも同じ言葉を書いて、`window` の `ways+` に次を書く:
 
 ```json
-{ "id": "orbGaze", "label": "水晶玉をのぞく", "pose": "stand", "at": ["orb"], "like": 1.2,
+{ "id": "my-orbGaze", "label": "水晶玉をのぞく", "pose": "stand", "at": ["orb"], "like": 1.2,
   "motion": { "loop": "gazeOut", "gaze": [0, -0.25], "actions": { "every": [6, 12], "pick": [["nod", 2], ["tilt", 2], ["curious", 1]] } },
   "arrive": { "chance": 0.7, "lines": ["今日はなにが見えるかな"] } }
 ```
@@ -143,9 +154,32 @@ python3 scripts/behavior_pack.py duck-day lines 釣 ギター つれ     # こ�
 - 体の大きさが違う子は、`keep` の姿勢と `sip` `bite` の腕の角度を書き直す（角度は `scripts/arm_ik.py` で出す）。撮り方: `holding("sip",1.8)`。仕草の名前を省くと、持っているだけの姿
 - 確かめ方: 動きの途中で止めて撮る。`node scripts/snap.mjs shots <URL> 'bow|instance=<id>&at=12:30|900x900@1||bare(); go("tidy","tableTidy"); view(60); midway("bow",1.0)'`。前と横の 2 方向から、始まり・真ん中・道具を持つ瞬間を見る
 
+## 自分の道具を使う行動
+
+手本は `examples/watering/`。鉢植えに、自作のじょうろで水をやる。1〜2 分持ったまま、水をかける、のぞき込む、うなずくを重ね、ときどき置いて休み、また取る。キットのファイルは 1 つも変えていない。
+
+| 書く所 | 手本 | 中身 |
+|---|---|---|
+| 形 | `shapes.js` → `packs/rooms/duck/` に写す | 形と、動く部分（`parts`。ここでは水） |
+| 部屋パック | `room.json` の中身を `packs/rooms/duck/pack.json` に足す | 置き場所（`props`）、使い道と近くの居場所（`roles.props`）、居場所でできること（`roles.places.*."stand+"`） |
+| 行動パック | `behavior.json` の中身を `packs/behaviors/duck-day/pack.json` に足す | 言葉（`roles`）、活動（`activities+` `day.choices` `motion.activities`）、持ち方（`motion.props`）、動き（`motion.clips`）、ひとこと |
+
+部屋パックがまだ無ければ（インスタンスの `packs.room` が `diorama` などキットの部屋を指していれば）、先に `packs/rooms/duck/pack.json` を `{ "id": "duck", "extends": "../diorama/pack.json" }` で作り、`packs.room` をそこへ向ける。キットの部屋のファイルに書くと、更新で消える。
+
+1. **言葉でつなぐ**: 道具の `can` = 持ち方の `role`、居場所の言葉 = やり方の `at`、持ち方の名前 = やり方の `uses`
+2. **置く所**: `on` は、その居場所に立つ子から見た右・上・前。手の届く点（キャラパックの `reach`）から 15cm 以内にする。遠いと、`node scripts/check_behavior.mjs duck` が何 m 届かないかを言う。上は、置く面の高さと同じにする
+3. **持つ動き**（`my-holdCan`）: 取る → `keep` の間は止まる → 戻す。取る所と戻す所では、腕は `lift` 0.95 `out` -0.3、ひじは 0 と書いておけば、置き場所に合わせて手が伸びる
+4. **持っている姿と、傾ける姿の腕**: 手を持っていきたい点を、`scripts/arm_ik.py <体の名前> x y z low --hand L` に渡して出た数を書く。点は体の中心から測る: x = 左 ÷ 倍率、y =（床からの高さ − 中心の高さ）÷ 倍率、z = 前 ÷ 倍率。倍率はインスタンスの `characterScale`（`jolly` は 0.95）、中心の高さは `jolly` で 0.71。ほかの体の中心の高さは、`reach.stand.mid` の `hand` の上の値 −（`arm_ik.py <体> --of <lift> <out> 0 0` で出る y）× 倍率
+5. **持ったままの仕草**（`my-pour`）: `"with"` を付け、腕の始まりと終わりを、持っている姿の数と同じにする
+6. **重なり**: `linger` の `for` 持つ長さ、`every` 仕草の間、`rest` 休む長さ、`pick` 仕草。置いている間は `motion.activities` の `actions` が出る
+7. **見える向き**: 壁や窓に向かって立つと、手元が体に隠れる。横顔と手が見える居場所を選び、寄りの角度を `closeFor` に書く
+
+- 手本の数は、`jolly` の体と、`diorama` のテーブルの横に合わせてある。体が違えば 2 と 4、部屋が違えば 2 と 7 を直す。体の大きさや腕を変えた子は、先に `scripts/measure_reach.mjs` で `reach` を測り直す（character.md）。古いままだと、届かないのに検査を通る
+- 確かめ方: `check_behavior.mjs` → 撮る（`holding("my-pour",2.4)` は注いでいる途中、`holding()` は持っているだけ、`midway("my-holdCan",1.3)` は取る瞬間）。見る所は、手と道具が離れていないか、道具が体や家具に入っていないか、水が鉢に落ちているか
+
 ## 新しい活動
 
-予定に載る活動そのものを増やすには、`activities` に 1 つ、`day.choices` に同じ名前の行、`motion.activities` に同じ名前の動き、の 3 つが要る。名前が合わなければ、起動時にどれが無いかを言って止まる。
+予定に載る活動そのものを増やすには、`activities+` に 1 つ、`day.choices` に同じ名前の行、`motion.activities` に同じ名前の動き、の 3 つが要る。名前が合わなければ、起動時にどれが無いかを言って止まる。
 画面のボタンにするなら `interactions` にも足す（`everyday` の `interactions.targets` が手本）。
 
 ## 思い出と置き物（`packs/memories/<id>-diary/pack.json`）

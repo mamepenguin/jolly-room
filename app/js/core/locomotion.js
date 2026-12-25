@@ -56,7 +56,7 @@ export function makeWalker({ character, group, room, gait, limbs }) {
   }
   // slowing from the current walking speed to a stop over `ease` seconds
   function stop() {
-    return { type: 'stop', from: group.position.clone(), dir: heading.clone(), v0: speed, dur: gait.ease };
+    return { type: 'stop', from: group.position.clone(), dir: heading.clone(), v0: speed, k0: amp, dur: gait.ease };
   }
   function turn(fromYaw, toYaw) {
     const d = Math.abs(wrap(toYaw - fromYaw));
@@ -244,7 +244,7 @@ export function makeWalker({ character, group, room, gait, limbs }) {
           phase += ((d - before) / stride) * Math.PI;
           const p = seg.from.clone().addScaledVector(seg.dir, d);
           group.position.set(p.x, standTransform(character, scale, p.setY(W.floorY), 0).position.y, p.z);
-          k = 1 - smooth(u);
+          k = seg.k0 * (1 - smooth(u));
         } else {
           // eased start and stop: speed ramps over `ease` seconds at each end
           const e = seg.e, T = seg.dur, t = segT;

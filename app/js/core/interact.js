@@ -27,7 +27,7 @@ export function listenTaps(dom, onTap) {
  * (>= 2 direction reversals within PET_MS starting on the character). Normal single-direction
  * camera drags and taps are left untouched.
  */
-export function listenPet(dom, hitTest, onPet) {
+export function listenPet(dom, onBody, onPet) {
   const MIN_LEG_PX = 16;
   const PET_MS = 850;
   const COOLDOWN_MS = 1800;
@@ -36,9 +36,10 @@ export function listenPet(dom, hitTest, onPet) {
   dom.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if (active) { active = null; return; }
-    const hit = hitTest(e.clientX, e.clientY);
-    if (hit?.kind !== 'character') return;
-    active = { id: e.pointerId, startX: e.clientX, anchorX: e.clientX, dir: 0, flips: 0, t0: performance.now(), fired: false };
+    // every turn of the view starts here: the room is not tested until the strokes make a rub
+    const stillThere = onBody(e.clientX, e.clientY);
+    if (!stillThere) return;
+    active = { id: e.pointerId, startX: e.clientX, anchorX: e.clientX, dir: 0, flips: 0, t0: performance.now(), fired: false, stillThere };
   });
   dom.addEventListener('pointermove', (e) => {
     if (!active || e.pointerId !== active.id || active.fired) return;
@@ -52,6 +53,7 @@ export function listenPet(dom, hitTest, onPet) {
     active.anchorX = e.clientX;
     if (active.flips >= 2 && now - lastPet > COOLDOWN_MS) {
       active.fired = true;
+      if (!active.stillThere()) return;
       lastPet = now;
       onPet();
     }
@@ -65,7 +67,10 @@ export function listenPet(dom, hitTest, onPet) {
  * What a tap at (x, y) hits: the character (tested against a box in its placed group, not its
  * fur) or a room part named by the room pack's "targets" ({ id: regex on a node name }; the hit
  * mesh or its nearest ancestor that matches one).
- * @returns {{ kind: 'character' } | { kind: 'target', id: string, point: THREE.Vector3, node: THREE.Object3D } | null}
+ * `onBody` tests the character's box alone and returns null off it, else a check of the same ray
+ * against the room, false when a target stands in front.
+ * @returns {((x: number, y: number) => { kind: 'character' } | { kind: 'target', id: string, point: THREE.Vector3, node: THREE.Object3D } | null)
+ *   & { onBody: (x: number, y: number) => (() => boolean) | null }}
  */
 export function makeHitTest({ camera, characterGroup, bodyBox, roomRoot, targets }) {
   const ray = new THREE.Raycaster();
@@ -77,7 +82,7 @@ export function makeHitTest({ camera, characterGroup, bodyBox, roomRoot, targets
   const rules = Object.entries(targets).map(([id, re]) => [id, new RegExp(re)]);
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 
-  return (x, y) => {
+  const aim = (x, y) => {
     ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     let charDist = Infinity;
@@ -85,20 +90,41 @@ export function makeHitTest({ camera, characterGroup, bodyBox, roomRoot, targets
     inv.copy(characterGroup.matrixWorld).invert();
     local.copy(ray.ray).applyMatrix4(inv);
     if (local.intersectBox(box, hit)) charDist = hit.applyMatrix4(characterGroup.matrixWorld).distanceTo(ray.ray.origin);
+    return charDist;
+  };
+  const ruleOf = (name) => rules.find(([, re]) => re.test(name));
+  const targetNodes = () => {
+    const found = [];
+    roomRoot.traverse((o) => { if (o !== roomRoot && ruleOf(o.name)) found.push(o); });
+    return found;
+  };
+  // the raycaster does not skip hidden parts (those a room state hides)
+  const firstShown = (hits) => hits.find((h) => shown(h.object));
+  // The room is many times the targets, and testing all of it costs several frames on a phone:
+  // it is tested only when a target is under the ray, up to that target, to see what covers it.
+  const along = (charDist) => {
+    ray.far = charDist;
+    const aimed = firstShown(ray.intersectObjects(targetNodes(), true));
     let best = null;
-    for (const h of ray.intersectObject(roomRoot, true)) {
-      if (h.distance >= charDist) break;
-      // the raycaster does not skip hidden parts (those a room state hides)
-      if (!shown(h.object)) continue;
-      for (let o = h.object; o && o !== roomRoot; o = o.parent) {
-        const rule = rules.find(([, re]) => re.test(o.name));
+    if (aimed && aimed.distance < charDist) {
+      ray.far = aimed.distance + 1e-3;
+      const h = firstShown(ray.intersectObject(roomRoot, true));
+      for (let o = h?.object; o && o !== roomRoot; o = o.parent) {
+        const rule = ruleOf(o.name);
         if (rule) { best = { kind: 'target', id: rule[0], point: h.point.clone(), node: h.object }; break; }
       }
-      break;
     }
     if (best) return best;
     return Number.isFinite(charDist) ? { kind: 'character' } : null;
   };
+  const test = (x, y) => along(aim(x, y));
+  test.onBody = (x, y) => {
+    const charDist = aim(x, y);
+    if (!Number.isFinite(charDist)) return null;
+    const held = ray.ray.clone();
+    return () => { ray.ray.copy(held); return along(charDist)?.kind === 'character'; };
+  };
+  return test;
 }
 
 /** The bubble: shows a line above a world point that `at()` gives, for `seconds`. */

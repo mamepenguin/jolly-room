@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BEND_AXES, channelsOf, checkBends, zonesOf } from './channels.js';
 import { repivot } from './pose.js';
 
 // Motion channels of a character, as offsets from its pose. The character pack's "rig" says which
@@ -14,12 +15,14 @@ import { repivot } from './pose.js';
 //   "walk": { "legs": [left, right], "arms": [left, right] }   channels that swing with each step
 //   "absent": [channel, ...]   channels a behaviour pack may write though this body has no such part (ears)
 //   "twitch": [channel, ...]   small parts that twitch now and then, one or all at a time (ears)
+//   "bends": { <zone>: { "from": y, "to": y, "pitch": [min, max], "roll": [...], "yaw": [...] }, "arms": y }
+//              a trunk that bends: each zone comes in smoothly between two heights (m, before the
+//              character's scale) and everything above goes with it. "arms": the height whose bend the
+//              arms follow. The signs are body.*'s. A character module that can bend has bend(angles).
 // Channels behaviour packs write: "<part>.<axis>", body.x/y/z (m), body.roll/pitch/yaw (rad),
 // eyes.open (0-1, multiplies the pose's), eyes.wink (-1..1: shuts the eye on the side of its sign), gaze.x/y (-1..1), mouth.open (0-1),
-// eyes.happy (0-1), eyes.serious (0-1), mouth.sad (0-1), mouth.grin (0-1), blush.boost (0-1).
-
-const BODY = ['x', 'y', 'z', 'roll', 'pitch', 'yaw'];
-const OTHER = ['eyes.open', 'eyes.wink', 'gaze.x', 'gaze.y', 'mouth.open', 'eyes.happy', 'eyes.serious', 'mouth.sad', 'mouth.grin', 'blush.boost'];
+// eyes.happy (0-1), eyes.serious (0-1), mouth.sad (0-1), mouth.grin (0-1), blush.boost (0-1),
+// "<zone>.pitch|roll|yaw" of bends (rad).
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -58,6 +61,9 @@ export function makeRig(character) {
       if (!ok) throw new Error(`${where}.parts.${part}.axes.${axis} is [node axis x|y|z, 1 or -1, min, max]`);
     }
   }
+  checkBends(R, where);
+  if (R.bends && !character.bend) throw new Error(`${where}.bends: the character module cannot bend this body`);
+  const zones = zonesOf(R);
   const parts = Object.entries(R.parts).map(([part, spec]) => {
     const node = byName(spec.node);
     return { part, node, restQ: node.quaternion.clone(), restP: node.position.clone(), axes: Object.entries(spec.axes),
@@ -177,8 +183,7 @@ export function makeRig(character) {
   grinGroup.position.set(mouthRestPos.x, mouthRestPos.y + mouthSize.y * 0.15, mouthRestPos.z + mouthSize.z * 0.35);
   mouth.parent.add(grinGroup);
 
-  const channels = [...BODY.map((k) => `body.${k}`), ...OTHER,
-    ...parts.flatMap((p) => p.axes.map(([axis]) => `${p.part}.${axis}`)), ...(R.absent ?? [])];
+  const channels = channelsOf(R);
 
   const euler = new THREE.Euler();
   const q = new THREE.Quaternion();
@@ -203,8 +208,14 @@ export function makeRig(character) {
   // a body turn does not jump; without it (rest, a held pose) the pivot is the pose's at once.
   function apply(ch, dt) {
     const pose = character.poseState ?? { legPitch: 0, eyesClosed: false, kind: 'stand' };
-    const curRoll = ch['body.roll'] ?? 0;
-    const curPitch = ch['body.pitch'] ?? 0;
+    const angles = Object.fromEntries(zones.map(([zone, spec]) => [zone, Object.fromEntries(BEND_AXES.map((axis) => {
+      const name = `${zone}.${axis}`;
+      return [axis, clamp((ch[name] ?? 0) + (pose.rest?.[name] ?? 0), ...spec[axis])];
+    }))]));
+    // the ears swing after the head, however it is tipped
+    const tipped = (axis) => Object.values(angles).reduce((sum, a) => sum + a[axis], ch[`body.${axis}`] ?? 0);
+    const curRoll = tipped('roll');
+    const curPitch = tipped('pitch');
     const curY = ch['body.y'] ?? 0;
     if (dt !== undefined && dt > 0 && dt < 0.12) {
       const targetLagR = clamp((prevRoll - curRoll) / dt * 0.09, -0.22, 0.22);
@@ -304,6 +315,8 @@ export function makeRig(character) {
         b.mat.emissiveIntensity = b.restEmissiveIntensity + blushBoost * 0.42;
       }
     }
+
+    if (zones.length) character.bend(angles);
 
     // body: turn about the pose's pivot, then shift
     const pivotNode = character.anchors[R.pivots[pose.kind]];

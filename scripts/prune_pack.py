@@ -99,16 +99,7 @@ def merged(kind, name):
     """A pack with what it extends laid under it."""
     path = os.path.join(PACKS, kind, name, 'pack.json')
 
-    def read(path):
-        p = json.load(open(path, encoding='utf-8'))
-        if 'extends' not in p:
-            return p
-        base = read(os.path.normpath(os.path.join(os.path.dirname(path), p.pop('extends'))))
-
-        def over(a, b):
-            return {k: v for k, v in {**a, **{k: over(a.get(k), v) for k, v in b.items()}}.items() if v is not None} if isinstance(a, dict) and isinstance(b, dict) else b
-        return over(base, p)
-    return read(path)
+    return packs.read(path)
 
 
 def prune(p, nodes, layers):
@@ -234,8 +225,9 @@ if a.behavior:
     for g, nulls in lost.items():
         own = mine.get(g, {}).get('targets', {})
         for k in sorted(own):
-            if k in nulls and own[k]:
-                print(f'see to it: {g}.targets.{k} is your own writing, for a piece the room has no target for')
+            name = k[:-1] if packs.signed(k) else k
+            if name in nulls and own[k]:
+                print(f'see to it: {g}.targets.{name} is your own writing, for a piece the room has no target for')
             elif own[k] is None and k in pack['targets'] and not left_out(g, k):
                 print(f'see to it: {g}.targets.{k} is null, though the room has it')
         if nulls:

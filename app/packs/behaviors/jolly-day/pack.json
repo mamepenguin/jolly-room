@@ -1,25 +1,20 @@
 {
  "id": "jolly-day",
+ "preset": true,
  "extends": "../everyday/pack.json",
  "motion": {
-  "walk": { "speed": 0.27, "stepRate": 1.8, "legSwing": 0.38, "armSwing": 0.35, "roll": 0.105, "bounce": 0.016 },
-  "micro": {
-   "blink": { "every": [3, 6.5], "length": 0.26 },
-   "gaze": { "every": [1.8, 4.5], "viewer": 0.4 },
-   "sway": { "roll": 0.015 }
-  },
   "random": {
    "every": [40, 80],
-   "pick": [
-    ["curious", 3],
+   "pick+": [
     ["tilt", 3],
+    ["curious", 3],
     ["lookAround", 1.5],
-    ["stretch", 1],
-    ["yawn", 1, { "hours": [21, 10] }],
     ["excited", 1.5, { "activities": ["window", "tidy", "clean", "fishing"] }],
     ["turnaround", 0.7, { "activities": ["window", "tidy", "clean", "fishing"] }]
    ]
-  }
+  },
+  "micro": { "blink": { "every": [3, 6.5], "length": 0.26 }, "gaze": { "every": [1.8, 4.5], "viewer": 0.4 }, "sway": { "roll": 0.015 } },
+  "walk": { "speed": 0.27, "stepRate": 1.8, "legSwing": 0.38, "armSwing": 0.35, "roll": 0.105, "bounce": 0.016 }
  },
  "day": { "choices": { "window": { "base": 0.45 }, "fishing": { "base": 0.25 } } }
 }

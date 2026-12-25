@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { ENGINE, MODULES, bundle, firstLine } from './bundle.mjs';
+import { overlay, shapeFiles } from '../app/js/core/overlay.js';
+import { slipsInShapes, stringsOf } from './packs.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..'), APP = path.join(ROOT, 'app');
 const [id, dir] = process.argv.slice(2);
@@ -19,12 +21,6 @@ const read = (rel) => {
   try { return JSON.parse(fs.readFileSync(path.join(APP, rel), 'utf8')); } catch (e) { return stop(`app/${rel}: ${e.code === 'ENOENT' ? 'is not there' : e.message}`); }
 };
 const beside = (rel, name) => path.posix.normalize(path.posix.join(path.posix.dirname(rel), name));
-const isTable = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const over = (a, b) => {
-  const out = { ...a };
-  for (const [k, v] of Object.entries(b)) if (v === null) delete out[k]; else out[k] = isTable(v) && isTable(a[k]) ? over(a[k], v) : v;
-  return out;
-};
 const FILES = ['glb', 'materialsFile', 'light', 'module'];
 
 /** A pack with what it extends under it, as app/js/core/config.js reads it; the files it names as paths under app/. */
@@ -32,7 +28,7 @@ function pack(rel) {
   take.add(rel);
   const { extends: from, ...own } = read(rel);
   const base = from ? pack(beside(rel, from)) : {};
-  return over(base, { ...own, ...Object.fromEntries(FILES.filter((k) => typeof own[k] === 'string').map((k) => [k, beside(rel, own[k])])) });
+  return { ...overlay(base, { ...own, ...Object.fromEntries(FILES.filter((k) => typeof own[k] === 'string').map((k) => [k, beside(rel, own[k])])) }), ...shapeFiles(base, own, (name) => beside(rel, name)) };
 }
 function* strings(v) {
   if (typeof v === 'string') yield v;
@@ -44,16 +40,22 @@ function* maps(v) {
 
 const instance = `instances/${id}.json`, I = read(instance);
 take.add(instance);
-const used = new Set();
+const table = read('textures/textures.json'), used = new Set();
 for (const [kind, name] of Object.entries(I.packs)) {
   const at = beside(instance, name), P = pack(at);
   if (P.module && !MODULES.includes(P.module)) stop(`${at}: ${P.module} is not in the bundle; scripts/bundle.mjs lists what is`);
   for (const k of ['glb', 'materialsFile', 'light']) if (P[k]) take.add(P[k]);
+  for (const f of P.shapes ?? []) {
+    if (!fs.existsSync(path.join(APP, f))) stop(`app/${f}: is not there`);
+    const code = fs.readFileSync(path.join(APP, f), 'utf8');
+    for (const slip of slipsInShapes(code)) stop(`app/${f} ${slip}`);
+    for (const s of [...stringsOf(code), ...strings(P.props)]) if (Object.hasOwn(table, s)) used.add(s);
+    take.add(f);
+  }
   if (P.light) for (const s of strings(read(P.light))) if (/\.(webp|bin|png|jpg)$/.test(s)) take.add(beside(P.light, s));
   if (kind === 'memory') for (const s of strings(P)) if (/^[\w./-]+\.(jpe?g|png|webp)$/i.test(s)) take.add(beside(at, s));
   for (const m of [...maps(P), ...(P.materialsFile ? maps(read(P.materialsFile)) : [])]) used.add(m);
 }
-const table = read('textures/textures.json');
 for (const m of used) if (!table[m]) stop(`the texture ${m} is not in app/textures/textures.json`);
 for (const n of fs.readdirSync(path.join(APP, 'textures'))) if (used.has(n.match(/^(\w+)_[a-z]+\.webp$/)?.[1])) take.add(`textures/${n}`);
 // phones read small copies of the large pictures; an old copy would show them what was there before

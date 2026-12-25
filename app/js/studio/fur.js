@@ -225,7 +225,7 @@ export function growFur(mesh, F, shared, tier) {
   g.index = mesh.geometry.index; for (const k in mesh.geometry.attributes) g.setAttribute(k, mesh.geometry.attributes[k]);
   g.instanceCount = most;
   mesh.geometry = g;
-  mesh.material = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u, defines: { BONES: shared.bones.value.length, ...(shared.elbowTurn && { ELBOWS: 1 }), STREAK: (F.streak ?? 0.95).toFixed(2), ...(F.tuft && { TUFT: F.tuft.toFixed(2) }) } });
+  mesh.material = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u, defines: { BONES: shared.bones.value.length, ...(shared.elbowTurn && { ELBOWS: 1 }), ...(shared.bendTurn && { BENDS: 1 }), STREAK: (F.streak ?? 0.95).toFixed(2), ...(F.tuft && { TUFT: F.tuft.toFixed(2) }) } });
   mesh.material.alphaToCoverage = true;
   mesh.material.name = 'Fur';
   const outline = growStrands(mesh, F, u, tier, PILE);

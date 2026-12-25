@@ -1,11 +1,16 @@
-// Brings the engine of a room made with an earlier kit up to this kit's. Characters, rooms, days, memories and everything else in it stay.
+// Brings a room made with an earlier kit up to this kit's engine, guides, textures and sample days (app/packs/behaviors). Characters, rooms,
+// memories, the days of one's own and everything else in it stay; a day of one's own that gives a list whole is made to say only what it
+// changes in the sample below, so that what the kit adds there comes in.
 //   node NEW_KIT/scripts/update_room.mjs PROJECT [--dry] [--over]
 // PROJECT = the folder the room was made in. --dry only says what would be done. Needs only Node.
-// It stops, with nothing written, at an engine file that was changed by hand; --over replaces those too.
-// What it replaces is kept in PROJECT/before-update-N. kit/known.json holds the git hash of every engine file this kit ever had.
+// It stops, with nothing written, at a file of the kit's that was changed by hand; --over replaces those too.
+// What it replaces is kept in PROJECT/before-update-N. kit/known.json holds the git hash of every such file this kit ever had.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { overlay, resolve } from '../app/js/core/overlay.js';
+import { bySigns, text, unordered } from './signs.mjs';
 
 const KIT = path.resolve(import.meta.dirname, '..'), KNOWN = 'kit/known.json', PAGE = 'app/index.html';
 const args = process.argv.slice(2), dry = args.includes('--dry'), over = args.includes('--over'), [dir] = args.filter((a) => !a.startsWith('--'));
@@ -24,11 +29,19 @@ const plain = (n, b) => (n === PAGE ? Buffer.from(b.toString('utf8').replace(OPE
 const walk = (rel) => (fs.existsSync(path.join(TO, rel)) ? fs.readdirSync(path.join(TO, rel), { recursive: true, withFileTypes: true }) : [])
   .filter((e) => e.isFile() && e.name !== '.DS_Store').map((e) => path.relative(TO, path.join(e.parentPath, e.name)).split(path.sep).join('/'));
 
+// a room may still stand on a texture, a sample day or a shape that the kit has no more
+const ENGINE = /^(app\/(js|vendor)\/|kit\/|scripts\/|tests\/)/;
+// tables that a texture of one's own is added to
+const TABLES = ['app/textures/textures.json', 'app/textures/half/made.json'];
+const both = (was, now) => { const next = { ...JSON.parse(was), ...JSON.parse(now) }; return isDeepStrictEqual(next, JSON.parse(was)) ? was : Buffer.from(`${JSON.stringify(next, null, 1)}\n`); };
+
 const known = JSON.parse(read(KIT, KNOWN)), plan = [], edited = [];
 for (const [n, hashes] of Object.entries(known)) {
   const was = read(TO, n), now = read(KIT, n);
-  if (was && !hashes.includes(hash(plain(n, was)))) edited.push(n);
-  if (!was && !now) continue;
+  if (!now && !(was && ENGINE.test(n))) continue;
+  if (was && TABLES.includes(n)) { const next = both(was, now); if (next !== was) plan.push({ n, was, next }); continue; }
+  // the small copies come out a little otherwise with another Pillow; they are made anew from the pictures
+  if (was && !n.startsWith('app/textures/half/') && !hashes.includes(hash(plain(n, was)))) edited.push(n);
   const opens = n === PAGE && was?.toString('utf8').match(OPENS)?.[2];
   const next = now && opens ? Buffer.from(now.toString('utf8').replace(OPENS, (_, a) => a + opens)) : now;
   if (!was || !next || !was.equals(next)) plan.push({ n, was, next });
@@ -37,11 +50,49 @@ for (const [n, hashes] of Object.entries(known)) {
 const added = walk('app/js').filter((n) => !known[n]);
 if ((edited.length || added.length) && !over) stop([...edited.map((n) => `changed by hand: ${n}`), ...added.map((n) => `not from the kit: ${n}`), 'nothing written. --over replaces what was changed (a copy is kept) and leaves what is not from the kit'].join('\n'));
 
+/** A pack with what it extends laid under it; `get`: the bytes of a file. */
+const laid = (n, get) => { const { extends: from, preset: _, ...own } = JSON.parse(get(n)); return from ? overlay(laid(path.posix.join(path.posix.dirname(n), from), get), own) : resolve(own); };
+/** The packs under one's own, down to the last. */
+const under = (n) => { const { extends: from } = JSON.parse(read(TO, n)); if (!from) return []; const b = path.posix.join(path.posix.dirname(n), from); return [b, ...under(b)]; };
+// what is said over a thing in the hand: since version 16 it is said over a gesture with it, and no more as it is picked up
+const SAID = { eat: 'bite', read: 'turnPage', rodPractice: 'cast', touchKeepsake: 'turnKeepsake', drink: 'sip' };
+function withWords(own, below, then) {
+  const mine = own.reactions?.actions, had = below.reactions?.actions ?? {}, has = then.reactions?.actions ?? {}, out = { ...mine };
+  for (const [from, to] of Object.entries(SAID)) {
+    if (!mine || !(from in mine) || !(from in had)) continue;
+    if (to in has && !(to in had) && !(to in mine)) {
+      const { chance, ...said } = mine[from] ?? {};
+      // the gesture comes at another pace than the pick-up did: as much more or less often than the sample as before
+      const often = Number.isFinite(chance) && chance !== had[from].chance && { chance: +Math.min(1, (has[to].chance * chance) / had[from].chance).toFixed(3) };
+      if (mine[from] === null) out[to] = null; else if (often || Object.keys(said).length) out[to] = { ...often, ...said };
+    }
+    if (!(from in has)) { if (mine[from] === null) delete out[from]; else out[from] = overlay(had[from], mine[from], ['reactions', 'actions', from]); }
+  }
+  return mine && !isDeepStrictEqual(out, mine) ? { ...own, reactions: { ...own.reactions, actions: out } } : own;
+}
+const days = [], untold = [], after = (n) => plan.find((p) => p.n === n)?.next ?? read(TO, n);
+for (const n of walk('app/packs/behaviors').filter((f) => f.endsWith('/pack.json') && !known[f])) {
+  try {
+    const was = read(TO, n), pack = JSON.parse(was);
+    if (!pack.extends) continue;
+    const { extends: from, ...own } = pack, low = path.posix.join(path.posix.dirname(n), from), below = laid(low, (f) => read(TO, f));
+    // told against a sample that was changed by hand, what one's own day shares with it would be gone with the change
+    const by = under(n).find((f) => edited.includes(f)), signs = by ? own : bySigns(own, below), next = withWords(signs, below, laid(low, after));
+    if (by) untold.push(`${n}: it stands on ${by}, which was changed by hand; what of that is still wanted goes into this file`);
+    if (!isDeepStrictEqual(unordered(overlay(below, signs)), unordered(overlay(below, own)))) throw new Error('it would not come to the same');
+    if (isDeepStrictEqual(next, own)) { laid(n, after); continue; }
+    const bytes = Buffer.from(`${text({ id: pack.id, extends: from, ...next })}\n`);
+    laid(n, (f) => (f === n ? bytes : after(f)));
+    days.push({ n, was, next: bytes });
+  } catch (e) { untold.push(`${n}: ${e.message}`); }
+}
+
 const versions = (b) => [...(b?.toString('utf8') ?? '').matchAll(/^## (\d+)[^\n]*\n[\s\S]*?(?=^## |$(?![\s\S]))/gm)].map((m) => ({ v: Number(m[1]), text: m[0].trim() }));
 const all = versions(read(KIT, 'CHANGES.md')), from = versions(read(TO, 'CHANGES.md'))[0]?.v ?? 1, to = all[0].v;
 if (from > to) stop(`the project has version ${from}, this kit is ${to}: this kit is the older one`);
 if (!plan.length) { console.log(`version ${to}: nothing to do`); process.exit(0); }
 
+plan.push(...days);
 const olds = plan.filter((p) => p.was);
 let k = 1;
 while (fs.existsSync(path.join(TO, `before-update-${k}`))) k++;
@@ -51,7 +102,10 @@ if (!dry) {
   for (const { n, was } of olds) put(`${KEEP}/${n}`, was);
   for (const { n, next } of plan) if (next) put(n, next); else fs.rmSync(path.join(TO, n));
   put(KNOWN, read(KIT, KNOWN));
+  // to go back: the old files to their places, and these away
+  put(`${KEEP}/new-files.txt`, plan.filter((p) => !p.was).map((p) => `${p.n}\n`).join(''));
 }
-for (const p of plan) console.log(p.next ? (p.was ? 'replaced' : 'new     ') : 'removed ', p.n);
+for (const p of plan) console.log(days.includes(p) ? 'retold  ' : p.next ? (p.was ? 'replaced' : 'new     ') : 'removed ', p.n);
+for (const w of untold) console.log(`left as it is, look at it: ${w}`);
 console.log(`${dry ? 'would go' : 'went'} from version ${from} to ${to}, ${plan.length} files${olds.length ? `; the old ones ${dry ? 'would be' : 'are'} in ${KEEP}/` : ''}\n`);
 console.log(all.filter((c) => c.v > from).map((c) => c.text).join('\n\n'));

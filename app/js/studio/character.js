@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { materialsOf, packFile } from '../core/config.js';
 import { loadModel } from '../core/kept.js';
+import { makeBends } from './bend.js';
 import { growFur } from './fur.js';
 import { recall } from './keep.js';
 import { MaterialLibrary } from './materials.js';
@@ -62,7 +63,28 @@ export async function loadCharacter(pack) {
     limbs.elbowRun = { value: runs.map((r) => r.normalize()) };
     limbs.elbowTurn = { value: elbows.map(() => new THREE.Quaternion()) };
   }
-  const own = new THREE.Matrix4(), far = new THREE.Vector3();
+  // what is drawn on its own rides on two nodes: the head with all it wears, and the arms
+  const bends = pack.rig.bends ? makeBends(pack.rig.bends) : null;
+  const arm = (i) => /^Joint_(Arm|Elbow)_/.test(JOINTS[i]);
+  let nodes = [];
+  if (bends) {
+    limbs.bendY = perLimb((_, i) => (arm(i) ? bends.arms : limbs.limbFrom.value[i].y));
+    Object.assign(limbs, bends.uniforms);
+    const top = new THREE.Group(), arms = new THREE.Group();
+    top.name = 'Bend_Top'; arms.name = 'Bend_Arms';
+    const carried = (o) => match.eyes.test(o.name) || match.eyeHighlights.test(o.name) || o.name === pack.rig.mouth || o.name.startsWith(names.accessoryPrefix)
+      || /^Ear_/.test(o.name) || (o.name.startsWith(names.anchorPrefix) && o.position.y >= bends.top);
+    for (const o of [...root.children]) {
+      if (/^Joint_Arm_/.test(o.name)) arms.add(o);
+      else if (carried(o)) top.add(o);
+    }
+    root.add(top, arms);
+    root.updateMatrixWorld(true);
+    nodes = [[top, bends.top], [arms, bends.arms]];
+  }
+  const own = new THREE.Matrix4(), far = new THREE.Vector3(), m = new THREE.Matrix4();
+  // from the root's frame to the frame of the bent trunk each joint hangs on
+  const unbent = joints.map(() => new THREE.Matrix4()), back = new THREE.Matrix4();
   const armsUp = { value: new THREE.Vector2() }, armAhead = { value: new THREE.Vector2() }, under = [], turn = new THREE.Matrix4(), hang = new THREE.Vector3();
   function pose() {
     joints.forEach((j, i) => bones.value[i].multiplyMatrices(j.matrixWorld, undo[i]));
@@ -71,13 +93,13 @@ export async function loadCharacter(pack) {
     for (const [o, L, R] of under) if (o.visible) armAhead.value.set(L, R);
     for (let i = 1; i < joints.length; i++) {
       const q = limbs.limbTurn.value[i];
-      own.multiplyMatrices(turn, bones.value[i]).decompose(far, q, limbs.limbScale.value[i]);
+      own.multiplyMatrices(back.multiplyMatrices(unbent[i], turn), bones.value[i]).decompose(far, q, limbs.limbScale.value[i]);
       if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
       limbs.limbTo.value[i].copy(limbs.limbFrom.value[i]).applyMatrix4(own);
     }
     for (const [i, k] of [[1, 'x'], [2, 'y']]) {
       // how far the arm has left the side: the cosine between where it hangs and where it points
-      hang.set(0, -1, 0).transformDirection(bones.value[i]).transformDirection(turn);
+      hang.set(0, -1, 0).transformDirection(bones.value[i]).transformDirection(back.multiplyMatrices(unbent[i], turn));
       armsUp.value[k] = 1 - THREE.MathUtils.smoothstep(-hang.y, 0.74, 0.985);
       if (!limbs.elbowTurn) continue;
       const q = limbs.elbowTurn.value[i - 1].copy(elbows[i - 1].quaternion);
@@ -114,7 +136,7 @@ export async function loadCharacter(pack) {
   function light(shared, roomLib, tier) {
     const mine = { ...shared, bones, ...limbs, armsUp, armAhead, fill: { value: pack.fill ?? 0.5 }, adapt: { value: pack.adapt ?? 0.4 }, lift, occBound: { value: new THREE.Vector4() } };
     lib = new MaterialLibrary(spec, mine, { ...roomLib.tex, sets });
-    const skin = { defines: { SKINNED: 1, BONES: joints.length, ...(limbs.elbowTurn && { ELBOWS: 1 }) } };
+    const skin = { defines: { SKINNED: 1, BONES: joints.length, ...(limbs.elbowTurn && { ELBOWS: 1 }), ...(bends && { BENDS: 1 }) } };
     const F = pack.face;
     for (const o of skinned) {
       const name = o.material.name;
@@ -145,9 +167,17 @@ export async function loadCharacter(pack) {
     });
   }
 
+  /** Bends the trunk: { <zone of rig.bends>: { pitch, roll, yaw } } in rad. */
+  function bend(angles) {
+    bends.set(angles);
+    for (const [node, y] of nodes) bends.frame(y, m).decompose(node.position, node.quaternion, node.scale);
+    unbent.forEach((u, i) => bends.frame(limbs.bendY.value[i], u).invert());
+  }
+
   const p = new THREE.Vector3();
   return {
     root, anchors, accessories, pack, match, light, bones,
+    ...(bends && { bend }),
     setAccessories(on) { for (const [name, node] of Object.entries(accessories)) node.visible = Boolean(on[name]); flatten(); },
     setLook() {},
     /** While `o` is worn the arms lie over it: how much nearer than they are they are drawn (m, left and right). */
@@ -156,7 +186,13 @@ export async function loadCharacter(pack) {
     touch(contact, list, bound) {
       root.updateMatrixWorld(true); pose();
       const scale = root.getWorldScale(p).x;
-      pack.occluders.forEach(([j, x, y, z, r, hand], i) => { p.set(x, y, z).applyMatrix4(bones.value[JOINTS.indexOf(j)]); list[i].set(p.x, p.y, p.z, r * scale * (hand ? -1 : 1)); });
+      pack.occluders.forEach(([j, x, y, z, r, hand], i) => {
+        p.set(x, y, z);
+        // a ball of the trunk goes where the skin at its height goes; one on a joint is carried by the joint
+        if (bends && j === JOINTS[0]) p.applyMatrix4(bends.frame(y, m));
+        p.applyMatrix4(bones.value[JOINTS.indexOf(j)]);
+        list[i].set(p.x, p.y, p.z, r * scale * (hand ? -1 : 1));
+      });
       p.set(0, 0, 0).applyMatrix4(bones.value[0]);
       bound.set(p.x, p.y, p.z, 0.9 * scale);
       contact(bound, list.slice(0, pack.occluders.length).filter((s, i) => pack.occluders[i][0] === JOINTS[0]).reduce((a, s) => (s.y - s.w < a.y - a.w ? s : a)), bones.value[0].elements[5] / scale);

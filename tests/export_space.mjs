@@ -39,6 +39,38 @@ const server = http.createServer((q, r) => {
 await new Promise((ok) => { server.listen(0, '127.0.0.1', ok); });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 
+const CAN = `export const shapes = {
+  wateringCan(P, { THREE, mesh, turned, material }) {
+    const g = new THREE.Group(), body = material(P.body);
+    const lid = mesh(new THREE.CircleGeometry(P.radius * 0.9, 24), body, 'Can_Lid'); lid.rotation.x = -Math.PI / 2; lid.position.y = P.height;
+    g.add(mesh(turned([[0.0001, 0], [P.radius, 0], [P.radius, P.height]]), body, 'Can_Body'), lid);
+    return { object: g, parts: { lid: (v) => { lid.rotation.x = -Math.PI / 2 + v; } } };
+  },
+  mug(P, { THREE, mesh, material }) { const map = P.pattern, box = mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), material({ map, color: '#d8c8b0' }), 'Own_Mug'); box.position.y = 0.05; return { object: box }; },
+};
+`;
+const read = (rel) => JSON.parse(fs.readFileSync(path.join(at, rel), 'utf8')), put = (rel, v) => { fs.mkdirSync(path.dirname(path.join(at, rel)), { recursive: true }); fs.writeFileSync(path.join(at, rel), typeof v === 'string' ? v : JSON.stringify(v)); };
+/** Gives "hers" shapes of her own: a can in her room, and a stool in a room laid on that one. */
+function shapesOfHerOwn() {
+  const can = { shape: 'wateringCan', radius: 0.07, height: 0.12, body: { map: 'ceramic', color: '#5b8f7a', rough: 0.5 }, at: [1.2, 0, 0.9], grip: [0, 0.1, 0] };
+  put('app/packs/rooms/hers/pack.json', { ...read('app/packs/rooms/hers/pack.json'), shapes: 'shapes.js', props: { can, cup: { pattern: 'handknit' } } });
+  put('app/packs/rooms/hers/shapes.js', CAN);
+  put('app/packs/rooms/hers-new/pack.json', { id: 'hers-new', extends: '../hers/pack.json', shapes: 'more.js', props: { stool: { shape: 'stool', at: [1.5, 0, 0.9], grip: [0, 0.1, 0], wood: 'wood_table' } } });
+  put('app/packs/rooms/hers-new/more.js', "export const shapes = { stool(P, { THREE, mesh, roundBox, material }) { const g = new THREE.Group(), top = mesh(roundBox(0.2, 0.03, 0.2), material(P.wood), 'Stool_Top'); top.position.y = 0.2; g.add(top); return { object: g }; } };\n");
+  const I = read('app/instances/hers.json');
+  put('app/instances/hers.json', { ...I, packs: { ...I.packs, room: '../packs/rooms/hers-new/pack.json' } });
+}
+async function ownShapes(id) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 640 } });
+  await page.goto(`http://127.0.0.1:${server.address().port}/${id}/index.html?date=2027-04-10&weather=sunny&at=12:30`);
+  await page.waitForFunction(() => ['loaded', 'failed'].includes(window.__museStatus), null, { timeout: 45000 });
+  const low = await page.evaluate(() => { const o = window.__studio?.scene.getObjectByName('Own_Mug'), rest = window.__studio?.scene.getObjectByName('Prop_cup'); return o && rest && o !== rest && o.position.y; });
+  check('a shape that is one mesh stays where its code put it', low === 0.05, low);
+  const seen = await page.evaluate(() => ['Can_Body', 'Stool_Top', 'Own_Mug', 'Mug_Handle', 'Spoon_Handle'].filter((n) => window.__studio?.scene.getObjectByName(n)));
+  await page.close();
+  check('shapes of her own are there, from both packs, and before the kit\'s of the same name', seen.join() === 'Can_Body,Stool_Top,Own_Mug,Spoon_Handle', seen);
+}
+
 async function tour(id) {
   const page = await browser.newPage({ viewport: { width: 390, height: 640 } }), said = [];
   page.on('pageerror', (e) => said.push(e.message));
@@ -58,6 +90,8 @@ async function tour(id) {
 
 /** What a later visit of one device receives. */
 async function visits(id) {
+  const maps = path.join(at, 'space', id, 'assets/textures');
+  const pictures = fs.readdirSync(path.join(maps, 'half')).filter((f) => f.endsWith('_d.webp')).sort();
   const context = await browser.newContext({ viewport: { width: 390, height: 640 }, hasTouch: true, isMobile: true });
   const address = `http://127.0.0.1:${server.address().port}/${id}/index.html?date=2027-04-10&weather=sunny&at=12:30&quality=phone`;
   const visit = async (ctx = context) => {
@@ -65,16 +99,16 @@ async function visits(id) {
     await page.goto(address);
     await page.waitForFunction(() => window.__museStatus === 'loaded', null, { timeout: 45000 });
     await page.waitForLoadState('networkidle', { timeout: 20000 });
-    const floor = await page.evaluate(() => window.__studio.lib.textures.get('floor_oak_d').value.image.width);
+    const widths = await page.evaluate(() => Object.fromEntries([...window.__studio.lib.textures].map(([n, t]) => [n, t.value?.image?.width])));
     await page.close();
-    return { floor, heavy: sent.filter(([u]) => /\.(glb|webp|bin)$/.test(u)) };
+    return { widths, heavy: sent.filter(([u]) => /\.(glb|webp|bin)$/.test(u)) };
   };
   const first = await visit(), second = await visit(), anew = second.heavy.filter(([, s]) => s !== 304);
   check('a later visit receives no picture, shape or light again', first.heavy.length > 30 && second.heavy.length === first.heavy.length && !anew.length, `${first.heavy.length} ${second.heavy.length} ${anew.slice(0, 5)}`);
-  const maps = path.join(at, 'space', id, 'assets/textures');
-  fs.copyFileSync(path.join(maps, 'half/velvet_d.webp'), path.join(maps, 'half/floor_oak_d.webp'));
+  const name = (f) => f.replace(/\.webp$/, ''), old = pictures.find((f) => second.widths[name(f)] && first.heavy.some(([u]) => u.endsWith(`half/${f}`)));
+  fs.copyFileSync(path.join(maps, old), path.join(maps, 'half', old));
   const third = await visit(), got = third.heavy.filter(([, s]) => s !== 304).map(([u]) => path.basename(u));
-  check('a file that was changed is received, and it alone, and is what is shown', got.join() === 'floor_oak_d.webp' && third.floor !== second.floor, `${got} ${second.floor} ${third.floor}`);
+  check('a file that was changed is received, and it alone, and is what is shown', got.join() === old && third.widths[name(old)] > second.widths[name(old)], `${got} ${old} ${third.widths[name(old)]}`);
   const fourth = await visit();
   check('the changed file is kept in place of the old one', fourth.heavy.every(([, s]) => s === 304), fourth.heavy.filter(([, s]) => s !== 304).slice(0, 5));
   policy = 'max-age=3600';
@@ -93,7 +127,7 @@ async function visits(id) {
 try {
   let ids = process.argv.slice(2);
   if (!ids.length) {
-    start('hers', '--name', 'A & <b>', '--body', 'cat', '--paint'); start('guest', '--name', 'こ', '--body', 'bear', '--room', 'loft');
+    start('hers', '--name', 'A & <b>', '--body', 'cat', '--paint'); start('guest', '--name', 'こ', '--body', 'bear', '--room', 'loft'); shapesOfHerOwn();
     ids = ['jolly', 'mint', 'cat', 'bear', 'hers', 'guest'];
   }
   for (const id of ids) { const r = write(id); check(`${id} is written`, r.status === 0, r.stderr); if (r.status === 0) console.log('    ', r.stdout.trim()); }
@@ -101,15 +135,25 @@ try {
   await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const id = queue.shift(), wrong = await tour(id); check(`${id} opens and lacks nothing`, !wrong, wrong); } }));
   const models = fs.readdirSync(path.join(at, 'space', ids[0]), { recursive: true }).filter((f) => f.endsWith('.glb'));
   check('the shapes are written small', models.length && models.every((f) => fs.readFileSync(path.join(at, 'space', ids[0], f)).readUInt16BE(0) === 0x1f8b), models);
+  if (ids.includes('hers')) {
+    await ownShapes('hers');
+    const own = 'app/packs/rooms/hers/shapes.js', keep = fs.readFileSync(path.join(at, own), 'utf8');
+    for (const [what, text, word] of [['has code in another file', `export * from '${'./more.js'}';\n${keep}`, 'import'], ['imports', `import * as THREE from 'three';\n${keep}`, 'import']]) {
+      put(own, text); const r = write('hers');
+      check(`a shape that ${what} is not exported`, r.status !== 0 && r.stderr.includes('shapes.js') && r.stderr.includes(word), r.stderr || r.stdout);
+    }
+    put(own, keep);
+  }
   await visits(ids[0]);
   const again = write(ids[0]);
   check('a second export takes the place of the first', again.status === 0, again.stderr);
   fs.mkdirSync(path.join(at, 'mine')); fs.writeFileSync(path.join(at, 'mine/index.html'), 'mine');
   check('a folder that is no export is left alone', write(ids[0], 'mine').status !== 0 && fs.readFileSync(path.join(at, 'mine/index.html'), 'utf8') === 'mine', 'overwritten');
-  fs.appendFileSync(path.join(at, 'app/textures/floor_oak_d.webp'), 'x');
+  const picture = path.join('app/textures', fs.readdirSync(path.join(at, 'space', ids[0], 'assets/textures/half')).filter((f) => f.endsWith('_d.webp')).sort()[0]);
+  fs.appendFileSync(path.join(at, picture), 'x');
   const old = write(ids[0]);
   check('a picture changed without its small copy is not exported', old.status !== 0 && /half_textures\.py/.test(old.stderr), old.stderr || old.stdout);
-  fs.copyFileSync(path.join(from, 'app/textures/floor_oak_d.webp'), path.join(at, 'app/textures/floor_oak_d.webp'));
+  fs.copyFileSync(path.join(from, picture), path.join(at, picture));
   fs.appendFileSync(path.join(at, 'app/js/core/mood.js'), '\n// changed\n');
   const stale = write(ids[0]);
   check('an engine older than app/js is not used', stale.status !== 0 && /bundle\.mjs/.test(stale.stderr), stale.stderr || stale.stdout);

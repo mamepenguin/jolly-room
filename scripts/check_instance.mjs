@@ -23,7 +23,8 @@ async function open(query, again = true) {
   return { page, said };
 }
 
-const { page, said } = await open('date=2026-12-18&at=15:00');
+// under a sky that is always sunny, what is for rainy days would seem never to come up
+const { page, said } = await open('date=2026-12-18&at=15:00&weather=climate');
 if (await page.evaluate(() => window.__museStatus) !== 'loaded') { console.log(`FAIL ${inst} does not load: ${said.join(' | ')}`); await browser.close(); process.exit(1); }
 const r = await page.evaluate((n) => {
   const R = window.__museRoles, M = window.__museMotion;

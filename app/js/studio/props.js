@@ -2,6 +2,9 @@
 //   { shape, at: [x, y, z] (world, at rest) | on: { place, kind: "seat"|"stand", offset: [right, up, forward] },
 //     rot: [x, y, z]°, grip: [x, y, z] the point a hand holds, clear?: m it rises on the way to the hand,
 //     ...the shape's own keys }
+// A shape is one of SHAPES, or of the pack's own "shapes": "shapes.js", a file beside pack.json that imports nothing:
+//   export const shapes = { name(P, { THREE, mesh(geometry, material, name), turned([[r, y], ...]), roundBox(w, h, d, r?), material }) {
+//     return { object, parts?: { name: (0-1) => void }, tick?: () => void, steam?: [x, y, z] }; } };
 // A material is a name of materials.json or an inline spec of the same form.
 import * as THREE from 'three';
 import { ownBox } from './contact.js';
@@ -89,7 +92,7 @@ function roundBox(w, h, d, r = 0.004, seg = 3) {
   return g;
 }
 
-const SHAPES = {
+export const SHAPES = {
   // along +z, the bowl at the far end, its back on y = 0
   spoon(P, m) {
     const L = P.length, r = P.bowl, mat = m(P.material);
@@ -229,7 +232,34 @@ function restShade(o) {
   return m;
 }
 
-export function buildProps(pack, { root, scene, lib, frameOf }) {
+/** The shapes of the pack's own files ("shapes"), by name; of one name, the last pack's. */
+export async function ownShapes(pack, load = (url) => import(url)) {
+  const all = {};
+  for (const url of pack.shapes ?? []) {
+    const file = url.split('/').slice(-2).join('/');
+    const { shapes } = await load(url).catch((e) => { throw new Error(`room pack ${pack.id}: ${file}: ${e.message}`); });
+    if (!shapes || typeof shapes !== 'object') throw new Error(`room pack ${pack.id}: ${file} has no "export const shapes = { name(P, kit) { … } }"`);
+    Object.assign(all, shapes);
+  }
+  return all;
+}
+
+/** A prop of the pack, built: { object, parts?, tick?, steam? }. `own`: ownShapes() */
+export function makeShape(P, material, own, where) {
+  if (own[P.shape]) {
+    let made;
+    try { made = own[P.shape](P, { THREE, mesh, turned, roundBox, material }); } catch (e) { throw new Error(`${where}: shape "${P.shape}": ${e.message}`); }
+    if (!made?.object?.isObject3D) throw new Error(`${where}: shape "${P.shape}" returns { object: a THREE.Object3D }`);
+    if (made.steam && !(Array.isArray(made.steam) && made.steam.length === 3)) throw new Error(`${where}: shape "${P.shape}": steam is [x, y, z], the point it rises from`);
+    // the room moves and turns the object itself: where the code put it is kept one level down
+    const object = new THREE.Group(); object.add(made.object);
+    return { ...made, object };
+  }
+  if (!SHAPES[P.shape]) throw new Error(`${where}.shape is one of ${[...Object.keys(own), ...Object.keys(SHAPES)].join(', ')}`);
+  return SHAPES[P.shape](P, material);
+}
+
+export function buildProps(pack, { root, scene, lib, frameOf, own = {} }) {
   const out = {};
   const seen = new Map();
   const material = (s) => {
@@ -254,8 +284,7 @@ export function buildProps(pack, { root, scene, lib, frameOf }) {
       if (!hit) throw new Error(`${where}.on: nothing to put it on within ${DROP} m of ${P.on.offset.join(', ')} from ${P.on.kind} place ${P.on.place}`);
       at = [p.x, hit.point.y, p.z]; rot = [rot[0], rot[1] + f.yawDeg, rot[2]];
     }
-    if (!SHAPES[P.shape]) throw new Error(`${where}.shape is one of ${Object.keys(SHAPES).join(', ')}`);
-    const made = SHAPES[P.shape](P, material);
+    const made = makeShape(P, material, own, where);
     const o = made.object;
     o.name = `Prop_${name}`;
     o.position.set(...at);

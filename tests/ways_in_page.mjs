@@ -15,10 +15,12 @@ const PAGE = 25;
 export const standing = async (inst) => {
   const { loadConfig } = await import(new URL('js/core/config.js', location.href).href);
   const { room: pack } = await loadConfig(inst);
+  const held = new Set(Object.values(window.__museRoles.ways()).flat().flatMap((w) => Object.values(w.bind)));
   const root = window.__studio.scene.getObjectByName('Room_Root'), box = (n) => window.__museMotion.boxOf(n);
   const not = new Set([...(pack.cutaway ?? []).flatMap((c) => c.nodes), ...Object.values(pack.states).flatMap((s) => [...(s.show ?? []), ...(s.hide ?? [])])]);
   const seasonal = new Set(Object.keys(window.__studio.toggles));
-  const names = root.children.filter((o) => o.children.length && !not.has(o.name) && (!seasonal.has(o.name) || box(o.name)[0][1] < 0.1) && !/^(Prop_|Floor$|Island|Plinth|Footing|Turf|Stones|Snow_)/.test(o.name)).map((o) => o.name)
+  const loose = Object.keys(pack.props ?? {}).filter((n) => !held.has(n)).map((n) => `Prop_${n}`).filter((n) => box(n)[0][1] < 0.1);
+  const names = [...root.children.filter((o) => o.children.length && !not.has(o.name) && (!seasonal.has(o.name) || box(o.name)[0][1] < 0.1) && !/^(Prop_|Floor$|Island|Plinth|Footing|Turf|Stones|Snow_)/.test(o.name)).map((o) => o.name), ...loose]
     .filter((n) => { const [lo, hi] = box(n); return hi[1] > 0.14 && lo[1] < 1.1; });
   const at = window.__museInfo().places, over = (n, [x, y, z]) => { const [lo, hi] = box(n); return x > lo[0] && x < hi[0] && z > lo[2] && z < hi[2] && lo[1] < y && hi[1] > y - 0.15; };
   const seats = names.filter((n) => Object.values(at).some((p) => over(n, p)));
@@ -81,7 +83,7 @@ export async function waysInPage(browser, url, inst, check, errors, { depth = fa
           }
         }
       }
-      for (const [k, v] of Object.entries(depth ? M.bodyDepth(furniture) : M.bodyHits(furniture, 0.85))) if (v) hits[k] = v;
+      if (M.state().shown) for (const [k, v] of Object.entries(depth ? M.bodyDepth(furniture) : M.bodyHits(furniture, 0.85))) if (v) hits[k] = v;
       return { st: st0, clip, reach, held, hits, bound: M.props().bound };
     }, { w, furniture, onFloor, depth });
     const label = `${inst} ${w.id}/${w.way}@${w.place}`;

@@ -48,7 +48,7 @@ app/
 | 構図の箱（`breakfast` など） | ルーム `framing.boxes` | インスタンス `framing.homes[].box` |
 | 部品・材質の名前 | キャラクター `names`（正規表現） | コアの読み込み・姿勢、`js/studio/character.js` |
 | タブ ID（`morning` など） | `index.html` のボタン `#tab-<ID>` | インスタンス `ui.tabs` |
-| 動きのチャンネル（`armR.lift` など） | キャラクター `rig.parts`（部品名.軸名）と共通の `body.*` `eyes.open` `eyes.wink`（-1〜1。符号の側の目だけを閉じる） `gaze.*` `mouth.open` | ビヘイビア `motion.clips` の `tracks`、キャラクター `rig.walk` `rig.twitch` |
+| 動きのチャンネル（`armR.lift` など） | キャラクター `rig.parts`（部品名.軸名）、`rig.bends`（`spine.*` `head.*` のような帯の名前.`pitch`\|`roll`\|`yaw`）と共通の `body.*` `eyes.open` `eyes.wink`（-1〜1。符号の側の目だけを閉じる） `gaze.*` `mouth.open` | ビヘイビア `motion.clips` の `tracks`、キャラクター `rig.walk` `rig.twitch` |
 | 動き（`eat` など） | ビヘイビア `motion.clips` | ビヘイビア `motion.activities` `motion.random` `reactions` |
 | タップ先（`tree` など） | ルーム `targets`（→ 部屋 GLB の部品名の正規表現）、`targetsLabel` | ビヘイビア `reactions.targets` `interactions.targets` |
 | 歩く先の居場所（`window` `door` など） | ルーム `walk.stand`（居場所ごとの床の点）、`walk.face`（そこで向く角度） | ルーム `roles.places` の `stand` |
@@ -110,7 +110,31 @@ app/
 | `poses` | `{ 名前: { kind: "seat" \| "lie" \| "stand", legPitch, backDepth, eyesClosed, rest } }`。`rest` はクリップが動かしていないときのチャンネルの値。歩くには `stand`（kind `stand`）が要る。`eyesClosed` の姿勢でいる間は眠っている扱い（昼寝も）で、ランダムな動き・思い出のひとこと・写真を見に行く寄り道をしない |
 | `reach` | 手の届き方（下の「役割と行動の組み合わせ」）。`tolerance`（m）、`arms`（`{ R: 部品, L: 部品 }` 手ごとに動かす腕）、姿勢の種類ごとの `{ 名前: { lift, out, pitch, yaw, hand: { R, L, both: [右, 上, 前] } } }` |
 | `eyesClosedScale` | 目を閉じたときの縦の縮み |
-| `rig` | 動かせる部品。`parts`（`{ 部品: { node, axes: { 軸: [節点の軸 x\|y\|z, 向き ±1, 最小, 最大] }, with? } }`、範囲は袖や継ぎ目が割れない角度。`with` はその部品が動くと自分の `rest` も解ける相手。肘と腕）、`gaze`（目が動く幅 m）、`mouth` と `mouthOpen`（口の部品と開けたときの縦の倍率）、`head`（セリフを出すアンカー）、`pivots`（姿勢の種類ごとに体を傾ける支点のアンカー）、`hipCarry`（`[上, 前]` m。座って脚を上げるときに体をずらす量）、`stroke`（閉じた目などの線の太さ）、`lidAt`（目の開きがこれ以下で閉じた線に替える）、`lidYaw` `lidDepth`（閉じた目の線の向きと奥行き）、`walk`（歩くときに振る脚と腕のチャンネル `[左, 右]`）、`twitch`（ときどきぴくっと動く部品のチャンネル。`jolly` は腕、`cat` は耳と腕）、`absent`（この体に部品が無くてもビヘイビアが書いてよいチャンネル）、`hands`（`{ 手: { anchor, offset?: [x, y, z] } }` 道具を持つ点。`offset` はキャラクター自身の向きで、縮尺をかける前の m） |
+| `rig` | 動かせる部品。`parts`（`{ 部品: { node, axes: { 軸: [節点の軸 x\|y\|z, 向き ±1, 最小, 最大] }, with? } }`、範囲は袖や継ぎ目が割れない角度。`with` はその部品が動くと自分の `rest` も解ける相手。肘と腕）、`gaze`（目が動く幅 m）、`mouth` と `mouthOpen`（口の部品と開けたときの縦の倍率）、`head`（セリフを出すアンカー）、`pivots`（姿勢の種類ごとに体を傾ける支点のアンカー）、`hipCarry`（`[上, 前]` m。座って脚を上げるときに体をずらす量）、`stroke`（閉じた目などの線の太さ）、`lidAt`（目の開きがこれ以下で閉じた線に替える）、`lidYaw` `lidDepth`（閉じた目の線の向きと奥行き）、`walk`（歩くときに振る脚と腕のチャンネル `[左, 右]`）、`twitch`（ときどきぴくっと動く部品のチャンネル。`jolly` は腕、`cat` は耳と腕）、`absent`（この体に部品が無くてもビヘイビアが書いてよいチャンネル）、`bends`（腰と首で曲がる胴。下の「胴の曲げ」）、`hands`（`{ 手: { anchor, offset?: [x, y, z] } }` 道具を持つ点。`offset` はキャラクター自身の向きで、縮尺をかける前の m） |
+
+### 胴の曲げ `rig.bends`
+
+```json
+"bends": {
+  "spine": { "from": -0.42, "to": 0.02, "pitch": [-0.3, 0.5], "roll": [-0.3, 0.3], "yaw": [-0.4, 0.4] },
+  "head":  { "from": -0.05, "to": 0.15, "pitch": [-0.3, 0.4], "roll": [-0.3, 0.3], "yaw": [-0.4, 0.4] },
+  "arms": -0.03
+}
+```
+
+| キー | 意味 |
+|---|---|
+| `arms` 以外のキー | 曲がる帯。名前がチャンネルの前半になる（`spine.roll` `head.pitch`） |
+| `from` `to` | 曲がり始める高さと曲がり終わる高さ（m、`characterScale` の前）。間はなめらかに増え、`to` より上はまとめて運ばれる |
+| `pitch` `roll` `yaw` | その向きに曲がる範囲 `[最小, 最大]`（rad、0 を含む）。符号は `body.*` と同じ。範囲外は切り詰める |
+| `arms` | 腕が、どの高さの曲がりについていくか |
+
+- いちばん高い `to` は、顔の見えている下端（`face.y - face.hy` のあたり）とフードの縁より下に置く。顔は曲がらない 1 つの塊のままにする。超えると `check_behavior.mjs` が note を出す。
+- 高さごとの向きと位置を 1 つの表にし（`studio/bend.js`）、皮膚・毛・服のシェーダーと、目・口・描く線・耳・`Acc_*`・頭のアンカー・腕が同じ表を読む。`Seat` `Feet` `Chest` は支点なので根元に残る。曲げが全部 0 のときは曲げの計算を通さない。
+- 手足は、自分の点の高さではなく付け根の高さの曲がりを受ける。
+- `rig.bends` を書いた体を曲げられないキャラクターモジュールは、読み込み時にエラーになる。無い体では `spine.*` などのチャンネルは無い。そういう体に曲げを書くビヘイビアを使うなら `absent` に挙げる（その動きは出ない）。見本の動作は、曲げの無い体で代わりに使うチャンネルを `unbent`（`tracks` と同じ形）に持つ。
+- `jolly` を継ぐキャラクターは受け継ぐ。顔が低い体は帯と範囲を上書きする。
+- `bodyHits` `propHits` は曲げる前の形を見るので、曲げた体との重なりは絵で確かめる。
 
 ## ルームパック `packs/rooms/<id>/pack.json`
 
@@ -149,6 +173,7 @@ app/
 | キー | 意味 |
 |---|---|
 | `materialsFile` | 材質表。`map`（`app/textures/` の名前）、`color`（面の平均色）、`rough` `normal` `sheen` `translucent` `coat`、`shell`（`grass` `shag`: 立った草や毛足）、`snow`（雪の陰影: 光の側は白く、反対側は青い）、`stroke`（線の半径 m。遠くても目で追える太さを保つ）、`fine`（針金の半径 m。1 画素より細くなる距離では、1 画素の太さのまま薄くなる。弦に使う。重なるものは、奥のフレットを先、手前の弦を後の順に表へ書く）、`soft`（座ると沈む）、`metal` `spec`（金属、映り込みの強さ）、`alpha: "clip"`（葉や房の抜き）、`twoSided`、`crystal: true`（透きとおった玉。`color` `glow` `glowColor` `glowGain` だけを使い、`unbaked` にも書く）、`glass`（窓ガラス）、`screen`（机の画面）、`spot`（光のしみ）、`fade`（縁が消える透過）、`size`（テクスチャ 1 枚の大きさ m）、`uvTexture`（部品の UV のまま貼る）、`raw`（テクスチャの色をそのまま使う）、`foil`（箔）、`vertexColor`、`shellLength`（立った毛足の長さ）、`glow` `glowColor` `glowGain`（光る組の名前、その色と強さ）、`most`（受ける光の上限。電球を囲む笠が白く飛ばず、形と色が残る） |
+| `shapes` | 自作の小道具の形のファイル（パックの隣の `shapes.js`）。`export const shapes = { 名前(P, kit) { … } }`。`props.*.shape` から名前で使う。`extends` した部屋の形も使え、同じ名前は上のパック、次にキットの順で勝つ。`null` で下の形を使わない。`import` は書かない |
 | `materials` | `materialsFile` の表に重ねる差分 `{ 材質: { 違うキー } }`。表にも GLB にも無い名前は起動時に止まる |
 | `light` | 焼いた光の一覧 `light/light.json` |
 | `looks.*.light` | `{ レイヤー: [色, 強さ] }`。書かないレイヤーは消える。焼いていない名前を書くと起動時に止まる |
@@ -478,7 +503,25 @@ AI で作る仕組みはない。日記や写真日記から作ったものを�
 1. 既存のパックのフォルダを複製して、`id` を変える。
 2. GLB を差し替えるなら、`names` を GLB の部品名に合わせる（`assets/studio/README.md` の手順で作った GLB は、`jolly` の値のままでよい）。
 3. `instances/<名前>.json` を作り、`packs` に 3 つの pack.json を指す（思い出を使うなら `memory` も）。
-4. 違いが少ないパックは `"extends": "../<元>/pack.json"` と違うキーだけを書く（例: `characters/mint`）。受け継いだ `glb` `materialsFile` `light` `module` は、元のパックの場所から読む。表はキーごとに重ね、ほかの値は置き換え、`null` はキーを消す。
+4. 違いが少ないパックは `"extends": "../<元>/pack.json"` と違うキーだけを書く（例: `characters/mint`）。受け継いだ `glb` `materialsFile` `light` `module` は、元のパックの場所から読む。表はキーごとに重ね、ほかの値は置き換え、`null` はキーを消す。一覧に足す・外すのは次の「パックの重ね方」。
+   キットの行動の見本には `"preset": true` が付いている（`scripts/update_room.mjs` が替えるもの）。見本から来た項目のうち、この体や部屋に無い姿勢・関節・家具・場所を指すものは、読み込むときに外す（`core/preset.js`）。自分のパックに書いた分は外さず、起動時に止まる。自分のパックには付けない。
+
+### パックの重ね方
+
+`X` は一覧を丸ごと置き換え、`X-` は書いた名前の項目を外し、`X+` は同じ名前の項目に重ねるか、無ければ足す。同じ所に並べたら `X` → `X-` → `X+` の順に当てる。実装は `app/js/core/overlay.js` と `scripts/packs.py` の 2 つで、`node tests/overlay.mjs` が同じ結果になることを確かめる。
+
+| 一覧 | 名前 | 新しい項目の位置 |
+|---|---|---|
+| `activities` `ways` `interactions.character` `interactions.targets.*` `memories` `keepsakes` | `id` | 後ろ |
+| `reactions.character` `reactions.targets.*` | `id` | 前（合う最初のものを使うため） |
+| `pick` | 1 つ目（動きの名前）。組ごと替わる | 後ろ |
+| `linger` | `clip` | 後ろ |
+| `autonomy.choices` | `"活動/やり方"` | 後ろ |
+| `lines` `skip` `protected` `activities`（条件） `at` `roomState` `requires` `after` `uses` `parts` `season` `weather` `mood` `seat` `lie` `stand` `can` `near` | 文字列、または `text` | 後ろ |
+| `label` `close`、条件付きの `clip` | なし（`-` は使えない） | 前 |
+| `day.must` `prefer` | なし（`-` は使えない） | 後ろ |
+
+ほかの一覧（時刻の組、`tracks`、`idle`、`screen.chat` など）に `+` `-` を書くと、起動時に止まる。
 5. `?instance=<名前>` で開いて確かめる。運用で既定にするなら `index.html` の `<meta name="muse-instance">` を書き換える。
 
 配布するサンプルが例になる。土台は `instances/jolly.json`（`characters/jolly` `rooms/diorama` `behaviors/everyday` `memories/sample-diary`、既定）。
@@ -556,7 +599,7 @@ AI で作る仕組みはない。日記や写真日記から作ったものを�
 
 | ファイル | 受け持つこと |
 |---|---|
-| `rig.js` | キャラクターの `rig` からチャンネルを作り、毎フレーム部品を回す。体の傾きは姿勢の種類ごとの支点で回す（座っていればお尻、立っていれば足、寝ていれば胸）。支点が変わるときは 0.3 秒かけて移す |
+| `rig.js` | キャラクターの `rig` からチャンネルを作り、毎フレーム部品を回す。胴の曲げ（`rig.bends`）の角度はここで切り詰めて体に渡す。体の傾きは姿勢の種類ごとの支点で回す（座っていればお尻、立っていれば足、寝ていれば胸）。支点が変わるときは 0.3 秒かけて移す |
 | `animator.js` | 動きの再生。活動のループの上に動作を重ね、溶け込ませる。ループの切り替えは 0.8 秒かけて混ぜ、止めた動作も `fade` で溶け出す |
 | `locomotion.js` | 歩行。椅子やベッドから降りる、向きを変える、ハブを経由して歩く、向きを変える、上がる。速さは両端でなめらかに増減し、歩いている途中で行き先が変わったら、減速して止まってから向きを変える |
 | `director.js` | 活動の動作、ランダムな動作、瞬き・視線・揺れ・耳、タップへの反応とセリフ、着いたときのひとこと。乱数は `?seed=` で固定できる |

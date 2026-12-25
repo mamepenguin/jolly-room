@@ -119,6 +119,28 @@ def stand(x, y):
 
 **透きとおった物**（ガラス玉、氷、瓶）は材質 `"crystal": true`（`{ "crystal": true, "color": "#d5ecf7" }`。`glow` も使える）で、`unbaked` に書く。中の物は別の `Builder` にして `lm=0`。`glass` は窓専用で、雨の日に雨粒が付く。
 
+## 自作の小道具（Blender なし）
+
+じょうろ、写真立て、ぬいぐるみなど、置き物や手に持つ小さな物は、JavaScript の形 1 つで足せる。部屋の作り直しも光の焼き直しも要らない。ファイルは部屋パックの隣に置く（`packs/rooms/duck/shapes.js`）。更新で消えたり、更新を止めたりしない。部屋パックがまだ無ければ（インスタンスの `packs.room` が `diorama` などキットの部屋を指していれば）、先に `packs/rooms/duck/pack.json` を `{ "id": "duck", "extends": "../diorama/pack.json" }` で作り、`packs.room` をそこへ向ける。キットの部屋のファイルに書くと、更新で消える。
+
+手本は `examples/watering/`: `shapes.js` に鉢植え（飾るだけ）とじょうろ（手に持つ。水が出る）、`room.json` にその置き方。自分の部屋の `pack.json` には、こう書く。
+
+```json
+"shapes": "shapes.js",
+"props": { "my-pot": { "shape": "my-flowerPot", "radius": 0.05, "height": 0.08, …, "at": [0.2, 0, 2.0], "rot": [0, 30, 0], "grip": [0, 0.04, 0] } }
+```
+
+- `props` の数と材質は、そのまま形の関数の `P` に渡る（`P.radius`）。何を書くかは自分で決める
+- 渡されるもの: `THREE`、`mesh(形, 材質, 名前)`、`turned([[半径, 高さ], …])`（ろくろ形）、`roundBox(幅, 高さ, 奥行き, 角の丸み)`、`material(P.…)`。**`import` も別ファイルも使わない**（書き出した部屋には取り込む先が無い）
+- **材質はパックの `props` に書き、`material(P.body)` で受け取る。** 模様を自分で描くなら `document.createElement('canvas')` と `THREE.CanvasTexture`。画像ファイルは読めない（書き出しに入らない）
+- 面は表からしか見えない。口の開いた器は、`turned` の輪郭を外側 → 縁 → 内側 → 内底と続ける
+- 底を y = 0 に置く。単位はメートル。`grip` は手が持つ点で、飾るだけの物にも要る。`at` は部屋の座標、`on` は居場所から見た位置（下の「`pack.json` で直す所」）
+- 動く部分は `return { object: g, parts: { lid: (v) => { … } } }`（v は 0〜1）。クリップからは `<道具>.lid` で動かす。手に持って揺れても垂れたままの糸などは `tick: () => { … }`（持っている間、毎コマ呼ばれる。飾りの物では動かない。道具の傾きは `getWorldQuaternion` で読む）。湯気は `steam: [x, y, z]`（立ちのぼる点）
+- 同じ名前の形がキットにあれば、自分のものが使われる
+- 置いただけの物は、体が通り抜ける。歩く道と居場所を避けて置き、`tests/studio_ui.mjs` で確かめる
+- 確かめ方: `node scripts/check_behavior.mjs duck`（形を実際に組んでみる）→ 撮って見る
+- 手に取らせるなら、behavior.md「自分の道具を使う行動」
+
 ## 部屋の形・窓・ドア
 
 `shell.py` の先頭の数で決まる: `HX, HY`（床の半幅・半奥行き）、`WALL`（壁の高さ）、`WIN`（右の壁の窓。`y` は中心、`w` 幅、`z0` `z1` 上下）、`DOOR`（奥の壁のドア。`x` 中心）。
@@ -180,8 +202,8 @@ def stand(x, y):
 - 居場所 1 つに要るもの: `walk.stand`、`walk.face`（立つ場所）、`places`（座る・寝る場所）、`roles.places`
 - 使える言葉と意味は `behaviors/everyday/pack.json` の `roles`。どの行動がどの言葉を要るかは behavior.md
 - 道具が要る役割（`eat` `drink` `read` `fish` `memories` の一部）は、近くに道具も要る（`props` に置き、`roles.props` に `{ "can": ["drink"], "near": ["orb"] }`）
-- `sleep`（`lie` と `stand` の両方）と `eat` は毎日の予定に要るので、無いと起動時に止まる。`clean` と `memories` も、掃除と「写真を見に行く」寄り道が探すので止まる。要らないなら寄り道ごと外す: `python3 scripts/behavior_pack.py <id>-day without dust photos`
-- ほかの役割は、無くせばその行動とボタンが出なくなるだけで、エラーにはならない
+- `sleep`（`lie`）は毎日の予定に要るので、無いと起動時に止まる
+- ほかの役割は、無くせばその行動・寄り道・ボタンが出なくなるだけで、エラーにはならない。外れたものは `node scripts/check_behavior.mjs <id>` に `left out` と出る。食べる所や掃除する所を忘れていないか、ここで見る
 - **思い出のボードの無い部屋**: `pack.json` の `photos` と、`roles.places` `walk` の `photos` を消し、上の `without photos` と `prune_pack.py` を流し、インスタンスの `packs.memory` を消す
 - `name` は「窓辺で外をながめる」の「窓辺」に入る。`close` は寄ったときのカメラの向き。顔が見え、家具が前をふさがない角度を撮って決める
 

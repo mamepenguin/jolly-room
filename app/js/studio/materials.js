@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ENV_PARS, HASH, LIGHT_PARS, NORMAL_PARS, OCCLUDER_PARS } from './glsl.js';
 import { SOFT_PARS, TOUCH_PARS } from './contact.js';
 import { loadTexture } from './lightrig.js';
+import { BEND_STEPS } from './bend.js';
 
 const lin = (hex) => { const c = new THREE.Color(hex); return new THREE.Vector3(c.r, c.g, c.b); };
 
@@ -21,11 +22,27 @@ mat3 turned(vec4 q) {
   float xx = q.x * a.x, yy = q.y * a.y, zz = q.z * a.z, xy = q.x * a.y, xz = q.x * a.z, yz = q.y * a.z, wx = q.w * a.x, wy = q.w * a.y, wz = q.w * a.z;
   return mat3(1.0 - yy - zz, xy + wz, xz - wy, xy - wz, 1.0 - xx - zz, yz + wx, xz + wy, yz - wx, 1.0 - xx - yy);
 }
+#ifdef BENDS
+// bend.js makes the table and reads it the same way
+uniform float bendOn, bendY[BONES]; uniform vec4 bendTurn[${BEND_STEPS}]; uniform vec3 bendAt[${BEND_STEPS}]; uniform vec2 bendSpan;
+mat4 bent(float y) {
+  float u = clamp((y - bendSpan.x) / bendSpan.y, 0.0, 1.0) * ${BEND_STEPS - 1}.0;
+  int i = int(min(floor(u), ${BEND_STEPS - 2}.0)); float f = u - float(i);
+  mat3 R = turned(normalize(mix(bendTurn[i], bendTurn[i + 1], f)));
+  vec3 from = vec3(0.0, bendSpan.x + bendSpan.y * u / ${BEND_STEPS - 1}.0, 0.0);
+  return mat4(vec4(R[0], 0.0), vec4(R[1], 0.0), vec4(R[2], 0.0), vec4(mix(bendAt[i], bendAt[i + 1], f) - R * from, 1.0));
+}
+#endif
 // Half carried by a limb is turned half as far about its joint. The mean of two matrices would
 // draw the shoulder together to a thread when the arm goes up.
 mat4 skinMatrix() {
   float k = _skin.z / 255.0; int i = int(_skin.x + 0.5);
-  if (k == 0.0 || i == 0) return bones[0];
+  if (k == 0.0 || i == 0) {
+#ifdef BENDS
+    if (bendOn > 0.5) return bones[0] * bent(position.y);
+#endif
+    return bones[0];
+  }
   vec4 q = normalize(mix(vec4(0.0, 0.0, 0.0, 1.0), limbTurn[i], k));
   vec3 s = mix(vec3(1.0), limbScale[i], k);
   mat3 R = turned(q); R[0] *= s.x; R[1] *= s.y; R[2] *= s.z;
@@ -43,7 +60,12 @@ mat4 skinMatrix() {
     }
   }
 #endif
-  return bones[0] * mat4(vec4(R[0], 0.0), vec4(R[1], 0.0), vec4(R[2], 0.0), vec4(t, 1.0));
+  mat4 limb = mat4(vec4(R[0], 0.0), vec4(R[1], 0.0), vec4(R[2], 0.0), vec4(t, 1.0));
+#ifdef BENDS
+  // a limb rides on the trunk at the height of its root, not of its own points, or the paw would be bent as the hip is
+  if (bendOn > 0.5) return bones[0] * bent(mix(position.y, bendY[i], k)) * limb;
+#endif
+  return bones[0] * limb;
 }
 /** Where a point of the skin is on the screen. An arm laid over something it is too short to reach round is
     drawn as if it were nearer than that thing, by armAhead metres (left, right). */

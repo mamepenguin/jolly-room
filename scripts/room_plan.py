@@ -20,6 +20,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
+import packs
+
 APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 ROOT = os.path.join(APP, 'packs', 'rooms')
 PX = 150                      # pixels a metre
@@ -31,14 +33,9 @@ BANDS = np.arange(0.10, 1.31, 0.10)
 def pack_of(path):
     p = json.load(open(path, encoding='utf-8'))
     if 'extends' not in p:
-        return {**p, 'dir': os.path.dirname(path)}
+        return {**packs.resolve(p), 'dir': os.path.dirname(path)}
     base = pack_of(os.path.normpath(os.path.join(os.path.dirname(path), p.pop('extends'))))
-
-    def over(a, b):
-        if not (isinstance(a, dict) and isinstance(b, dict)):
-            return b
-        return {k: v for k, v in {**a, **{k: over(a.get(k), v) for k, v in b.items()}}.items() if v is not None}
-    out = over(base, p)
+    out = packs.lay(base, p)
     out['dir'], out['of'] = (os.path.dirname(path), p.get('id')) if 'glb' in p else (base['dir'], base.get('of', base.get('id')))
     return out
 

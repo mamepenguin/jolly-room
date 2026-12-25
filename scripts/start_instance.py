@@ -53,14 +53,9 @@ def packed(name):
     return json.load(open(os.path.join(ROOT, f'app/packs/{name}/pack.json'), encoding='utf-8'))
 
 
-def over(a, b):
-    return {**a, **{k: over(a.get(k), v) for k, v in b.items()}} if isinstance(a, dict) and isinstance(b, dict) else b
-
-
 def pack(name):
     """A pack with what it extends laid under it."""
-    p = packed(name)
-    return over(pack(os.path.normpath(os.path.join(name, p['extends'], '..'))), p) if 'extends' in p else p
+    return packs.read(os.path.join(ROOT, f'app/packs/{name}/pack.json'))
 
 
 def quiet(day, has):

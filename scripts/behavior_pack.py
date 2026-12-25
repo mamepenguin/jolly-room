@@ -19,24 +19,6 @@ APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 PACKS, INSTANCES = os.path.join(APP, 'packs', 'behaviors'), os.path.join(APP, 'instances')
 
 
-def laid(low, top):
-    if not isinstance(top, dict):
-        return top
-    out = dict(low) if isinstance(low, dict) else {}
-    for k, v in top.items():
-        if v is None:
-            out.pop(k, None)
-        else:
-            out[k] = laid(out.get(k), v)
-    return out
-
-
-def read(path):
-    own = json.load(open(path, encoding='utf-8'))
-    low = own.pop('extends', None)
-    return laid(read(os.path.normpath(os.path.join(os.path.dirname(path), low))), own) if low else own
-
-
 def said(v, path=''):
     if isinstance(v, dict):
         for k, w in v.items():
@@ -133,7 +115,7 @@ def elsewhere(name, whole):
         if 'behavior' in inst.get('packs', {}) and os.path.basename(os.path.dirname(there('behavior'))) == name:
             yield from ((path, *q) for q in named_in(inst, whole))
             for k in {'character', 'memory'} & set(inst['packs']):
-                yield from ((there(k), *q) for q in named_in(read(there(k)), whole))
+                yield from ((there(k), *q) for q in named_in(packs.read(there(k)), whole))
 
 
 Nowhere = object()
@@ -155,17 +137,12 @@ def change(a, b):
     return {k: None if k not in b else change(a[k], b[k]) if isinstance(a[k], dict) and isinstance(b[k], dict) else b[k] for k in a if a[k] != b.get(k)}
 
 
-def over_own(own, over):
-    """The pack's own file with the entries written in; a null stays, for what a pack below has."""
-    return {**own, **{k: over_own(own.get(k) or {}, v) if isinstance(v, dict) else v for k, v in over.items()}}
-
-
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('pack'); ap.add_argument('do', choices=('lines', 'without')); ap.add_argument('words', nargs='*')
 a = ap.parse_args()
 sys.stdout.reconfigure(errors='backslashreplace')   # a line may hold an emoji that the terminal's encoding has not
 file = os.path.join(PACKS, a.pack, 'pack.json')
-pack = read(file)
+pack = packs.read(file)
 if a.do == 'lines':
     for path, text in said({k: v for k, v in pack.items() if k != 'roles'}):
         if not a.words or any(w in text for w in a.words):
@@ -175,8 +152,12 @@ elif not a.words:
 else:
     over, whole = without(pack, a.words)
     own = json.load(open(file, encoding='utf-8'))
-    # a null takes a thing away from the pack below; where there is none, the thing itself goes
-    packs.write(file, over_own(own, over) if 'extends' in own else laid(own, over))
+    low = own.pop('extends', None)
+    if low:
+        below = packs.read(os.path.normpath(os.path.join(os.path.dirname(file), low)))
+        packs.write(file, {'id': a.pack, 'extends': low, **packs.edited(own, below, packs.lay(pack, over))})
+    else:
+        packs.write(file, packs.lay(own, over))
     print(f'{os.path.relpath(file)} leaves out {", ".join(a.words)}')
     for path, at, left in dict.fromkeys((p, q, json.dumps(l)) for p, q, l in elsewhere(a.pack, whole)):
         print(f'see to it: {os.path.relpath(path)}: {at} names what is out; make it {left}' + (', or take the whole entry out' if left == '[]' else ''))

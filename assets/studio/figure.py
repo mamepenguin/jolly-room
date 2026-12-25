@@ -134,9 +134,9 @@ def main():
     solid = Piece('solid', '', v, f, n, np.zeros((len(v), 2)), fig.weights(v, part=part))
     v, n, short, part = v[use], n[use], short[use], part[use]
     keep = [[int(new[i]) for i in t] for t in keep]
-    w = fig.weights(v, part=part)
-    src, uv, faces = fig.unwrap(v, keep, n, w)
-    flow = fig.hair(v, n, w)
+    w, limb = fig.weights(v, part=part), fig.weights(v, part=part, flesh=False)
+    src, uv, faces = fig.unwrap(v, keep, n, limb)
+    flow = fig.hair(v, n, limb)
     flow[:, 3] *= short
     body = Piece('Body', 'fur', v[src], faces, n[src], uv, w[src], flow[src])
     log('unwrapped', len(body.v), 'points', len(faces), 'faces')

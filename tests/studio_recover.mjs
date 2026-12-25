@@ -184,6 +184,7 @@ const hurried = async () => {
 const survivesLoss = async (page, name) => {
   await page.waitForTimeout(3000);
   await page.evaluate(() => window.__still());                 // clouds that drift for five seconds change the picture as much as a lost light would
+  await page.waitForTimeout(1000);                              // a picture taken at once can still be of the frame before
   const mean = async () => {
     const png = (await page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 400 } })).toString('base64');
     return page.evaluate(async (b) => {

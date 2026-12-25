@@ -7,7 +7,7 @@ import { LightRig, readAs } from './lightrig.js';
 import { makeStudioPost } from './post.js';
 import { makeMist } from './mist.js';
 import { makeFall, makeSky } from './sky.js';
-import { buildProps } from './props.js';
+import { buildProps, ownShapes } from './props.js';
 import { keptLine } from './keep.js';
 import { makePhotos, makeKeepsakes } from './cards.js';
 import { makeClockFace, makeCalendarPage } from './dials.js';
@@ -19,6 +19,7 @@ import { makeDesktop } from './desktop.js';
 import { makePace, paceNotes, LEAST } from './pace.js';
 import { makeParts } from './parts.js';
 import { makeEase } from './ease.js';
+import { makeStall } from './stall.js';
 import { makeUploads } from './uploads.js';
 import { contactUniforms, makeContact } from './contact.js';
 
@@ -142,7 +143,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     return { origin: o.getWorldPosition(new THREE.Vector3()).toArray(), yawDeg: THREE.MathUtils.radToDeg(Math.atan2(z.x, z.z)) };
   }
 
-  const props = buildProps(pack, { root, scene, lib, frameOf });
+  const props = buildProps(pack, { root, scene, lib, frameOf, own: await ownShapes(pack) });
   for (const s of Object.values(pack.states)) for (const [list, usual] of [[s.show, false], [s.hide, true]]) for (const n of list ?? []) {
     const p = props[n.replace(/^Prop_/, '')]?.object;
     if (p) { p.userData.default_visible = p.visible = usual; toggles[n] = p; }
@@ -377,7 +378,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     kept: () => `画像の読み方 ${readAs}\n${keptLine()}${turf.length ? `\n芝の立体: ${turf[0].visible ? 'あり' : 'なし（画素が少ないため）'}` : ''}`,
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
     meal: meal && { ...meal, steaming: () => steam.under(meal.node) },
-    pace, ease: pace && tier.name === 'phone' ? makeEase() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
+    pace, ease: pace && tier.name === 'phone' ? makeEase() : null, stall: pace && tier.name === 'phone' ? makeStall() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },
     hourForLook: (name) => table().find(([, l]) => l === name)?.[0] ?? null,
     setLook, setState, setSky, update,

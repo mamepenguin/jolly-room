@@ -22,6 +22,21 @@
 export function installHooks(ctx) {
   const { THREE, renderer, scene, camera, controls, characterGroup, camGoal, cfg } = ctx;
 
+/** A named part of the room, or a prop, which stands beside the room in the scene. */
+const partOf = (room, name) => room.root.getObjectByName(name) ?? room.props?.[name.replace(/^Prop_/, '')]?.object;
+const within = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
+
+/** Points all over a shape, at most `step` apart: a plain box has vertices at its corners only, and a body fits between them. */
+function surfacePoints(geometry, step) {
+  const pos = geometry.attributes.position, index = geometry.index, out = [], [a, b, c] = [0, 1, 2].map(() => new THREE.Vector3());
+  for (let i = 0; i + 2 < (index?.count ?? pos.count); i += 3) {
+    [a, b, c].forEach((q, k) => q.fromBufferAttribute(pos, index ? index.getX(i + k) : i + k));
+    const n = Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / step) || 1;
+    for (let j = 0; j <= n; j++) for (let k = 0; k <= n - j; k++) out.push(new THREE.Vector3().addScaledVector(a, j / n).addScaledVector(b, k / n).addScaledVector(c, (n - j - k) / n));
+  }
+  return out;
+}
+
   /** The trunk as an ellipsoid in its mesh's box, in the mesh's space. A skin of one piece holds the limbs too: they are left out.
    *  dressed: with the clothes that go right round it and take the place of the skin under them; a beak or a tail does not. */
   function trunk(character, shrink, dressed = false) {
@@ -282,7 +297,7 @@ export function installHooks(ctx) {
       const inv = mesh.matrixWorld.clone().invert();
       const boxes = parts.map((spec) => {
         const [node, mat] = spec.split('/');
-        const n = room.root.getObjectByName(node);
+        const n = partOf(room, node);
         const bs = [];
         n.traverse((o) => { if (o.isMesh && o.visible && (!mat || [o.material].flat()[0].name === mat)) bs.push(new THREE.Box3().setFromObject(o).expandByScalar(-0.01)); });
         return [spec, bs];
@@ -364,7 +379,7 @@ export function installHooks(ctx) {
       const v = new THREE.Vector3();
       for (const name of parts) {
         let n = 0;
-        room.root.getObjectByName(name).traverse((o) => {
+        partOf(room, name).traverse((o) => {
           if (!o.isMesh || !o.visible) return;
           const pos = o.geometry.attributes.position;
           for (let i = 0; i < pos.count; i++) {
@@ -385,12 +400,12 @@ export function installHooks(ctx) {
       const v = new THREE.Vector3(), u = new THREE.Vector3(), m = new THREE.Matrix4(), out = {};
       for (const name of parts) {
         let deep = 0;
-        room.root.getObjectByName(name).traverse((o) => {
+        partOf(room, name).traverse((o) => {
           if (!o.isMesh) return;
           m.multiplyMatrices(toBody, o.matrixWorld);
-          const pos = o.geometry.attributes.position;
-          for (let i = 0; i < pos.count; i++) {
-            const r = u.copy(v.fromBufferAttribute(pos, i).applyMatrix4(m).sub(c)).divide(half).length();
+          const pos = o.geometry.attributes.position, own = !within(o, room.root) && surfacePoints(o.geometry, 0.06);
+          for (let i = 0; i < (own ? own.length : pos.count); i++) {
+            const r = u.copy((own ? v.copy(own[i]) : v.fromBufferAttribute(pos, i)).applyMatrix4(m).sub(c)).divide(half).length();
             if (r < 1) deep = Math.max(deep, r > 1e-6 ? v.length() * (1 / r - 1) : Math.min(half.x, half.y, half.z));
           }
         });
@@ -406,7 +421,7 @@ export function installHooks(ctx) {
       const out = {};
       for (const name of parts) {
         let d = Infinity;
-        room.root.getObjectByName(name).traverse((o) => {
+        partOf(room, name).traverse((o) => {
           if (!o.isMesh || !o.visible) return;
           const b = new THREE.Box3().setFromObject(o);
           if (b.min.y > below) return;

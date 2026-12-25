@@ -63,7 +63,7 @@ export function paceNotes({ pixels, base, store, key = 'muse.pace', now = Date.n
 
 /**
  * @param {{kept?: Object<string, number>, keep?: (shares: Object<string, number>) => void, least?: number}} o  kept: the shares an earlier visit found, by view; keep: is given them when one is found; least: the lowest share
- * @returns {{share: number, tick(dt: number): boolean, view(name: string): boolean, stand(far: number): boolean}}
+ * @returns {{share: number, tick(dt: number): boolean, rested(): boolean, view(name: string): boolean, stand(far: number): boolean}}
  *   tick: seconds since the last frame; view: which of its views the page now shows; stand: the same, told by how far off the camera is (m); each is true when the share has just changed
  */
 export function makePace({ kept: known = {}, keep = () => {}, least = LEAST } = {}) {
@@ -147,6 +147,12 @@ export function makePace({ kept: known = {}, keep = () => {}, least = LEAST } = 
       const mid = seen.sort((a, b) => a - b).slice(0, -3).reduce((a, b) => a + b, 0) / (seen.length - 3);
       seen = [];
       return state(mid);
+    },
+    /** The device was stalled and is being rested: what was being found out was measured against the stall. */
+    rested() {
+      if (held !== null) return false;
+      for (const o of Object.values(others)) Object.assign(o, { share: o.kept, state: watch });
+      return show(kept, watch, 30);
     },
     view(to) {
       if (to === name || held !== null) return false;

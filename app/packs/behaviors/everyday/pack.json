@@ -1,5 +1,6 @@
 {
  "id": "everyday",
+ "preset": true,
  "roles": {
   "sleep": "眠れる・寝る支度ができる",
   "eat": "食べられる",
@@ -165,16 +166,10 @@
      "at": ["drink"],
      "uses": ["cup"],
      "prefer": [{ "when": { "weather": ["rain"] }, "times": 1.4 }, { "when": { "season": ["winter"] }, "times": 1.3 }],
-     "motion": { "actions": { "every": [6, 12], "pick": [["swingLegs", 1], ["lean", 1]] }, "linger": [
-       {
-        "clip": "holdCup",
-        "weight": 1,
-        "for": [60, 180],
-        "every": [10, 25],
-        "rest": [20, 45],
-        "pick": [["sip", 2], ["savor", 1]]
-       }
-      ] }
+     "motion": {
+      "actions": { "every": [6, 12], "pick": [["swingLegs", 1], ["lean", 1]] },
+      "linger": [{ "clip": "holdCup", "weight": 1, "for": [60, 180], "every": [10, 25], "rest": [20, 45], "pick": [["sip", 2], ["savor", 1]] }]
+     }
     },
     {
      "id": "standTea",
@@ -188,16 +183,13 @@
       { "when": { "weather": ["rain"] }, "times": 1.5 },
       { "when": { "season": ["spring", "autumn"] }, "times": 1.4 }
      ],
-     "motion": { "loop": "gazeOut", "gaze": [0, 0.3], "sway": 1.3, "actions": { "every": [8, 15], "pick": [["tilt", 1], ["nod", 1]] }, "linger": [
-       {
-        "clip": "holdCup",
-        "weight": 1,
-        "for": [60, 180],
-        "every": [10, 25],
-        "rest": [20, 45],
-        "pick": [["sip", 2], ["savor", 1]]
-       }
-      ] },
+     "motion": {
+      "loop": "gazeOut",
+      "gaze": [0, 0.3],
+      "sway": 1.3,
+      "actions": { "every": [8, 15], "pick": [["tilt", 1], ["nod", 1]] },
+      "linger": [{ "clip": "holdCup", "weight": 1, "for": [60, 180], "every": [10, 25], "rest": [20, 45], "pick": [["sip", 2], ["savor", 1]] }]
+     },
      "arrive": { "chance": 0.6, "lines": ["外を見ながら、ひと息", "あったかいの、窓辺で"] }
     },
     {
@@ -249,7 +241,11 @@
       "actions": { "every": [3, 8], "pick": [["swingLegs", 1], ["lookAround", 2], ["stretch", 1]] },
       "linger": [
        {
-        "clip": "read", "weight": 1, "for": [180, 360], "every": [10, 25], "rest": [30, 60],
+        "clip": "read",
+        "weight": 1,
+        "for": [180, 360],
+        "every": [10, 25],
+        "rest": [30, 60],
         "pick": [["turnPage", 4], ["tilt", 1], ["nod", 1], ["lookUp", 2]]
        }
       ]
@@ -268,11 +264,16 @@
       { "when": { "season": ["spring", "autumn"] }, "times": 1.4 }
      ],
      "motion": {
-      "loop": "standIdle", "gaze": [0, -0.3],
+      "loop": "standIdle",
+      "gaze": [0, -0.3],
       "actions": { "every": [3, 8], "pick": [["lookAround", 2], ["stretch", 1], ["tilt", 1], ["nod", 1]] },
       "linger": [
        {
-        "clip": "read", "weight": 1, "for": [180, 360], "every": [10, 25], "rest": [30, 60],
+        "clip": "read",
+        "weight": 1,
+        "for": [180, 360],
+        "every": [10, 25],
+        "rest": [30, 60],
         "pick": [["turnPage", 4], ["tilt", 1], ["nod", 1], ["lookUp", 2]]
        }
       ]
@@ -287,16 +288,25 @@
    "soon": "釣りの練習",
    "close": { "azimuthDeg": 100, "elevationDeg": 12 },
    "ways": [
-    { "id": "rodFish", "label": "空の釣りの練習", "pose": "stand", "at": ["fish"], "motion": { "actions": { "every": [3, 7], "pick": [["lookAround", 1]] }, "linger": [
-      {
-       "clip": "rodPractice",
-       "weight": 1,
-       "for": [120, 240],
-       "every": [10, 25],
-       "rest": [20, 40],
-       "pick": [["cast", 2], ["watchTip", 2], ["nod", 1]]
-      }
-     ] } },
+    {
+     "id": "rodFish",
+     "label": "空の釣りの練習",
+     "pose": "stand",
+     "at": ["fish"],
+     "motion": {
+      "actions": { "every": [3, 7], "pick": [["lookAround", 1]] },
+      "linger": [
+       {
+        "clip": "rodPractice",
+        "weight": 1,
+        "for": [120, 240],
+        "every": [10, 25],
+        "rest": [20, 40],
+        "pick": [["cast", 2], ["watchTip", 2], ["nod", 1]]
+       }
+      ]
+     }
+    },
     {
      "id": "fishMime",
      "label": "{place}で釣りのまね",
@@ -331,24 +341,26 @@
    "label": "のんびり",
    "soon": "のんびり",
    "ways": [
-    { "id": "chill", "label": "{place}でのんびり", "pose": "sit", "at": ["rest"], "motion": { "actions": { "every": [14, 26], "pick": [["lean", 2], ["swingLegs", 2], ["lookAround", 1]] }, "linger": [
-      {
-       "clip": "read",
-       "weight": 1,
-       "for": [40, 90],
-       "every": [10, 25],
-       "rest": [60, 120],
-       "pick": [["turnPage", 4], ["tilt", 1], ["nod", 1], ["lookUp", 2]]
-      },
-      {
-       "clip": "holdCup",
-       "weight": 1,
-       "for": [40, 90],
-       "every": [10, 25],
-       "rest": [60, 120],
-       "pick": [["sip", 2], ["savor", 1]]
-      }
-     ] } },
+    {
+     "id": "chill",
+     "label": "{place}でのんびり",
+     "pose": "sit",
+     "at": ["rest"],
+     "motion": {
+      "actions": { "every": [14, 26], "pick": [["lean", 2], ["swingLegs", 2], ["lookAround", 1]] },
+      "linger": [
+       {
+        "clip": "read",
+        "weight": 1,
+        "for": [40, 90],
+        "every": [10, 25],
+        "rest": [60, 120],
+        "pick": [["turnPage", 4], ["tilt", 1], ["nod", 1], ["lookUp", 2]]
+       },
+       { "clip": "holdCup", "weight": 1, "for": [40, 90], "every": [10, 25], "rest": [60, 120], "pick": [["sip", 2], ["savor", 1]] }
+      ]
+     }
+    },
     {
      "id": "music",
      "label": "音楽を聞くまね",
@@ -429,8 +441,9 @@
  "reactions": {
   "bubbleSeconds": 3.2,
   "character": [
-   { "when": { "activities": ["sleep"] }, "clip": "sleepShift", "lines": ["むにゃ…", "zzz…", "あと5分…"] },
+   { "id": "sleep", "when": { "activities": ["sleep"] }, "clip": "sleepShift", "lines": ["むにゃ…", "zzz…", "あと5分…"] },
    {
+    "id": "pc",
     "when": { "activities": ["pc"] },
     "clip": ["wave", "nod"],
     "lines": [
@@ -441,11 +454,12 @@
      { "text": "雨だし、おうちでがんばろう", "when": { "weather": ["rain"] } }
     ]
    },
-   { "when": { "activities": ["breakfast"] }, "clip": ["cheerSit", "wave"], "lines": ["おはよう！", "ごはん、おいしいよ", "いっしょに食べる？"] },
-   { "when": { "activities": ["lunch"] }, "clip": ["cheerSit", "wave"], "lines": ["お昼はサンドイッチ", "おいしいよ", "午後もがんばろう"] },
-   { "when": { "activities": ["dinner"] }, "clip": ["cheerSit", "wave"], "lines": ["今日もおつかれさま", "夕ごはん、おいしいね", "おかわりしようかな"] },
-   { "when": { "activities": ["wakeUp"] }, "clip": ["wave", "shy"], "lines": ["ふぁ〜、おはよう", "まだねむい…", "いい朝だね"] },
+   { "id": "breakfast", "when": { "activities": ["breakfast"] }, "clip": ["cheerSit", "wave"], "lines": ["おはよう！", "ごはん、おいしいよ", "いっしょに食べる？"] },
+   { "id": "lunch", "when": { "activities": ["lunch"] }, "clip": ["cheerSit", "wave"], "lines": ["お昼はサンドイッチ", "おいしいよ", "午後もがんばろう"] },
+   { "id": "dinner", "when": { "activities": ["dinner"] }, "clip": ["cheerSit", "wave"], "lines": ["今日もおつかれさま", "夕ごはん、おいしいね", "おかわりしようかな"] },
+   { "id": "wakeUp", "when": { "activities": ["wakeUp"] }, "clip": ["wave", "shy"], "lines": ["ふぁ〜、おはよう", "まだねむい…", "いい朝だね"] },
    {
+    "id": "window",
     "when": { "activities": ["window"] },
     "clip": ["point", "nod"],
     "lines": [
@@ -459,14 +473,16 @@
      { "text": "今日はくもりだね", "when": { "weather": ["cloudy"] } }
     ]
    },
-   { "when": { "activities": ["tidy"] }, "clip": ["nod", "shy"], "lines": ["本を並べなおしてるの", "きれいにしなきゃ", "この本、なつかしい"] },
-   { "when": { "activities": ["clean"] }, "clip": ["nod", "hop"], "lines": ["ピカピカにするよ", "ふきふき…", "テーブル、きれいになった？"] },
+   { "id": "tidy", "when": { "activities": ["tidy"] }, "clip": ["nod", "shy"], "lines": ["本を並べなおしてるの", "きれいにしなきゃ", "この本、なつかしい"] },
+   { "id": "clean", "when": { "activities": ["clean"] }, "clip": ["nod", "hop"], "lines": ["ピカピカにするよ", "ふきふき…", "テーブル、きれいになった？"] },
    {
+    "id": "fishing",
     "when": { "activities": ["fishing"] },
     "clip": ["nod", "shy"],
     "lines": ["しーっ、魚がにげちゃう", "いつか雲の海で釣りたいな", "構えはばっちり", { "text": "いい天気、釣れそう！", "when": { "weather": ["sunny"] } }]
    },
    {
+    "id": "read",
     "when": { "activities": ["read"] },
     "clip": ["nod", "shy"],
     "lines": [
@@ -478,6 +494,7 @@
     ]
    },
    {
+    "id": "rest",
     "when": { "activities": ["rest"] },
     "clip": ["wave", "shy"],
     "lines": [
@@ -488,8 +505,9 @@
      { "text": "雨の音を聞きながらお茶", "when": { "weather": ["rain"] } }
     ]
    },
-   { "when": { "activities": ["bedPrep"] }, "clip": ["wave", "nod"], "lines": ["そろそろ寝るね", "歯みがきしたよ", "あしたは何しようかな"] },
+   { "id": "bedPrep", "when": { "activities": ["bedPrep"] }, "clip": ["wave", "nod"], "lines": ["そろそろ寝るね", "歯みがきしたよ", "あしたは何しようかな"] },
    {
+    "id": "any",
     "clip": ["hop", "wave", "shy"],
     "lines": [
      "なあに？",
@@ -533,7 +551,10 @@
    "slippers": { "clip": "shy", "lines": ["あったかスリッパ"] },
    "calendar": { "clip": "hop", "lines": ["今日は{date}だよ", "もうそんな日なんだ"] },
    "basket": { "clip": "nod", "lines": ["ふわふわクッション"] },
-   "*": [{ "when": { "activities": ["sleep"] }, "clip": "sleepShift", "lines": ["すぅ…すぅ…", "むにゃ…あしたね…"] }, { "clip": "tilt", "lines": ["それなあに？"] }]
+   "*": [
+    { "id": "sleep", "when": { "activities": ["sleep"] }, "clip": "sleepShift", "lines": ["すぅ…すぅ…", "むにゃ…あしたね…"] },
+    { "id": "any", "clip": "tilt", "lines": ["それなあに？"] }
+   ]
   },
   "arrive": {
    "wakeUp": { "chance": 0.8, "lines": ["ふぁ〜、よく寝た", "おはよう！"] },
@@ -794,6 +815,7 @@
     "fade": 0.5,
     "tracks": {
      "body.pitch": [[0, 0], [0.8, -0.07], [2.2, -0.07], [3, 0]],
+     "head.pitch": [[0, 0], [0.8, -0.3], [2.2, -0.3], [3, 0]],
      "gaze.y": [[0, 0], [0.7, 0.8], [2.2, 0.8], [3, 0]],
      "earL.fold": [[0, 0], [0.8, -0.1], [2.2, -0.1], [3, 0]],
      "earR.fold": [[0, 0], [0.8, -0.1], [2.2, -0.1], [3, 0]]
@@ -803,6 +825,7 @@
     "length": 11,
     "fade": 0.7,
     "keep": [3.4, 7.9],
+    "unbent": { "book.pitch": [[0, 1.22], [1, 1.22], [1.9, 0], [8.9, 0], [9.75, 1.22], [11, 1.22]] },
     "tracks": {
      "armL.lift": [
       [0, 0.05],
@@ -872,7 +895,7 @@
       [10.1, -0.3],
       [11, 0]
      ],
-     "body.pitch": [[0, 0], [0.9, 0.10], [1, 0.10], [1.9, 0.02], [8.9, 0.02], [9.7, 0.10], [10.1, 0.10], [11, 0]],
+     "body.pitch": [[0, 0], [0.9, 0.1], [1, 0.1], [1.9, 0.02], [8.9, 0.02], [9.7, 0.1], [10.1, 0.1], [11, 0]],
      "body.roll": [[0, 0], [2.5, 0.04], [8.5, 0.04], [11, 0]],
      "book.hold": [[0, 0], [0.95, 0], [1.9, 1], [8.9, 1], [9.75, 0], [11, 0]],
      "book.open": [[0, 0], [2, 0], [2.7, 1], [8.4, 1], [8.9, 0], [11, 0]],
@@ -892,21 +915,10 @@
       [8.4, 0],
       [11, 0]
      ],
-     "book.pitch": [[0, 1.22], [1, 1.22], [1.9, 0], [8.9, 0], [9.75, 1.22], [11, 1.22]],
-     "elbowL.bend": [
-      [0, 0],
-      [0.9, 0],
-      [1, 0],
-      [1.9, 0],
-      [2.7, 0],
-      [3.4, 0.9],
-      [7.9, 0.9],
-      [8.4, 0],
-      [8.9, 0],
-      [9.7, 0],
-      [10.1, 0],
-      [11, 0]
-     ],
+     "spine.pitch": [[0, 0], [1.9, 0], [2.1, 0], [3, 0.22], [3.4, 0.22], [7.9, 0.22], [8.1, 0.22], [8.7, 0], [8.9, 0], [11, 0]],
+     "head.pitch": [[0, 0], [1.9, 0], [2.1, 0], [3, 0.08], [3.4, 0.08], [7.9, 0.08], [8.1, 0.08], [8.7, 0], [8.9, 0], [11, 0]],
+     "book.pitch": [[0, 1.22], [1, 1.22], [1.9, 0], [2.1, 0], [3, 0.12], [3.4, 0.12], [7.9, 0.12], [8.1, 0.12], [8.7, 0], [8.9, 0], [9.75, 1.22], [11, 1.22]],
+     "elbowL.bend": [[0, 0], [0.9, 0], [1, 0], [1.9, 0], [2.7, 0], [3.4, 0.9], [7.9, 0.9], [8.4, 0], [8.9, 0], [9.7, 0], [10.1, 0], [11, 0]],
      "elbowL.in": [[0, 0], [0.9, 0], [1, 0], [1.9, 0.25], [2.7, 0.25], [3.4, 0.5], [7.9, 0.5], [8.4, 0.25], [8.9, 0.25], [9.7, 0], [10.1, 0], [11, 0]],
      "elbowR.bend": [
       [0, 0],
@@ -986,10 +998,12 @@
     "length": 3.2,
     "fade": 0.6,
     "tracks": {
-     "body.roll": [[0, 0], [0.9, 0.18], [2.2, 0.18], [3.2, 0]],
+     "spine.roll": [[0, 0], [0.9, 0.1], [2.2, 0.1], [3.2, 0]],
+     "head.roll": [[0, 0], [0.9, 0.15], [2.2, 0.15], [3.2, 0]],
      "earL.flick": [[0, 0], [0.9, 0.15], [2.2, 0.15], [3.2, 0]],
      "gaze.y": [[0, 0], [0.9, 0.3], [2.2, 0.3], [3.2, 0]]
-    }
+    },
+    "unbent": { "body.roll": [[0, 0], [0.9, 0.18], [2.2, 0.18], [3.2, 0]] }
    },
    "yawn": {
     "length": 3.6,
@@ -1048,7 +1062,9 @@
      "blush.boost": [[0, 0], [0.42, 0.95], [2.15, 0.95], [2.8, 0]]
     }
    },
-   "nod": { "length": 2, "fade": 0.3, "tracks": { "body.pitch": [[0, 0], [0.5, 0.08], [0.9, 0], [1.3, 0.06], [2, 0]] } },
+   "nod": { "length": 2, "fade": 0.3, "tracks": { "spine.pitch": [[0, 0], [0.5, 0.035], [0.9, 0], [1.3, 0.025], [2, 0]],
+     "head.pitch": [[0, 0], [0.5, 0.14], [0.9, 0], [1.3, 0.1], [2, 0]] },
+    "unbent": { "body.pitch": [[0, 0], [0.5, 0.08], [0.9, 0], [1.3, 0.06], [2, 0]] } },
    "point": {
     "length": 3,
     "fade": 0.4,
@@ -1437,30 +1453,8 @@
     "fade": 0.5,
     "keep": [2.4, 3.6],
     "tracks": {
-     "armL.lift": [
-      [0, 0.05],
-      [0.9, 0.95],
-      [1.1, 0.95],
-      [2.1, 1.15],
-      [2.35, 1.15],
-      [3.65, 1.15],
-      [3.9, 1.15],
-      [4.8, 0.95],
-      [5.2, 0.95],
-      [6, 0.05]
-     ],
-     "armL.out": [
-      [0, 0],
-      [0.9, -0.3],
-      [1.1, -0.3],
-      [2.1, -0.47],
-      [2.35, -0.47],
-      [3.65, -0.47],
-      [3.9, -0.47],
-      [4.8, -0.3],
-      [5.2, -0.3],
-      [6, 0]
-     ],
+     "armL.lift": [[0, 0.05], [0.9, 0.95], [1.1, 0.95], [2.1, 1.15], [2.35, 1.15], [3.65, 1.15], [3.9, 1.15], [4.8, 0.95], [5.2, 0.95], [6, 0.05]],
+     "armL.out": [[0, 0], [0.9, -0.3], [1.1, -0.3], [2.1, -0.47], [2.35, -0.47], [3.65, -0.47], [3.9, -0.47], [4.8, -0.3], [5.2, -0.3], [6, 0]],
      "elbowL.bend": [[0, 0], [0.9, 0], [1.1, 0], [2.1, 0.53], [2.35, 0.53], [3.65, 0.53], [3.9, 0.53], [4.8, 0], [5.2, 0], [6, 0]],
      "elbowL.in": [[0, 0], [0.9, 0], [1.1, 0], [2.1, 0.71], [2.35, 0.71], [3.65, 0.71], [3.9, 0.71], [4.8, 0], [5.2, 0], [6, 0]],
      "body.pitch": [[0, 0], [0.9, 0.15], [1.25, 0.15], [2.1, 0.02], [2.35, 0.02], [3.65, 0.02], [3.9, 0.02], [4.8, 0.15], [5.2, 0.15], [6, 0]],
@@ -1570,17 +1564,18 @@
   },
   "activities": {
    "sleep": { "loop": "sleepBreath", "actions": { "every": [25, 60], "pick": [["sleepShift", 1]] }, "sway": 0, "twitch": 0 },
-   "breakfast": { "loop": "sitIdle", "gaze": [0, -0.3], "actions": { "every": [6, 12], "pick": [["drink", 2], ["lookAround", 1]] }, "linger": [{ "clip": "eat", "weight": 1, "for": [60, 120], "every": [4, 9], "rest": [10, 25], "pick": [["bite", 3], ["chew", 1]] }] },
+   "breakfast": {
+    "loop": "sitIdle",
+    "gaze": [0, -0.3],
+    "actions": { "every": [6, 12], "pick": [["drink", 2], ["lookAround", 1]] },
+    "linger": [{ "clip": "eat", "weight": 1, "for": [60, 120], "every": [4, 9], "rest": [10, 25], "pick": [["bite", 3], ["chew", 1]] }]
+   },
    "pc": {
     "loop": "typing",
     "gaze": [0, 0.1],
     "actions": { "every": [16, 30], "pick": [["lookScreen", 4], ["stretch", 1], ["tilt", 1], ["swingLegs", 2]] }
    },
-   "relax": {
-    "loop": "sitIdle",
-    "gaze": [0, -0.1],
-    "actions": { "every": [14, 26], "pick": [["lean", 2], ["swingLegs", 2], ["lookAround", 1]] }
-   },
+   "relax": { "loop": "sitIdle", "gaze": [0, -0.1], "actions": { "every": [14, 26], "pick": [["lean", 2], ["swingLegs", 2], ["lookAround", 1]] } },
    "wakeUp": { "loop": "standIdle", "gaze": [0, 0.1], "actions": { "every": [4, 9], "pick": [["stretch", 3], ["yawn", 2], ["lookAround", 1]] } },
    "window": {
     "loop": "gazeOut",
@@ -1591,11 +1586,21 @@
    "tidy": { "loop": "standIdle", "gaze": [0, 0.2], "actions": { "every": [2, 5], "pick": [["shelve", 5], ["tilt", 1]] } },
    "outing": { "loop": "standIdle", "sway": 0, "twitch": 0 },
    "rest": { "loop": "sitIdle", "gaze": [0, -0.1], "actions": { "every": [6, 12], "pick": [["lean", 2], ["swingLegs", 2]] } },
-   "lunch": { "loop": "sitIdle", "gaze": [0, -0.3], "actions": { "every": [6, 12], "pick": [["drink", 2], ["lookAround", 1]] }, "linger": [{ "clip": "eat", "weight": 1, "for": [60, 120], "every": [4, 9], "rest": [10, 25], "pick": [["bite", 3], ["chew", 1]] }] },
+   "lunch": {
+    "loop": "sitIdle",
+    "gaze": [0, -0.3],
+    "actions": { "every": [6, 12], "pick": [["drink", 2], ["lookAround", 1]] },
+    "linger": [{ "clip": "eat", "weight": 1, "for": [60, 120], "every": [4, 9], "rest": [10, 25], "pick": [["bite", 3], ["chew", 1]] }]
+   },
    "read": { "loop": "sitIdle", "gaze": [0, -0.3], "actions": { "every": [3, 8], "pick": [["read", 5], ["swingLegs", 1]] } },
    "fishing": { "loop": "standIdle", "gaze": [0, 0.1], "sway": 0, "actions": { "every": [3, 7], "pick": [["lookAround", 1]] } },
    "clean": { "loop": "standIdle", "gaze": [0, -0.4], "actions": { "every": [1.5, 4], "pick": [["wipe", 4], ["nod", 1]] } },
-   "dinner": { "loop": "sitIdle", "gaze": [0, -0.3], "actions": { "every": [6, 12], "pick": [["drink", 2], ["lookAround", 1]] }, "linger": [{ "clip": "eat", "weight": 1, "for": [60, 120], "every": [4, 9], "rest": [10, 25], "pick": [["bite", 3], ["chew", 1]] }] },
+   "dinner": {
+    "loop": "sitIdle",
+    "gaze": [0, -0.3],
+    "actions": { "every": [6, 12], "pick": [["drink", 2], ["lookAround", 1]] },
+    "linger": [{ "clip": "eat", "weight": 1, "for": [60, 120], "every": [4, 9], "rest": [10, 25], "pick": [["bite", 3], ["chew", 1]] }]
+   },
    "bedPrep": { "loop": "standIdle", "gaze": [0, 0], "actions": { "every": [5, 10], "pick": [["yawn", 3], ["stretch", 2], ["lookAround", 1]] } }
   },
   "random": {
@@ -1714,7 +1719,14 @@
     "effects": { "bored": -0.8, "focus": 0.6, "hunger": -0.2 },
     "weather": { "rain": 1, "snow": 0.8 }
    },
-   "lunch": { "window": ["11:30", "13:30"], "length": [30, 40], "once": true, "due": "13:00", "wants": { "hunger": 3 }, "effects": { "hunger": -1.6 } },
+   "lunch": {
+    "window": ["11:30", "13:30"],
+    "length": [30, 40],
+    "once": true,
+    "due": "13:00",
+    "wants": { "hunger": 3 },
+    "effects": { "hunger": -1.6 }
+   },
    "read": {
     "window": ["10:00", "22:30"],
     "length": [20, 50],
@@ -1952,7 +1964,11 @@
      "activity": "relax",
      "way": "music",
      "minutes": 6,
-     "lines": [{ "text": "ごきげんな曲かけちゃおう", "when": { "mood": ["happy"] } }, { "text": "やさしい音にしようかな", "when": { "mood": ["cozy", "calm"] } }, "のんびり聞こうかな"]
+     "lines": [
+      { "text": "ごきげんな曲かけちゃおう", "when": { "mood": ["happy"] } },
+      { "text": "やさしい音にしようかな", "when": { "mood": ["cozy", "calm"] } },
+      "のんびり聞こうかな"
+     ]
     }
    ],
    "window": [

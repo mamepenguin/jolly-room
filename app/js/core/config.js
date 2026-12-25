@@ -1,5 +1,8 @@
 // Reads an instance file and the packs it names (character, room, behaviour and an optional memory pack). Each path is relative to the file that names it.
 
+import { overlay, presetUnder, resolve, shapeFiles } from './overlay.js';
+import { fitPreset } from './preset.js';
+
 const INSTANCE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 async function getJson(url) {
@@ -12,27 +15,18 @@ async function getJson(url) {
   }
 }
 
-const isTable = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-
-/** `over` laid on `base`: tables merge key by key, everything else is replaced; null takes a key away. */
-export function overlay(base, over) {
-  const out = { ...base };
-  for (const [k, v] of Object.entries(over)) {
-    if (v === null) delete out[k];
-    else out[k] = isTable(v) && isTable(base[k]) ? overlay(base[k], v) : v;
-  }
-  return out;
-}
+export { overlay };
 
 const FILES = ['glb', 'materialsFile', 'light', 'module'];
 
-/** A pack may say "extends": "<path of another pack.json>" and hold only what differs. Files stay beside the pack that names them. */
+/** A pack may say "extends": "<path of another pack.json>" and hold only what differs. Files stay beside the pack that names them;
+ * "shapes" comes out as a list, one file of each pack that has one. */
 async function getPack(url) {
-  const { extends: from, ...own } = await getJson(url);
-  if (!from) return own;
+  const { extends: from, ...own } = await getJson(url), find = (rel) => new URL(rel, url).href;
+  if (!from) return presetUnder(null, own, { ...resolve(own), ...shapeFiles(null, own, find) });
   const baseUrl = new URL(from, url).href, base = await getPack(baseUrl);
   const files = FILES.filter((k) => typeof base[k] === 'string').map((k) => [k, new URL(base[k], baseUrl).href]);
-  return overlay({ ...base, ...Object.fromEntries(files) }, own);
+  return presetUnder(base, own, { ...overlay({ ...base, ...Object.fromEntries(files) }, own), ...shapeFiles(base, own, find) });
 }
 
 /**
@@ -52,7 +46,8 @@ export async function loadConfig(name) {
     const url = new URL(instance.packs[kind], instanceUrl).href;
     return { ...(await getPack(url)), url };
   }));
-  return { instance, ...Object.fromEntries(kinds.map((k, i) => [k, packs[i]])) };
+  const cfg = Object.fromEntries(kinds.map((k, i) => [k, packs[i]]));
+  return { instance, ...cfg, behavior: fitPreset(cfg).behavior };
 }
 
 /** The pack's material table: its materialsFile with the pack's own "materials" laid on it. `drawn`: the material names of the GLB. */

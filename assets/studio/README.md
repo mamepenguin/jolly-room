@@ -71,7 +71,7 @@ blender -b --factory-startup -P figure_look.py -- FIGURE.glb OUT.png ../../app/p
 `spec` に足せるもの: `lumps`（体に溶け込む耳・しっぽ・こぶ）、`garment`（服のクラス。`kit.plush:Plush` は毛の生えた服、`kit.knitwear:Cardigan` は編み物）、`extras`（くちばし・指など、いつも付く部品の関数）。作例は `figures/bear.py`。
 毛の生えた服の見た目はパックの `furs.<名前>`（`fur` を下敷きにした差分）で、材質名 `fur_<名前>` に対応する。
 
-腕は胴と別の皮膚で、肩の中の球で回る（ぬいぐるみの付け根と同じ）。1 枚の皮膚にすると、腕を上げたとき脇に必ず膜が張る。
+腕は胴と別の皮膚で、肩の中の球で回る。`spec` の `flesh` があれば、肩の皮膚と服も腕に少し付いていく。胴と腕を 1 枚の皮膚にすると、腕を上げたとき脇に必ず膜が張る。
 肘は `joints.Joint_Elbow`。蝶番ではなく、手までの長さの半分ほどにわたって弧を描いて曲がる。曲げる量はチャンネル `elbowL.bend`（前へ）と `elbowL.in`（内へ）で、
 `rig.parts` の `with` に腕を書くと、腕が動いている間は肘の「休みの形」が消える。
 服は `kit/knitwear.py` が胴と袖を別々に編み、肩だけ袖に半分ついていく。服で隠れる皮膚は書き出さない。

@@ -24,6 +24,7 @@ GLB とテクスチャは手でモデリングせず、すべて `assets/studio/
 | 編んだ服 | `figures/<id>.py` + `kit/knitwear.py` | キャラ GLB | 中 | `figures/cat.py` |
 | 決まった形にない服や小物 | 自分で形のコードを書く | キャラ GLB | 高 | `kit/gear.py` |
 | 家具を動かす・外す | `rooms/<id>/room.py` と部屋の `pack.json` | 部屋 GLB と**光を全部** | 中 | `rooms/loft` |
+| 自分で作った小道具・置き物 | `rooms/<id>/shapes.js` と部屋の `pack.json`（`"shapes"` `props`） | なし | 低〜中 | references/room.md「自作の小道具」。手に持って使うなら references/behavior.md「自分の道具を使う行動」 |
 | 新しい家具 | `rooms/<id>/` に形のコード | 部屋 GLB と光を全部 | 中〜高 | `rooms/loft` |
 | 部屋の形、窓・ドアの位置、窓の外 | `rooms/<id>/shell.py` | 部屋 GLB と光を全部 | 高 | `rooms/loft` |
 | 新しい素材感（布・木・石） | `textures/` | テクスチャ → 部屋 GLB と光 | 中 | `textures/prep.py` の `SETS` |
@@ -45,7 +46,7 @@ GLB とテクスチャは手でモデリングせず、すべて `assets/studio/
 |---|---|---|
 | Blender 5.3（`blender` で起動できること） | キャラ・部屋の GLB、光の焼き込み | 無料 |
 | `uv`（Python の実行。numpy・pillow・scipy を自動で入れる） | 光の圧縮、テクスチャ、図面、腕の計算 | 無料 |
-| Node 22 以上と Playwright（`npm i && npx playwright install chromium`） | 撮影と検査 | 無料 |
+| Node 22.15 以上と Playwright（`npm i && npx playwright install chromium`） | 撮影と検査 | 無料 |
 | ふつうのブラウザ（WebGL2） | 見る | 無料 |
 | Poly Haven のスキャン | テクスチャを作り直すときだけ | 無料（CC0、商用可） |
 
@@ -115,7 +116,7 @@ python3 scripts/serve.py                                         # http://127.0.
 
 JSON の全キーの意味は `ARCHITECTURE.md`（部屋は「焼いた光で描く部屋」の節）、制作コマンドの一覧は `assets/studio/README.md`。
 
-パックは `"extends": "../jolly/pack.json"` で差分だけ書く。オブジェクトは重なり、**配列は丸ごと置き換わり**、`null` は消す。GLB などのファイルは、書かなければ元のパックのものを使う。
+パックは `"extends": "../jolly/pack.json"` で差分だけ書く。オブジェクトは重なり、配列は置き換わり、`null` は消す。行動パックの一覧は `キー名+` で足し、`キー名-` で外せる（`references/behavior.md`）。GLB などのファイルは、書かなければ元のパックのものを使う。
 
 ### 4. 確かめる
 
@@ -124,6 +125,7 @@ U=http://127.0.0.1:8795
 node scripts/snap.mjs shots $U 'noon|instance=duck&at=12:30' 'face|instance=duck&at=12:30|900x900@2||bare(); go("relax","chill"); closer()' 'back|instance=duck&at=12:30|900x900@2||bare(); go("window","gazeOut"); view(180)'
 node scripts/snap.mjs shots $U 'front|instance=duck&at=12:30|900x900@1||bare(); __still(); view(0); solo()' 'side|instance=duck&at=12:30|900x900@1||bare(); __still(); view(90); solo()'   # 体だけ、身ぶりを止めて。参考の絵と並べる
 node scripts/snap.mjs shots $U 'spring|instance=duck&date=2027-04-10&at=17:30' 'behind|instance=duck&at=12:30|||bare(); room(200)'   # 別の季節、部屋の裏側
+node scripts/check_behavior.mjs duck                     # 行動パックなどの書き間違い。ブラウザなしで 1 秒もかからない
 node scripts/check_instance.mjs $U duck                  # 全部の空・時刻と 14 日分の予定。約 30 秒
 node tests/studio_ui.mjs $U/index.html duck              # 全部の行動と全部の歩く道で、体が家具を突き抜けないか。1〜2 分
 node tests/studio_pack.mjs duck                          # 部屋パック（部屋を変えたとき）
