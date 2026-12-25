@@ -209,6 +209,7 @@ export function resolveRoles({ behavior: B, room: R, character: C }) {
         }
         // actions that hold a prop not within reach here are left out
         const pick = motion.actions?.pick.filter(([clip]) => playable(clip, bind) || !M.clips[clip]);
+        const linger = Array.isArray(motion.linger) ? motion.linger.filter((e) => playable(e?.clip, bind)) : undefined;
         const named = (l) => (typeof l === 'string' ? l.replaceAll('{place}', RR.places[place].name ?? place) : { ...l, text: named(l.text) });
         if (w.label !== undefined && [w.label].flat().some((l) => (l.text ?? l).includes('{place}')) && !RR.places[place].name) fail(`${roomWhere}.places.${place}.name is needed by ${at}.label`);
         out.push({
@@ -217,7 +218,7 @@ export function resolveRoles({ behavior: B, room: R, character: C }) {
           close: RR.places[place].closeFor?.[w.id] ?? (a.ways ? w.close ?? RR.places[place].close?.[kind] : undefined) ?? a.close,
           way: w.id, place, pose: w.pose, at: w.at, bind, reach, arms: RR.places[place].arms?.[w.id],
           ...(w.roomState !== undefined ? { roomState: w.roomState } : {}),
-          motion: { ...motion, ...(motion.actions ? { actions: pick.length ? { ...motion.actions, pick } : undefined } : {}) },
+          motion: { ...motion, ...(motion.actions ? { actions: pick.length ? { ...motion.actions, pick } : undefined } : {}), ...(linger ? { linger: linger.length ? linger : undefined } : {}) },
           arrive: w.arrive, tap: w.tap, like: w.like ?? 1, prefer: w.prefer ?? [], effects: w.effects ?? {},
         });
         found = true;

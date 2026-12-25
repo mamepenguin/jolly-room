@@ -3,6 +3,7 @@ import { expandLooks } from './looks.js';
 
 const KINDS = ['sunny', 'cloudy', 'rain', 'snow'];
 const PARTS = ['light', 'glow', 'sky', 'film'];
+const FOODS = ['level', 'pieces', 'cut'];
 
 function hours(pack, where, table, bad) {
   if (!Array.isArray(table) || !table.length) return bad(`${where} is [[hour, look], …]`);
@@ -54,4 +55,16 @@ export function checkRoom(pack, room) {
   for (const [name, d] of Object.entries(pack.decorations ?? {})) for (const n of d.show ?? []) if (!nodes.has(n)) bad(`decorations.${name} names ${n}, not in the GLB`);
   for (const n of [...(pack.snowCover?.show ?? []), ...(pack.snowCover?.hide ?? [])]) if (!nodes.has(n)) bad(`snowCover names ${n}, not in the GLB`);
   (pack.cutaway ?? []).forEach((c, i) => { for (const n of c.nodes) if (!nodes.has(n)) bad(`cutaway[${i}] names ${n}, not in the GLB or the props`); });
+}
+
+/** Throws on a slip in pack.meal. Apart from checkRoom: the meal is built from it, and checkRoom looks at the built room. */
+export function checkMeal(pack) {
+  const M = pack.meal;
+  if (!M) return;
+  const bad = (text) => { throw new Error(`room pack ${pack.id}: ${text}`); };
+  for (const [name, f] of Object.entries(M.foods)) if (!FOODS.includes(f.type)) bad(`meal.foods.${name}.type is one of ${FOODS.join(', ')}`);
+  M.order.forEach(([from, name], i) => {
+    if (!M.foods[name]) bad(`meal.order[${i}] names "${name}", not one of the foods ${Object.keys(M.foods).join(', ')}`);
+    if (i && from <= M.order[i - 1][0]) bad('meal.order must go up');
+  });
 }

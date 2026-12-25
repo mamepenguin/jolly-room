@@ -14,6 +14,7 @@ GLB とテクスチャは手でモデリングせず、すべて `assets/studio/
 |---|---|---|---|---|
 | 毛・頬の色、家具と壁の色・質感 | キャラと部屋の `pack.json`（`fur` `face` `"materials"`） | なし（家具は照り返しの色だけ古いまま残る） | 低 | `characters/mint` `rooms/mint` |
 | 名前、画面の言葉 | `instances/<id>.json` | なし | 低 | `instances/mint.json` |
+| 個性（歩くテンポ、しぐさ、性格） | `behaviors/<id>-day` の `motion` `idle` `day`（[references/behavior.md](references/behavior.md) の「個性」） | なし | 低 | 同じ節の例 |
 | 起きる時刻、好み、口調 | `behaviors/<id>-day` | なし | 低 | `behaviors/late-riser` |
 | しない行動を外す（釣り、ギターなど） | `scripts/behavior_pack.py` | なし | 低 | `behaviors/bear-day` |
 | 思い出、写真、記念の品 | `memories/<id>-diary` | なし | 低 | `memories/sample-diary`、写真は `scripts/sample_photos.sh` |

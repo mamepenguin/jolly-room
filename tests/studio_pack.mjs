@@ -8,7 +8,7 @@ import { readPack } from '../scripts/packs.mjs';
 // the page's import map, for node
 registerHooks({ resolve: (name, from, next) => (name === 'three' ? { url: new URL('../app/vendor/three/build/three.module.js', import.meta.url).href, shortCircuit: true } : next(name, from)) });
 const { composeLook, expandLooks } = await import('../app/js/studio/looks.js');
-const { checkRoom } = await import('../app/js/studio/check.js');
+const { checkRoom, checkMeal } = await import('../app/js/studio/check.js');
 
 const dir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../app/packs/rooms', process.argv[2] ?? 'diorama');
 const pack = readPack(path.join(dir, 'pack.json'));
@@ -21,7 +21,7 @@ const room = {
   toggles: [...gltf.nodes.filter((n) => n.extras && 'default_visible' in n.extras).map((n) => n.name), ...hidden],
   nodes: [...gltf.nodes.map((n) => n.name), ...props, 'Snowfall', 'Rainfall', 'Wall_Clock_Hands', pack.photos?.names.board, pack.keepsakes?.names.board],
 };
-const errorOf = (p) => { try { checkRoom(p, room); return null; } catch (e) { return e.message; } };
+const errorOf = (p) => { try { checkMeal(p); checkRoom(p, room); return null; } catch (e) { return e.message; } };
 
 const first = Object.keys(pack.looks), like = first.find((k) => pack.looks[k].like), own = first.find((k) => pack.looks[k].film);
 const sunny = first.find((k) => pack.looks[k].sunLayer && !pack.looks[k].like), dark = room.layers.find((l) => !(l in (pack.looks[sunny]?.light ?? {})));
@@ -42,6 +42,9 @@ const slips = [
   ['a state that shows a fixed node', state && fixed, (p) => { p.states[state].show = [fixed]; }, new RegExp(`states\\.${state} names ${fixed}`)],
   ['a decoration the room does not hold', decor, (p) => { p.decorations[decor].show.push('Snowman'); }, new RegExp(`decorations\\.${decor} names Snowman`)],
   ['snow on a missing node', pack.snowCover, (p) => { p.snowCover.show = [...(p.snowCover.show ?? []), 'Snow_Roof']; }, /snowCover names Snow_Roof/],
+  ['a food of an unknown type', pack.meal, (p) => { Object.values(p.meal.foods)[0].type = 'melt'; }, /meal\.foods\.\w+\.type is one of level, pieces, cut/],
+  ['an order for a food that is not there', pack.meal, (p) => { p.meal.order[0][1] = 'rice'; }, /meal\.order\[0\] names "rice"/],
+  ['thresholds out of order', pack.meal, (p) => { p.meal.order[1][0] = p.meal.order[0][0]; }, /meal\.order must go up/],
   ['a wall that is not there', pack.cutaway?.length, (p) => { p.cutaway[0].nodes.push('Wall_North'); }, /cutaway\[0\] names Wall_North/],
 ];
 let failed = 0, passed = 0;

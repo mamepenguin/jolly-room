@@ -11,7 +11,8 @@ import { buildProps } from './props.js';
 import { keptLine } from './keep.js';
 import { makePhotos, makeKeepsakes } from './cards.js';
 import { makeClockFace, makeCalendarPage } from './dials.js';
-import { checkRoom } from './check.js';
+import { checkMeal, checkRoom } from './check.js';
+import { makeMeal } from './meal.js';
 import { composeLook, expandLooks } from './looks.js';
 import { makeSteam } from './steam.js';
 import { makeDesktop } from './desktop.js';
@@ -157,6 +158,10 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   if (mist) scene.add(mist);
   const fall = makeFall(tier.name === 'phone' ? 1300 : 1900, pack.fall.area, new THREE.Box3(new THREE.Vector3(...pack.fall.shelter.lo), new THREE.Vector3(...pack.fall.shelter.hi)));
   scene.add(...fall.objects);
+
+  // before the steam: it may rise from a food
+  checkMeal(pack);
+  const meal = pack.meal ? makeMeal(pack, { root, lib }) : null;
 
   // hot drinks among the props, and what pack.json names besides
   const contact = makeContact(pack, { root, shared, props: Object.values(props).map((q) => q.object), seats: Object.values(places) });
@@ -371,6 +376,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     redone: () => [rig.redone, uploads.again, uploads.tried.join(' ')],
     kept: () => `画像の読み方 ${readAs}\n${keptLine()}${turf.length ? `\n芝の立体: ${turf[0].visible ? 'あり' : 'なし（画素が少ないため）'}` : ''}`,
     root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
+    meal: meal && { ...meal, steaming: () => steam.under(meal.node) },
     pace, ease: pace && tier.name === 'phone' ? makeEase() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },
     hourForLook: (name) => table().find(([, l]) => l === name)?.[0] ?? null,

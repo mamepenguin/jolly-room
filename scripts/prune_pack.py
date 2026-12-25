@@ -180,6 +180,11 @@ def prune(p, nodes, layers):
             drop(p['worn'], k, 'worn')
     for k in [k for k in p['roles'].get('props', {}) if k not in p.get('props', {})]:
         drop(p['roles']['props'], k, 'roles.props')
+    if 'meal' in p:
+        if p['meal']['node'] in nodes:
+            names |= {f'Meal_{n}' for n in p['meal']['foods']}
+        else:
+            gone.append('meal'); del p['meal']
     if 'steam' in p:
         gone.extend(f'steam {s["node"]}' for s in p['steam'] if s['node'] not in names)
         p['steam'] = [s for s in p['steam'] if s['node'] in names]

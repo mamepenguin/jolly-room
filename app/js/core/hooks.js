@@ -16,7 +16,7 @@
 //   __museLife              the day plan: { plan(date), at(date, 'HH:MM'), now(), setTime('HH:MM' | null) }
 //   __museMemory            the memories: { shown(), slots(), visit(), talk(), card() }
 //   __museSky               the season and weather: { at(date, 'HH:MM'), day(date), now(), room(), hold(s | null), particles(bool) }
-//   __museMotion            the motion: { state(), events, play(clip), errand(name), props(), tap(x, y), hitAt(x, y), pose(channels), quiet(bool),
+//   __museMotion            the motion: { state(), events, linger(), play(clip), errand(name), props(), tap(x, y), hitAt(x, y), pose(channels), quiet(bool),
 //                           screenOf(node), boxOf(node), bodyHits(parts), bodyDepth(parts), clearance(parts), thaw(), finishWalk(), simulate(s), trace(s) }
 
 export function installHooks(ctx) {
@@ -234,6 +234,13 @@ export function installHooks(ctx) {
         bubble: document.getElementById('bubble').classList.contains('on') ? document.getElementById('bubble').textContent : null };
     },
     get events() { return ctx.get().director.events; },
+    /** { step, left, steam } of the meal (step: null while no food is out), or null in a room without one. */
+    meal: () => {
+      const { room, mealStep } = ctx.get();
+      return room.meal ? { step: mealStep, left: room.meal.left(), steam: room.meal.steaming() } : null;
+    },
+    /** { clip, stage, marks } of the prop held through the activity, or null. */
+    linger: () => ctx.get().director.linger,
     play: (name) => ctx.get().director.play(name),
     mainAction: () => ctx.get().director.mainAction,
     errand: (name) => ctx.get().director.runErrand(name),

@@ -22,6 +22,7 @@ import { holds, checkCondition } from './rules.js';
 import { makeLife, checkDay, dayInfo, clockText } from './life.js';
 import { makeWeather, holdWeather, checkClimate, KINDS, SEASONS } from './weather.js';
 import { makeRealWeather } from './real-weather.js';
+import { leftAt, makeServing } from './meal.js';
 import { makeMemories, checkMemories } from './memory.js';
 import { makeKeepsakeItems, checkKeepsakeItems } from './keepsake.js';
 import { resolveRoles } from './roles.js';
@@ -305,6 +306,8 @@ const autonomyRandom = params.get('seed') ? seededRandom(Number(params.get('seed
 const memories = MP ? makeMemories(MP) : null;
 const keepsakeItems = MP ? makeKeepsakeItems(MP) : null;
 let renderMoodUIFn = null;
+const serving = RP.meal ? makeServing(RP.meal.order) : null;
+let mealStep = null;
 const moodSystem = makeMoodSystem(BP.moods ?? null, { onChange: () => renderMoodUIFn?.() });
 let renderActionQueueFn = null;
 let closeActionMenuFn = null;
@@ -693,6 +696,19 @@ function update() {
   }
 }
 
+function serveMeal() {
+  if (!director || !room?.meal) return;
+  const shown = room.meal.shown();
+  const plan = shown ? nowPlan() : null;
+  const step = serving.tick(shown ? {
+    shown, live: liveActNow().id, planned: plan.act.id, segment: { ...plan.segment, key: `${today().key}|${plan.segment.start}` },
+    minute: effectiveMinute(), preview: previewMinute, bites: director.linger?.marks.bite ?? 0, now: performance.now() / 1000,
+  } : { shown });
+  if (step === mealStep) return;
+  mealStep = step;
+  if (step !== null) room.meal.set(leftAt(RP.meal.foods, RP.meal.order, step));
+}
+
 function transitionToAct(hour, act, { instant = false } = {}) {
   const prev = placedAct;
   // a new activity ends an errand: the character walks to the activity's place from where it is
@@ -975,7 +991,7 @@ const loadGLB = (url) => loadModel(new GLTFLoader().setDRACOLoader(new DRACOLoad
 
 installHooks({
   THREE, renderer, scene, camera, controls, characterGroup, camGoal, cfg,
-  get: () => ({ room, character, director, rig, props, behavior: BP, home, closeUp, look: room?.lookForHour(effectiveHour()), activity: currentAct() }),
+  get: () => ({ room, mealStep, character, director, rig, props, behavior: BP, home, closeUp, look: room?.lookForHour(effectiveHour()), activity: currentAct() }),
   sky: {
     at: (key, hm) => { if (!weather) return null; const [y, m, d] = key.split('-').map(Number); const [h, mi] = hm.split(':').map(Number); return weather.at(dayInfo(y, m, d), h * 60 + mi); },
     day: (key) => { if (!weather) return null; const [y, m, d] = key.split('-').map(Number); return weather.day(dayInfo(y, m, d)); },
@@ -1748,6 +1764,8 @@ function animate() {
     room.update?.(dt, camera);
   }
   if (frame % 30 === 0) update();
+  // after the update that may have brought the food out: it is never drawn with the last meal's amounts
+  serveMeal();
   if (postfx?.enabled) {
     try {
       const focusDist = camera.position.distanceTo(controls.target);

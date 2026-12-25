@@ -12,6 +12,8 @@
 //   room(az, el, k)           the whole room from an angle: 0 is its open front, 90 the wall with the window, 180 behind; k times as far
 //   from([x,y,z], [x,y,z], fov)   the camera at a point, looking at another, as for a photo; go("outing") first leaves the room empty
 //   midway(clip, seconds)     last of all: the picture is taken that far into a motion clip
+//   holding(gesture, seconds) last of all: the prop of the way is held ("linger"), and the picture is taken that far into a gesture over it;
+//                             without a gesture, while it is held still
 // Exits with 1 when a page failed to load or wrote an error.
 import fs from 'node:fs';
 import { chromium } from '../tests/browser.mjs';
@@ -39,6 +41,16 @@ function helpers() {
     midway: async (clip, seconds) => {
       await new Promise((r) => setTimeout(r, 2500));
       window.__museMotion.play(clip); window.__museMotion.simulate(seconds); window.__shootNow = true;
+    },
+    holding: async (gesture, seconds = 1) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      const M = window.__museMotion;
+      if (!M.linger()) throw new Error('this way holds nothing: no "linger"');
+      const until = (done, s) => { for (let t = 0; t < s; t += 1 / 30) { if (done()) return; M.simulate(1 / 30); } throw new Error(gesture ? `no "${gesture}" in ${s} s; it is a clip of "pick" in the way's "linger"` : 'nothing was taken'); };
+      const seen = M.events.at(-1);
+      if (gesture) until(() => M.events.slice(M.events.indexOf(seen) + 1).some((e) => e.type === 'gesture' && e.name === gesture), 1200);
+      else until(() => M.linger().stage === 'keep', 400);
+      M.simulate(seconds); window.__shootNow = true;
     },
   });
 }

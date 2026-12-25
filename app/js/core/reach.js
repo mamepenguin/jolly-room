@@ -5,10 +5,13 @@ import { sampleClip } from './animator.js';
 
 const smooth = (x) => x * x * (3 - 2 * x);
 // seconds over which the bend comes in before a pick and goes after it
-const EASE = 0.6;
+export const EASE = 0.6;
 
-// [first key 0 before the hold rises, first key at 1] and [last key at 1, first key 0 after it]
-function windows(keys) {
+/**
+ * When a hold's keyframes take the prop and put it back: { pick: [last key at 0 before it rises,
+ * first key at 1], put: [last key at 1, first key at 0 after it] }, or null without both.
+ */
+export function holdWindows(keys) {
   const up = keys.findIndex((k) => k[1] > 0);
   const full = keys.findIndex((k, i) => i >= up && k[1] >= 1);
   let last = -1;
@@ -30,7 +33,7 @@ export function reachBend(clip, reaches, armsOf) {
   for (const [slot, r] of Object.entries(reaches)) {
     const keys = clip.tracks?.[`${slot}.hold`];
     if (!Array.isArray(keys)) continue;
-    const win = windows(keys);
+    const win = holdWindows(keys);
     if (!win) continue;
     const arms = armsOf(slot);
     const target = { 'body.pitch': r.pitch, 'body.yaw': r.yaw };

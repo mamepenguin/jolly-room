@@ -100,7 +100,17 @@
      "pose": "sit",
      "at": ["drink"],
      "uses": ["cup"],
-     "prefer": [{ "when": { "weather": ["rain"] }, "times": 1.4 }, { "when": { "season": ["winter"] }, "times": 1.3 }]
+     "prefer": [{ "when": { "weather": ["rain"] }, "times": 1.4 }, { "when": { "season": ["winter"] }, "times": 1.3 }],
+     "motion": { "actions": { "every": [6, 12], "pick": [["swingLegs", 1], ["lean", 1]] }, "linger": [
+       {
+        "clip": "holdCup",
+        "weight": 1,
+        "for": [60, 180],
+        "every": [10, 25],
+        "rest": [20, 45],
+        "pick": [["sip", 2], ["savor", 1]]
+       }
+      ] }
     },
     {
      "id": "standTea",
@@ -114,7 +124,16 @@
       { "when": { "weather": ["rain"] }, "times": 1.5 },
       { "when": { "season": ["spring", "autumn"] }, "times": 1.4 }
      ],
-     "motion": { "loop": "gazeOut", "gaze": [0, 0.3], "sway": 1.3, "actions": { "every": [8, 15], "pick": [["drink", 3], ["tilt", 1], ["nod", 1]] } },
+     "motion": { "loop": "gazeOut", "gaze": [0, 0.3], "sway": 1.3, "actions": { "every": [8, 15], "pick": [["tilt", 1], ["nod", 1]] }, "linger": [
+       {
+        "clip": "holdCup",
+        "weight": 1,
+        "for": [60, 180],
+        "every": [10, 25],
+        "rest": [20, 45],
+        "pick": [["sip", 2], ["savor", 1]]
+       }
+      ] },
      "arrive": { "chance": 0.6, "lines": ["外を見ながら、ひと息", "あったかいの、窓辺で"] }
     },
     {
@@ -161,7 +180,17 @@
      "pose": "sit",
      "at": ["read"],
      "uses": ["book"],
-     "prefer": [{ "when": { "weather": ["rain", "snow"] }, "times": 1.5 }, { "when": { "hours": [20, 24] }, "times": 1.3 }]
+     "prefer": [{ "when": { "weather": ["rain", "snow"] }, "times": 1.5 }, { "when": { "hours": [20, 24] }, "times": 1.3 }],
+     "motion": { "actions": { "every": [3, 8], "pick": [["swingLegs", 1], ["lookAround", 2], ["stretch", 1]] }, "linger": [
+       {
+        "clip": "read",
+        "weight": 1,
+        "for": [180, 360],
+        "every": [10, 25],
+        "rest": [30, 60],
+        "pick": [["turnPage", 4], ["tilt", 1], ["nod", 1], ["lookUp", 2]]
+       }
+      ] }
     },
     {
      "id": "standRead",
@@ -175,7 +204,16 @@
       { "when": { "hours": [19, 6] }, "times": 0.3 },
       { "when": { "season": ["spring", "autumn"] }, "times": 1.4 }
      ],
-     "motion": { "loop": "standIdle", "gaze": [0, -0.3], "actions": { "every": [3, 8], "pick": [["read", 5], ["tilt", 1]] } },
+     "motion": { "loop": "standIdle", "gaze": [0, -0.3], "actions": { "every": [3, 8], "pick": [["lookAround", 2], ["stretch", 1], ["tilt", 1], ["nod", 1]] }, "linger": [
+       {
+        "clip": "read",
+        "weight": 1,
+        "for": [180, 360],
+        "every": [10, 25],
+        "rest": [30, 60],
+        "pick": [["turnPage", 4], ["tilt", 1], ["nod", 1], ["lookUp", 2]]
+       }
+      ] },
      "arrive": { "chance": 0.6, "lines": ["窓の明かりで読むの、好き", "ここ、明るいね"] }
     }
    ]
@@ -203,7 +241,24 @@
    "label": "のんびり",
    "soon": "のんびり",
    "ways": [
-    { "id": "chill", "label": "{place}でのんびり", "pose": "sit", "at": ["rest"] },
+    { "id": "chill", "label": "{place}でのんびり", "pose": "sit", "at": ["rest"], "motion": { "actions": { "every": [14, 26], "pick": [["lean", 2], ["swingLegs", 2], ["lookAround", 1]] }, "linger": [
+      {
+       "clip": "read",
+       "weight": 1,
+       "for": [40, 90],
+       "every": [10, 25],
+       "rest": [60, 120],
+       "pick": [["turnPage", 4], ["tilt", 1], ["nod", 1], ["lookUp", 2]]
+      },
+      {
+       "clip": "holdCup",
+       "weight": 1,
+       "for": [40, 90],
+       "every": [10, 25],
+       "rest": [60, 120],
+       "pick": [["sip", 2], ["savor", 1]]
+      }
+     ] } },
     {
      "id": "music",
      "label": "音楽を聞くまね",
@@ -227,7 +282,17 @@
       "loop": "standIdle",
       "gaze": [0, -0.2],
       "sway": 0.5,
-      "actions": { "every": [5, 10], "pick": [["touchKeepsake", 3], ["lookPhoto", 1], ["nod", 1]] }
+      "actions": { "every": [5, 10], "pick": [["lookPhoto", 1], ["nod", 1]] },
+      "linger": [
+       {
+        "clip": "touchKeepsake",
+        "weight": 1,
+        "for": [60, 120],
+        "every": [10, 20],
+        "rest": [20, 40],
+        "pick": [["turnKeepsake", 2], ["fondSmile", 1]]
+       }
+      ]
      }
     },
     {
@@ -339,11 +404,12 @@
    "relax": { "chance": 0.6, "lines": ["のんびりするのも、だいじなおしごと", "なんにもしない、をするの"] }
   },
   "actions": {
-   "rodPractice": null,
    "castStar": null,
-   "eat": { "chance": 0.25, "lines": ["もぐもぐ…", "ほっぺが落ちそう", "んー、しあわせ"] },
    "drink": { "chance": 0.25, "lines": ["はちみつミルク、あまーい", "ふう、あったまる"] },
-   "touchKeepsake": { "chance": 1, "lines": ["これ見ると、おなかがすくなぁ", "たいせつなもの", "また行きたいね"] }
+   "bite": { "chance": 0.33, "lines": ["もぐもぐ…", "ほっぺが落ちそう", "んー、しあわせ"] },
+   "cast": null,
+   "turnKeepsake": { "chance": 1, "lines": ["これ見ると、おなかがすくなぁ", "たいせつなもの", "また行きたいね"] },
+   "sip": { "chance": 0.45, "lines": ["はちみつミルク、あまーい", "ふう、あったまる"] }
   },
   "targets": {
    "bookshelf": null,

@@ -54,6 +54,8 @@ export function makeSteam(sources, shared) {
     objects: wisps.map((w) => w.mesh),
     origins: () => wisps.map((w) => w.node.localToWorld(w.local.clone())),
     shown: () => wisps.filter((w) => w.mesh.visible).length,
+    /** Whether a wisp rises from this node or one under it. */
+    under: (root) => wisps.some((w) => { for (let p = w.node; p; p = p.parent) if (p === root) return w.mesh.visible; return false; }),
     update(dt, allow) {
       for (const w of wisps) {
         const u = w.mesh.material.uniforms, goal = allow && up(w.node) ? 0.23 : 0;

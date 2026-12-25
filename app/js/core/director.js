@@ -6,11 +6,13 @@ import { idleOffset } from './motion.js';
 import { holdsOf } from './roles.js';
 import { reachBend } from './reach.js';
 import { resolveTemplate } from './clock.js';
+import { makeLinger, checkLinger } from './linger.js';
 
 // Runs a character's motion from its behaviour pack ("motion", "reactions"): the activity's loop
 // and actions, random actions, small motions (blink, gaze, sway, twitches, breath), walking between
 // places, and reactions with lines when it or a room part is tapped. Nothing here knows a clip,
 // activity or line; it only follows the pack.
+// An activity with "linger" (linger.js) also has a prop taken and held for minutes.
 //
 // behaviour pack "motion":
 //   clips: { name: clip }                                     (animator.js)
@@ -105,6 +107,7 @@ export function checkMotion({ behavior, character, room, channels, places }) {
       if (track[0][1] !== 0 || track[track.length - 1][1] !== 0 || track[track.length - 1][0] > c.length) throw new Error(`${where}: clips.${name}.tracks.${ch} starts and ends at 0 within the clip`);
     }
   }
+  checkLinger({ behavior, character, condition: (when, at) => checkCondition(when, at, ids, needs, moodExtra) });
   for (const k of ['blink', 'gaze', 'twitch']) span(M.micro[k]?.every, `motion.micro.${k}.every`);
   positive(M.micro.blink.length, 'motion.micro.blink.length');
   num(M.micro.blink.double, 'motion.micro.blink.double', 0);
@@ -204,7 +207,8 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
   let bindLater = null;   // the activity whose props to bind once the prop in hand is put back
   let errand = null;     // { name, stage: 'out' | 'use' | 'back' } on an errand of the activity
   let deferred = null;   // { act, then }: a goTo waiting for a held prop to be put down
-  const anim = makeAnimator(M.clips, rig.restOf, rig.tied);
+  const linger = makeLinger({ random });
+  const anim = makeAnimator(M.clips, rig.restOf, rig.tied, (mark) => { linger.mark(mark); log('mark', mark); });
   const walker = makeWalker({ character, group, room, gait: M.walk, limbs: rig.walk });
   const events = [];
   let t = 0;
@@ -257,14 +261,75 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     log('line', text);
   };
   const oneOf = (c) => (Array.isArray(c) ? c[Math.floor(random() * c.length)] : c);
-  const playAction = (name, kind, onEnd) => {
+  const actionLine = (name) => {
+    const a = X.actions?.[name];
+    if (a && random() < a.chance) say(lineFrom(`action:${name}`, a.lines));
+  };
+  const playAction = (name, kind, onEnd, opts) => {
     if (!name) return;
     const reaches = Object.fromEntries((slotsHeld[name] ?? []).filter((s) => activity?.reach?.[s]).map((s) => [s, activity.reach[s]]));
-    anim.play(name, onEnd, Object.keys(reaches).length ? reachBend(M.clips[name], reaches, armsOf) : null);
+    anim.play(name, onEnd, Object.keys(reaches).length ? reachBend(M.clips[name], reaches, armsOf) : null, opts);
     log(kind, name);
-    const a = X.actions?.[name];
-    if (a && kind !== 'reaction' && kind !== 'play' && random() < a.chance) say(lineFrom(`action:${name}`, a.lines));
+    // a take is quiet: what is done with the prop speaks, as gestures
+    if (kind !== 'reaction' && kind !== 'play' && kind !== 'take') actionLine(name);
   };
+
+  // lingering (linger.js): the key of where the activity is done, so the same one at another hour goes on
+  const armLinger = (act) => linger.arm(act.motion.linger, act.id, `${act.id}/${act.way}/${act.place}`);
+  const keeping = () => anim.phase === 'keep';
+  // the channels a gesture leaves alone: the arms holding the prop (with what hangs on them) and the
+  // props, but for the ones it says it is "with"
+  const leaves = (held, gesture) => {
+    const slots = slotsHeld[held] ?? [];
+    const own = slots.includes(M.clips[gesture].with) ? M.clips[gesture].with : null;
+    const arm = slots.filter((s) => s !== own).flatMap(armsOf).map((a) => `${a}.`);
+    const hung = rig.tied.filter(({ of }) => of.some((ch) => arm.some((a) => ch.startsWith(a)))).flatMap(({ are }) => are);
+    const fixed = new Set(hung);
+    return (ch) => {
+      const part = ch.slice(0, ch.indexOf('.'));
+      if (M.props?.[part]) return part !== own || ch === `${part}.hold`;
+      return fixed.has(ch) || arm.some((a) => ch.startsWith(a));
+    };
+  };
+  // a gesture or a reaction over the held prop; the next gesture waits for it to end
+  const playOver = (name, kind, onEnd) => {
+    if (!name || !(M.clips[name].length > 0)) return;
+    anim.gesture(name, leaves(anim.action, name), (done) => { linger.gestureDone(t); onEnd?.(done); });
+    log(kind, name);
+    if (kind === 'gesture') actionLine(name);
+  };
+  // whether a clip can answer now: as the action, or over a kept one
+  const free = () => !walker.moving && !errand && (!busy() || keeping());
+  const answer = (name, kind = 'reaction', onEnd) => (keeping() ? playOver(name, kind, onEnd) : playAction(name, kind, onEnd));
+  const release = () => { anim.release(); anim.dropGesture(); };
+  const lingering = () => linger.stage !== 'rest';
+
+  function takeUp(entry) {
+    playAction(entry.clip, 'take', (done = true) => {
+      anim.dropGesture();
+      if (!done) { linger.cut(); return; }
+      linger.down(t);
+      log('rest', entry.clip);
+      const actions = activity.motion.actions;
+      if (actions) nextAction = t + between(actions.every);
+    }, { keep: true });
+  }
+  // keeps the stages in step with the clip, and picks the gestures
+  function updateLinger(idle) {
+    if (!lingering()) {
+      const entry = idle && !anim.action && !attention ? linger.take(t) : null;
+      if (entry) takeUp(entry);
+      return;
+    }
+    if (linger.stage === 'take' && anim.phase === 'keep') { linger.kept(t); log('keep', linger.entry.clip); }
+    if (linger.stage !== 'put' && anim.phase === 'put') { linger.putting(); log('put', linger.entry.clip); }
+    if (!idle || !keeping() || anim.gesturing) return;
+    if (linger.over(t)) release();
+    else if (linger.gestureDue(t)) {
+      const name = pick(linger.entry.pick);
+      if (name) playOver(name, 'gesture'); else linger.gestureDone(t);
+    }
+  }
 
   const lookAt = (point, length) => {
     const d = directionOf(point);
@@ -273,7 +338,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
   // clips one after another, then `then` (stops if interrupted: done === false)
   const playInTurn = (names, then, ok) => {
     if (!names.length) { then(); return; }
-    playAction(names[0], 'memory', (done = true) => { if (done && ok()) playInTurn(names.slice(1), then, ok); });
+    answer(names[0], 'memory', (done = true) => { if (done && ok()) playInTurn(names.slice(1), then, ok); });
   };
 
   // an errand: walk to its place, play its clip, walk back to the activity's place; the memories'
@@ -375,7 +440,8 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     }
     if (MB.visit) {
       nextVisit ??= t + betweenM(MB.visit.every);
-      if (t >= nextVisit) {
+      // one that comes due while a prop is held stays due
+      if (t >= nextVisit && !lingering()) {
         nextVisit = t + betweenM(MB.visit.every);
         if (MB.visit.activities.includes(id) && !asleep() && !anim.action && memories.any() && memories.random() < MB.visit.chance) startErrand(MB.visit.errand);
       }
@@ -396,8 +462,11 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     get away() { return away(); },
     get segment() { return walker.segment; },
     get action() { return anim.action; },
-    /** The way's first action that holds a prop, else its first one (sheets). */
+    /** { clip, stage: 'take' | 'keep' | 'put' | 'rest', marks } or null. */
+    get linger() { return linger.state; },
+    /** The clip the way lingers on, else its first action that holds a prop, else its first one (sheets). */
     get mainAction() {
+      if (linger.state) return linger.state.clip;
       const list = (activity?.motion.actions?.pick ?? []).filter(([c]) => M.clips[c]);
       return (list.find(([c]) => holding.has(c)) ?? list[0])?.[0] ?? null;
     },
@@ -410,6 +479,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       if (errand) dropErrand(false);
       twitch.t = -1;
       anim.cut();
+      armLinger(act);
       props?.bind(act.bind);
       bindLater = null;
       walker.place({ place: act.place, pose: poseName });
@@ -418,12 +488,19 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     },
     /** A new activity: walk there (rest of the day) and settle. `then` runs on arrival. */
     goTo(act, then) {
-      if (!frozen && busy()) { deferred = { act, then }; nextAction = nextRandom = Infinity; return; }
+      if (!frozen && busy()) {
+        deferred = { act, then };
+        nextAction = nextRandom = Infinity;
+        // a kept prop is not put down by itself for minutes
+        release();
+        return;
+      }
       deferred = null;
       if (errand) { dropErrand(false); walking = false; }
       if (!walking) from = activity;
       const leaving = activity;
       activity = act;
+      armLinger(act);
       props?.bind(act.bind);
       bindLater = null;
       if (frozen) {
@@ -468,7 +545,9 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       // a prop in hand is let go first: the new way's props come to hand after
       if (!busy()) { props?.bind(act.bind); bindLater = null; } else bindLater = act;
       if (activity?.id === act.id && activity?.way === act.way && activity?.place === act.place) { activity = act; return; }
+      release();
       activity = act;
+      armLinger(act);
       if (errand) return;
       if (!walker.moving) settle();
     },
@@ -477,12 +556,16 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       const d = deferred, away = Boolean(errand);
       deferred = null;
       dropErrand(true);
-      if (d || away) anim.cut();
+      if (d || away || lingering()) anim.cut();
       if (d) this.goTo(d.act, d.then);
       else if (away) settle();
       walker.finish();
     },
-    play(name) { playAction(name, 'play'); },
+    play(name) {
+      // a kept prop cannot fade out with its clip: it goes back first
+      if (lingering()) anim.cut();
+      playAction(name, 'play');
+    },
     /** Starts one of the behaviour pack's errands now (tests). */
     runErrand(name) {
       if (!M.errands?.[name]) throw new Error(`errand "${name}" is not in the behaviour pack`);
@@ -506,12 +589,12 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     recall({ point, line, clips = null }) {
       if (!MB || away() || frozen || asleep() || (MB.tap?.skip ?? []).includes(activity?.id)) return false;
       const list = Array.isArray(clips) && clips.length ? clips : null;
-      if (!walker.moving && !errand && !busy()) {
+      if (free()) {
         if (list) {
           const alive = () => !walker.moving && !errand && !frozen && !asleep();
           playInTurn(list, () => {}, alive);
         } else if (MB.tap?.clip) {
-          playAction(oneOf(MB.tap.clip), 'reaction');
+          answer(oneOf(MB.tap.clip));
         }
       }
       const dur = list ? Math.max(3, list.reduce((s, c) => s + (M.clips[c]?.length ?? 0), 0)) : 3;
@@ -524,7 +607,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     /** Speaks a line with an optional reaction clip and gaze toward `point` or camera. */
     sayText(text, { clip = null, point = null, look = true } = {}) {
       if (away() || frozen || !text) return false;
-      if (clip && M.clips[clip] && !walker.moving && !errand && !busy()) playAction(clip, 'reaction');
+      if (clip && M.clips[clip] && free()) answer(clip);
       if (look && !asleep()) {
         const to = point ? directionOf(point) : directionOf(camera.position);
         attention = { yaw: to.yaw, gx: Math.max(-1, Math.min(1, to.yaw * 1.5)), gy: point ? Math.max(-1, Math.min(1, to.up * 2)) : 0.2, t: 0, length: 2.5 };
@@ -542,9 +625,9 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
         log('react', 'pet');
         return true;
       }
-      if (!walker.moving && !errand && !busy()) {
+      if (free()) {
         const clip = M.clips.shy ? 'shy' : (M.clips.wave ? 'wave' : null);
-        if (clip) playAction(clip, 'reaction');
+        if (clip) answer(clip);
       }
       onEvent?.('pet');
       say(oneOf(['えへへ、くすぐったいよ', 'なでてくれるの？', 'ふわふわでしょ？']));
@@ -559,7 +642,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
         if (!r) return;
         log('react', 'character');
         onEvent?.('react');
-        if (r.clip && !walker.moving && !errand && !busy()) playAction(oneOf(r.clip), 'reaction');
+        if (r.clip && free()) answer(oneOf(r.clip));
         const toCam = directionOf(camera.position);
         attention = { yaw: toCam.yaw, gx: Math.sign(toCam.yaw), gy: 0.2, t: 0, length: 2.5 };
         say(lineFrom('character', r.lines));
@@ -571,7 +654,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       if (!r) return;
       log('react', hit.id);
       onEvent?.('react');
-      if (r.clip && !walker.moving && !errand && !busy()) playAction(oneOf(r.clip), 'reaction');
+      if (r.clip && free()) answer(oneOf(r.clip));
       const d = directionOf(hit.point);
       attention = { yaw: d.yaw, gx: Math.max(-1, Math.min(1, d.yaw * 1.5)), gy: Math.max(-1, Math.min(1, d.up * 2)), t: 0, length: 3 };
       say(lineFrom(`target:${hit.id}`, r.lines));
@@ -591,7 +674,9 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
 
       if (deferred && !busy()) { const d = deferred; deferred = null; this.goTo(d.act, d.then); }
       if (bindLater && !busy()) { props?.bind(bindLater.bind); bindLater = null; }
-      if (!walker.moving && activity && !quiet && !errand && !deferred) {
+      const idle = !walker.moving && !quiet && !errand && !deferred;
+      updateLinger(idle);
+      if (idle) {
         if (t >= nextAction && !anim.action) {
           const name = pick(A.actions.pick);
           if (M.errands?.[name]) startErrand(name);
@@ -668,7 +753,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
           ch['gaze.y'] = ch['gaze.y'] * (1 - w) + attention.gy * w;
         }
       }
-      if (moodNow?.expr && awake && !anim.action && !walker.moving && !attention) {
+      if (moodNow?.expr && awake && (!anim.action || (keeping() && !anim.gesturing)) && !walker.moving && !attention) {
         for (const [key, val] of Object.entries(moodNow.expr)) {
           if (key === 'blush.boost') add(key, val);
           else if (ch[key] === undefined) ch[key] = val;

@@ -360,6 +360,36 @@
   "pumpkins": { "when": { "dates": ["10-01", "11-24"], "season": ["autumn"] }, "show": ["Season_Pumpkins"] },
   "daisies": { "when": { "season": ["spring", "summer"] }, "show": ["Season_Daisies"] }
  },
+ "meal": {
+  "node": "Prop_Meal",
+  "keep": ["linen_sage"],
+  "dishes": [
+   { "shape": "plate", "at": [-0.09, 0.006, -0.225] },
+   { "shape": "bowl", "at": [0.055, 0.006, -0.311] },
+   { "shape": "plate", "at": [0.136, 0, -0.15], "scale": [0.78, 0.8] }
+  ],
+  "foods": {
+   "soup": { "type": "level", "shape": "soup", "at": [0.055, 0.006, -0.311] },
+   "omelette": { "type": "cut", "shape": "omelette", "at": [-0.1, 0.013, -0.236], "turn": 14 },
+   "broccoli": { "type": "pieces", "shape": "broccoli", "at": [[-0.03, 0.014, -0.183], [-0.052, 0.014, -0.166]], "sizes": [1, 0.82] },
+   "tomato": { "type": "pieces", "shape": "tomato", "at": [[-0.006, 0.025, -0.216], [-0.01, 0.025, -0.243]], "turns": [30, 160] },
+   "toast": { "type": "cut", "shape": "toast", "at": [0.136, 0.0085, -0.15], "turn": 24 }
+  },
+  "order": [
+   [0.08, "soup", 0.667],
+   [0.16, "omelette", 0.667],
+   [0.23, "broccoli", 1],
+   [0.3, "toast", 0.5],
+   [0.37, "soup", 0.333],
+   [0.44, "tomato", 1],
+   [0.51, "omelette", 0.333],
+   [0.58, "broccoli", 0],
+   [0.65, "toast", 0],
+   [0.72, "tomato", 0],
+   [0.8, "soup", 0],
+   [0.9, "omelette", 0]
+  ]
+ },
  "states": {
   "sleeping": {
    "show": ["Prop_Duvet_Sleep", "Prop_Sheet_Sleep", "Prop_Slippers_Sleep"],
@@ -633,6 +663,6 @@
   },
   "Prop_Blanket": { "anchor": "Seat", "at": [0, 0.5, 0.05] }
  },
- "steam": [{ "node": "Prop_Meal", "at": [0.075, 0.046, -0.3], "size": [0.13, 0.24] }],
+ "steam": [{ "node": "Meal_soup", "at": [0.075, 0.046, -0.3], "size": [0.13, 0.24] }],
  "mist": { "ring": [3.2, 3.7], "y": -1.25, "count": 11, "size": [4.2, 1.5], "share": 0.9, "deck": [2.75, 3.2] }
 }
