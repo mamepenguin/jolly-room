@@ -37,12 +37,12 @@
    "drink": { "lines": ["はちみつミルク、あまーい", "ふう、あったまる"] },
    "bite": { "lines-": ["おいしい！"], "lines+": ["ほっぺが落ちそう", "んー、しあわせ"] },
    "turnKeepsake": { "lines": ["これ見ると、おなかがすくなぁ", "たいせつなもの", "また行きたいね"] },
-   "sip": { "chance": 0.45, "lines": ["はちみつミルク、あまーい", "ふう、あったまる"] }
+   "sip": { "chance": 0.45, "lines": ["はちみつミルク、あまーい", "ふう、あったまる"] },
+   "sleepTalk": { "lines+": ["はちみつ…おかわり…"] }
   }
  },
  "motion": {
   "activities": { "fishing": null },
-  "clips": { "nod": { "tracks": { "spine.pitch": null } } },
   "random": {
    "pick+": [["excited", 1, { "activities": ["window", "tidy", "clean"] }], ["turnaround", 1, { "activities": ["window", "tidy", "clean"] }]]
   }
