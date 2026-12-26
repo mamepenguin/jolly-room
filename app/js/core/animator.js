@@ -7,6 +7,8 @@
 // An action played with "keep" stops at its clip's "keep": [a, b] until released, then moves from
 // its pose at a to its pose at b and plays on. One gesture clip can run over an action, kept or not,
 // adding only how far it has moved from its own first pose.
+// A clip with "stow": t can run between the two, stopping at t until let go: a kept thing put under
+// the arm for a walk.
 //   "marks": { name: t }   reported as the clip passes t
 
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -79,6 +81,7 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
   let action = null;                     // { name, clip, t, onEnd }
   let fading = [];                       // actions stopped or replaced: { ...action, out, outLen }
   let gesture = null;                    // { name, clip, t, skip, from, onEnd }
+  let stowed = null;                     // a gesture that stops at its clip's "stow": { name, clip, t, from, released }
   let dropped = [];                      // gestures dropped early: { ...gesture, out }
   const CROSS = 0.8;
 
@@ -124,10 +127,22 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
       gesture = { name, clip, t: 0, skip, from: sampleClip(clip, 0), onEnd, slow };
     },
     dropGesture,
+    /** Starts a clip with "stow": t over the action, stopping there until unstow(); gestures go over it. */
+    stow(name) {
+      const clip = clipOf(name), from = sampleClip(clip, 0), kept = action?.keep ? sampleClip(action.clip, action.keep[0]) : {};
+      // where the clip begins off the pose the action is kept in: made up for by the time it stops, for that pose is one to walk in
+      const off = Object.fromEntries(Object.entries(from).map(([ch, v]) => [ch, ch in kept ? v - kept[ch] : 0]));
+      stowed = { name, clip, t: 0, from, off, skip: () => false, released: false };
+    },
+    unstow() { if (stowed) stowed.released = true; },
+    /** 'going' | 'in' | 'coming', or null when nothing is stowed. */
+    get stowing() { return !stowed ? null : stowed.t < stowed.clip.stow ? 'going' : stowed.released ? 'coming' : 'in'; },
     get gesturing() { return gesture?.name ?? null; },
     /** Ends the action and the gesture over it, fading them out. */
     stop() {
       dropGesture();
+      if (stowed) dropped.push({ ...stowed, out: 0 });
+      stowed = null;
       fadeOut();
       action = null;
     },
@@ -137,6 +152,7 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
       gesture?.onEnd?.(false);
       action = null;
       gesture = null;
+      stowed = null;
       fading = [];
       dropped = [];
     },
@@ -176,6 +192,13 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
         overlay(out, g, 1 - smooth(Math.min(1, g.out / fadeOf(g))));
       }
       dropped = dropped.filter((g) => g.out < fadeOf(g) && g.t < g.clip.length);
+      if (stowed) {
+        stowed.t = stowed.released ? stowed.t + dt : Math.min(stowed.clip.stow, stowed.t + dt);
+        overlay(out, stowed, 1);
+        const { t: at, clip: { stow, length }, off } = stowed, k = smooth(at < stow ? at / stow : (length - at) / (length - stow));
+        for (const [ch, d] of Object.entries(off)) if (d) out[ch] += k * d;
+        if (stowed.t >= stowed.clip.length) stowed = null;
+      }
       if (gesture) {
         const before = gesture.t;
         gesture.t += dt;
@@ -189,7 +212,7 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
       }
       return out;
     },
-    reset() { base = null; prev = null; action = null; gesture = null; fading = []; dropped = []; cross = 1; },
+    reset() { base = null; prev = null; action = null; gesture = null; stowed = null; fading = []; dropped = []; cross = 1; },
   };
 
   function dropGesture() {

@@ -60,6 +60,13 @@ function shapesOfHerOwn() {
   const I = read('app/instances/hers.json');
   put('app/instances/hers.json', { ...I, packs: { ...I.packs, room: '../packs/rooms/hers-new/pack.json' } });
 }
+/** A photo in her diary under a name of her own language. */
+function photoOfHerOwn() {
+  const diary = 'app/packs/memories/hers-diary';
+  fs.mkdirSync(path.join(at, diary, 'photos'), { recursive: true });
+  fs.copyFileSync(path.join(at, 'app/packs/memories/sample-diary/photos/snow.jpg'), path.join(at, diary, 'photos/雪の日 1.jpg'));
+  put(`${diary}/pack.json`, { ...read(`${diary}/pack.json`), memories: [{ id: 'snow', date: '2026-10-01', place: '窓辺', text: '雪。', photo: 'photos/雪の日 1.jpg', lines: ['雪だね'] }] });
+}
 async function ownShapes(id) {
   const page = await browser.newPage({ viewport: { width: 390, height: 640 } });
   await page.goto(`http://127.0.0.1:${server.address().port}/${id}/index.html?date=2027-04-10&weather=sunny&at=12:30`);
@@ -127,7 +134,7 @@ async function visits(id) {
 try {
   let ids = process.argv.slice(2);
   if (!ids.length) {
-    start('hers', '--name', 'A & <b>', '--body', 'cat', '--paint'); start('guest', '--name', 'こ', '--body', 'bear', '--room', 'loft'); shapesOfHerOwn();
+    start('hers', '--name', 'A & <b>', '--body', 'cat', '--paint'); start('guest', '--name', 'こ', '--body', 'bear', '--room', 'loft'); shapesOfHerOwn(); photoOfHerOwn();
     ids = ['jolly', 'mint', 'cat', 'bear', 'hers', 'guest'];
   }
   for (const id of ids) { const r = write(id); check(`${id} is written`, r.status === 0, r.stderr); if (r.status === 0) console.log('    ', r.stdout.trim()); }

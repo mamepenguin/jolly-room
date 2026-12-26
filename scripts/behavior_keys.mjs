@@ -32,10 +32,10 @@ export const KEYS = {
     weatherBuffs: { sunny: any, cloudy: any, rain: any, snow: any, asleep: any }, activityBuffs: any, eventBuffs: { pet: any, react: any, recall: any },
   },
   motion: {
-    clips: each({ length: any, loop: any, fade: any, keep: any, marks: any, with: any, follow: any, tracks: each({ base: any, waves: any }), unbent: each({ base: any, waves: any }) }),
+    clips: each({ length: any, loop: any, fade: any, keep: any, stow: any, marks: any, with: any, follow: any, tracks: each({ base: any, waves: any }), unbent: each({ base: any, waves: any }) }),
     activities: each(MOTION),
-    errands: each({ at: any, pose: any, clip: any, loop: any, close: ANGLE }),
-    props: each({ role: any, hand: any, held: any, parts: any }),
+    errands: each({ at: any, pose: any, clip: any, loop: any, close: ANGLE, carry: any, stow: any, back: any, stay: any, first: any, every: any, pick: any }),
+    props: each({ role: any, hand: any, held: any, single: { hand: any, held: any, grip: any }, parts: any }),
     random: { every: any, pick: any, skip: any },
     micro: { blink: { every: any, length: any, double: any }, gaze: { every: any, x: any, y: any, viewer: any }, sway: { roll: any, yaw: any, period: any, yawPeriod: any }, twitch: { every: any, amount: any, length: any } },
     follow: { free: any, head: any, spine: any, lag: any },

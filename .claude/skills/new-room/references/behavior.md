@@ -153,6 +153,7 @@ python3 scripts/behavior_pack.py duck-day lines 釣 ギター つれ     # こ�
 - **手をどこかへ持っていく動き**は、数を勘で入れない。`scripts/arm_ik.py` に点を渡して角度を出す（character.md）
 - 道具は `<道具>.hold` を 0 → 1 → 0。1 になる瞬間に手が道具の所にあるように書く
 - 本やカップを**持ち続ける**なら、動きに `"keep": [a, b]`（持ったまま止まる所と、置き始める前の所）を足し、やり方の `motion.linger` に書く。`actions.pick` に入れると、取っては置くのを繰り返す。持っている間の仕草（ページをめくる、ひと口飲む）は、道具か持つ腕を動かすなら `"with": "book"` を付け、始まりと終わりの値を同じにする。項目の意味は `ARCHITECTURE.md` の「道具を持ち続ける」、手本は `everyday` の `read` `turnPage` `holdCup` `sip`
+- 片手で持つ物を**持ったまま別の場所へ行く**なら、`motion.errands` に `carry` のある寄り道を書き、その物を持ち続ける `linger` の `pick` に名前を入れる。手本は `everyday` の `teaWindow`、項目は `ARCHITECTURE.md` の「道具を持って行く寄り道」。両手で持つ物は、抱える動き（`stow`）と片手での持ち方（`single`）も書く。手本は `readWindow` と `tuckBook`
 - 体の大きさが違う子は、`keep` の姿勢と `sip` `bite` の腕の角度を書き直す（角度は `scripts/arm_ik.py` で出す）。`everyday` の動作の腕を書き直すと、その動作では顔を寄せる動きが外れる。寄せたいときは `spine.pitch` と `head.pitch` も書く。撮り方: `holding("sip",1.8)`。仕草の名前を省くと、持っているだけの姿
 - 確かめ方: 動きの途中で止めて撮る。`node scripts/snap.mjs shots <URL> 'bow|instance=<id>&at=12:30|900x900@1||bare(); go("tidy","tableTidy"); view(60); midway("bow",1.0)'`。前と横の 2 方向から、始まり・真ん中・道具を持つ瞬間を見る
 
@@ -177,7 +178,7 @@ node scripts/snap.mjs shots <URL> 'eat|instance=<id>&at=07:30|||go("breakfast");
 ```
 
 - `bodyDepth` は、家具の部品が胴に入った深さ（m）。何もしていないときと比べて、増えていなければよい
-- `propHits` の `body` は、道具が胴に入った深さ。スプーンやカップが口元で 1〜2 cm 入るのはよい
+- `propHits` の `body` は、道具の形の点のうち、胴に入った数（深さではない）。0 が基準で、口元で少し入るくらいはよい。家具は囲む箱で測るので、当たりと出たら撮って見る
 - **測れるのは胴と頭だけ。** 手や腕が机に沈む、眼鏡が本に触れるのは、横から撮って見る
 
 ## 自分の道具を使う行動

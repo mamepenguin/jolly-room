@@ -35,6 +35,7 @@ export function fitPreset({ behavior, character: C, room: R }) {
   };
 
   const channels = new Set(channelsOf(C.rig));
+  for (const [n, s] of Object.entries(M.props ?? {})) if (s.single && s.hand !== 'both' && theirs(s.single)) { delete s.single; left.push(`motion.props.${n}.single`); }
   for (const [n, c] of Object.entries(M.clips)) {
     if (c.unbent) {
       const was = P.motion.clips[n], other = (ch) => JSON.stringify(c.tracks[ch]) !== JSON.stringify(was?.tracks[ch]);
@@ -44,7 +45,7 @@ export function fitPreset({ behavior, character: C, room: R }) {
       if (upright) for (const ch of Object.keys(c.tracks)) if (/^(spine|head)\./.test(ch) && !own(ch)) delete c.tracks[ch];
       if (upright || !C.rig.bends) for (const [ch, keys] of Object.entries(c.unbent)) if (!(ch in c.tracks) || !own(ch)) c.tracks[ch] = keys;
     }
-    keys(c.tracks, P.motion.clips[n]?.tracks, (ch) => channels.has(ch) || M.props?.[ch.split('.')[0]], `motion.clips.${n}.tracks`);
+    keys(c.tracks, P.motion.clips[n]?.tracks, (ch) => channels.has(ch) || (ch.endsWith('.single') ? M.props?.[ch.split('.')[0]]?.single : M.props?.[ch.split('.')[0]]), `motion.clips.${n}.tracks`);
   }
 
   const under = (id, way) => { const a = P.activities.find((x) => x.id === id); return way === undefined ? a : a?.ways?.find((w) => w.id === way); };
@@ -59,12 +60,15 @@ export function fitPreset({ behavior, character: C, room: R }) {
   keys(B.reactions?.targets, P.reactions?.targets, (t) => t === '*' || R.stage || R.targets?.[t], 'reactions.targets');
   keys(B.interactions?.targets, P.interactions?.targets, (t) => t === '*' || R.stage || R.targets?.[t], 'interactions.targets');
   const offered = (E) => Object.values(R.roles?.places ?? {}).some((p) => E.at?.every((w) => p[C.poses[E.pose]?.kind]?.includes(w)));
-  for (const [n, E] of Object.entries(M.errands ?? {})) if (!offered(E) && theirs(E)) { delete M.errands[n]; left.push(`motion.errands.${n}`); }
+  const carried = ({ carry, stow }) => !carry || (stow ? M.clips[stow] && M.props?.[carry]?.single : M.props?.[carry] && M.props[carry].hand !== 'both');
+  for (const [n, E] of Object.entries(M.errands ?? {})) if (!(offered(E) && carried(E)) && theirs(E)) { delete M.errands[n]; left.push(`motion.errands.${n}`); }
   const errand = (n) => M.errands?.[n] || !P.motion.errands?.[n];
   if (B.memories?.visit && !errand(B.memories.visit.errand)) { delete B.memories.visit; left.push('memories.visit'); }
   const moves = [[M.random, 'motion.random'], ...Object.entries(M.activities).map(([id, m]) => [m?.actions, `motion.activities.${id}.actions`]),
     ...B.activities.flatMap((a) => (a.ways ?? []).map((w) => [w.motion?.actions, `activities.${a.id}.${w.id}.motion.actions`]))];
   for (const [table, at] of moves) entries(table, 'pick', ([n]) => errand(n), at, ([n]) => n);
+  const lingers = [...Object.entries(M.activities).map(([id, m]) => [m?.linger, `motion.activities.${id}.linger`]), ...B.activities.flatMap((a) => (a.ways ?? []).map((w) => [w.motion?.linger, `activities.${a.id}.${w.id}.motion.linger`]))];
+  for (const [list, at] of lingers) for (const e of Array.isArray(list) ? list : []) entries(e, 'pick', ([n]) => errand(n), `${at}.${e.clip}`, ([n]) => n);
 
   // a thing that is picked up to be held for a while is not picked up for a moment besides; the preset came to hold it later
   const holds = holdsOf(M), arms = (e) => (holds[e.clip] ?? []).every((s) => (M.props[s].hand === 'both' ? ['R', 'L'] : [M.props[s].hand]).every((h) => C.reach?.arms?.[h]));

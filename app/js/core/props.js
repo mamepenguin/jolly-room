@@ -10,12 +10,14 @@ import * as THREE from 'three';
 // character pack rig.hands: { hand: { anchor, offset?: [x, y, z] } }   the point a hand holds, in the
 //   character's own axes (m before its scale)
 // behaviour pack motion.props: { slot: { role, hand: a key of rig.hands or "both", held: [x, y, z] deg,
-//   parts?: [name] } }
+//   parts?: [name], single?: { hand, held, grip: [x, y, z] m } } }
 //   a slot holds whichever room prop the activity's way binds to it (roles.js): channels are named
 //   by the slot ("<slot>.hold"); "parts" are the part channels its clips may write, and one moves the
 //   part only if the bound prop has it (a prop without that part ignores it)
 //   "held" turns the prop against the character's body, not its arm: a straight arm turns a lot
 //   between a reach and a lift, and the prop would tip with it.
+//   "single": how one hand has a prop of both alone, as "<slot>.single" goes 0 .. 1: turned against
+//   the chest, which it lies on, with the hand "grip" off its middle
 
 const TURNS = ['pitch', 'yaw', 'roll'];
 
@@ -33,6 +35,10 @@ export function checkProps({ behavior, character, room }) {
     const both = Object.keys(hands).length >= 2;
     if (!(P.hand === 'both' ? both : hands[P.hand])) throw new Error(`${where}.${name}.hand is ${[...Object.keys(hands), ...(both ? ['both'] : [])].join(' or ')}`);
     if (!Array.isArray(P.held) || P.held.length !== 3 || !P.held.every(Number.isFinite)) throw new Error(`${where}.${name}.held is [x, y, z] degrees`);
+    if (P.single !== undefined) {
+      if (P.hand !== 'both' || !hands[P.single?.hand]) throw new Error(`${where}.${name}.single is for a prop of hand "both", and its hand is ${Object.keys(hands).join(' or ')}`);
+      for (const [k, unit] of [['held', 'degrees'], ['grip', 'metres']]) if (P.single[k]?.length !== 3 || !P.single[k].every(Number.isFinite)) throw new Error(`${where}.${name}.single.${k} is [x, y, z] ${unit}`);
+    }
     if (P.parts !== undefined && (!Array.isArray(P.parts) || P.parts.some((x) => typeof x !== 'string'))) throw new Error(`${where}.${name}.parts is a list of part names`);
   }
 }
@@ -42,7 +48,7 @@ export function propChannels(behavior, roomProps, roles) {
   return Object.entries(behavior.motion.props ?? {}).flatMap(([name, P]) => {
     const takes = Object.entries(roles?.props ?? {}).filter(([, R]) => R.can.includes(P.role)).map(([id]) => id);
     const parts = new Set([...(P.parts ?? []), ...takes.flatMap((id) => Object.keys(roomProps[id]?.parts ?? {}))]);
-    return [`${name}.hold`, ...TURNS.map((t) => `${name}.${t}`), ...[...parts].map((p) => `${name}.${p}`)];
+    return [`${name}.hold`, ...TURNS.map((t) => `${name}.${t}`), ...(P.single ? [`${name}.single`] : []), ...[...parts].map((p) => `${name}.${p}`)];
   });
 }
 
@@ -56,10 +62,12 @@ export function makeProps({ behavior, character, rig, roomProps }) {
     anchor: character.anchors[H[k].anchor] ?? (() => { throw new Error(`character pack ${character.pack.id}: rig.hands.${k}.anchor ${H[k].anchor} is not in the GLB`); })(),
     offset: new THREE.Vector3(...(H[k].offset ?? [0, 0, 0])),
   });
+  const turn = (deg) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...deg.map(THREE.MathUtils.degToRad)));
   const used = Object.entries(behavior.motion.props ?? {}).map(([name, P]) => ({
     name,
     prop: null,
     hands: (P.hand === 'both' ? Object.keys(H).slice(0, 2) : [P.hand]).map(hand),
+    single: P.single && { hands: [hand(P.single.hand)], held: turn(P.single.held), grip: new THREE.Vector3(...P.single.grip) },
     held: new THREE.Quaternion().setFromEuler(new THREE.Euler(...P.held.map(THREE.MathUtils.degToRad))),
   }));
   const p = new THREE.Vector3(), v = new THREE.Vector3(), body = new THREE.Quaternion(), q = new THREE.Quaternion();
@@ -96,6 +104,13 @@ export function makeProps({ behavior, character, rig, roomProps }) {
           e.set(ch[`${u.name}.pitch`] ?? 0, ch[`${u.name}.yaw`] ?? 0, ch[`${u.name}.roll`] ?? 0);
           q.copy(body).multiply(u.held).multiply(new THREE.Quaternion().setFromEuler(e));
           p.sub(v.copy(u.prop.grip).applyQuaternion(q));
+          const s = u.single ? clamp01(ch[`${u.name}.single`]) : 0;
+          if (s > 0) {
+            const q1 = (character.shoulders ? character.shoulders.getWorldQuaternion(new THREE.Quaternion()) : body.clone()).multiply(u.single.held);
+            const p1 = handPoint(u.single, new THREE.Vector3()).sub(v.copy(u.single.grip).applyQuaternion(q1));
+            p.lerp(p1, s);
+            q.slerp(q1, s);
+          }
           o.position.lerpVectors(u.prop.rest.position, p, w);
           o.position.y += (u.prop.clear ?? 0) * Math.sin(Math.PI * w);
           o.quaternion.slerpQuaternions(u.prop.rest.quaternion, q, w);

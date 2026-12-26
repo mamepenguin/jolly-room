@@ -3,6 +3,7 @@
 //   motion.activities.<id>.linger, or ways[].motion.linger:
 //     [{ clip (with "keep", animator.js), weight, for: [s, s], every: [s, s], rest: [s, s],
 //        pick: [[clip, weight, when?], ...] }]
+//   "pick" may name an errand that carries the prop (director.js)
 //   a clip of "pick" that moves the arms holding the prop, or the prop, says "with": slot
 import { sampleClip } from './animator.js';
 import { holdWindows, EASE } from './reach.js';
@@ -127,19 +128,31 @@ export function checkLinger({ behavior, character, condition }) {
         for (const h of armsOf(slot)) if (!character.reach?.arms?.[h]) fail(`${here}.clip`, `"${e.clip}" needs reach.arms.${h} of character pack ${character.id}`);
       }
       if (!Array.isArray(e.pick) || !e.pick.length) fail(`${here}.pick`, 'is a list of gestures');
-      e.pick.forEach(([name, weight, when], j) => {
-        const g = M.clips[name], spot = `${here}.pick[${j}]`;
-        if (!g?.length || g.loop) fail(spot, `"${name}" is a clip with a length`);
-        if (holds[name]?.length) fail(spot, `"${name}" takes a prop`);
+      gestures(e.pick, `${here}.pick`, e.clip, held);
+    });
+  };
+  const gestures = (list, at, holder, held, away = false) => {
+    list.forEach(([name, weight, when], j) => {
+      const g = M.clips[name], spot = `${at}[${j}]`, errand = !away && M.errands?.[name];
+      if (errand) {
+        if (g) fail(spot, `"${name}" is both a clip and an errand`);
+        if (held.length !== 1 || errand.carry !== held[0]) fail(spot, `"${name}" is an errand without "carry": "${held.join(', ')}", which "${holder}" holds`);
         if (!(weight > 0)) fail(spot, 'weight must be > 0');
         condition(when, `${where}: ${spot}`);
-        if (g.with !== undefined && !held.includes(g.with)) fail(spot, `"${name}" is "with" ${g.with}, which "${e.clip}" does not hold`);
-        for (const ch of Object.keys(g.tracks ?? {})) {
-          const part = ch.slice(0, ch.indexOf('.'));
-          const slot = held.find((s) => s === part || armParts(s).includes(part));
-          if (slot && g.with !== slot) fail(spot, `"${name}" moves ${ch} while ${slot} is held: it needs "with": "${slot}"`);
-        }
-      });
+        if (!Array.isArray(errand.pick) || !errand.pick.length) fail(`motion.errands.${name}.pick`, 'is a list of gestures');
+        gestures(errand.pick, `motion.errands.${name}.pick`, holder, held, true);
+        return;
+      }
+      if (!g?.length || g.loop) fail(spot, `"${name}" is a clip with a length`);
+      if (holds[name]?.length) fail(spot, `"${name}" takes a prop`);
+      if (!(weight > 0)) fail(spot, 'weight must be > 0');
+      condition(when, `${where}: ${spot}`);
+      if (g.with !== undefined && !held.includes(g.with)) fail(spot, `"${name}" is "with" ${g.with}, which "${holder}" does not hold`);
+      for (const ch of Object.keys(g.tracks ?? {})) {
+        const part = ch.slice(0, ch.indexOf('.'));
+        const slot = held.find((s) => s === part || armParts(s).includes(part));
+        if (slot && g.with !== slot) fail(spot, `"${name}" moves ${ch} while ${slot} is held: it needs "with": "${slot}"`);
+      }
     });
   };
 

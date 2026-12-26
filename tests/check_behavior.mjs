@@ -71,9 +71,19 @@ Object.assign(slips, {
   'a mood for an event there is not': [{ moods: { eventBuffs: { petted: 'petted' } } }, 'petted'],
   'a face with a part there is not': [{ moods: { moods: { happy: { expr: { 'mouth.smile': 0.5 } } } } }, 'mouth.smile'],
   'a loop as the answer to a tap': [{ 'activities+': [{ id: 'window', 'ways+': [{ ...WAY, tap: { clip: 'gazeOut', lines: ['a'] } }] }] }, 'tap.clip', 'gazeOut'],
+  'a thing carried off that is not held': [{ motion: { errands: { teaWindow: { carry: 'spoon' } } } }, 'teaWindow', 'holdCup'],
+  'a book carried in one hand': [{ motion: { errands: { teaWindow: { carry: 'book' } } } }, 'teaWindow.carry'],
+  'a book put away by a clip that does not': [{ motion: { errands: { readWindow: { stow: 'turnPage' } } } }, 'readWindow.stow', 'turnPage'],
+  'a stop past the end of its clip': [{ motion: { clips: { tuckBook: { stow: 9 } } } }, 'readWindow.stow', 'tuckBook'],
+  'a book held alone by a hand there is not': [{ motion: { props: { book: { single: { hand: 'M' } } } } }, 'props.book.single'],
+  'an errand with a cup from nowhere': [wayMoves({ actions: { every: [6, 12], pick: [['teaWindow', 1]] } }), 'teaWindow', 'linger'],
+  'a gesture there that swings the cup': [{ motion: { errands: { teaWindow: { pick: [['stretch', 1]] } } } }, 'errands.teaWindow.pick', 'stretch'],
+  'a stay without its length': [{ motion: { errands: { teaWindow: { stay: 20 } } } }, 'teaWindow.stay'],
   'an entry without its name': [{ 'activities+': [{ label: 'x' }] }, 'activities+', 'no id'],
 });
 const notes = {
+  'a book in one hand, which is not put in the other arm': [{ motion: { props: { book: { hand: 'R' } } } }, 'motion.errands.readWindow'],
+  'a cup in both hands, which is not carried': [{ motion: { props: { cup: { hand: 'both' } } } }, 'motion.errands.teaWindow'],
   'a condition on a way there is not': [{ reactions: { 'character+': [{ id: 'my-g', when: { ways: ['gutar'] }, lines: ['a'] }] } }, 'gutar'],
   'a pick for a way there is not': [{ motion: { random: { 'pick+': [['nod', 1, { ways: ['gutar'] }]] } } }, 'gutar'],
   'a way that this room has no place for': [{ roles: { orb: '水晶玉をのぞける' }, 'activities+': [{ id: 'window', 'ways+': [{ ...WAY, at: ['orb'] }] }] }, 'window/my-orbGaze'],
@@ -109,6 +119,7 @@ const later = {
   'a joint': [{ motion: { clips: { nod: { tracks: { 'tail.wag': [[0, 0], [0.2, 1], [0.4, 0]] } } } } }, 'tail.wag'],
   'a piece of furniture to tap': [{ reactions: { targets: { tent: { lines: ['テント'] } } }, interactions: { targets: { tent: [{ id: 'in', label: '入る', kind: 'activity', activity: 'rest', minutes: 5 }] } } }, 'reactions.targets.tent', 'interactions.targets.tent'],
   'an errand': [{ roles: { water: '泳げる' }, motion: { errands: { pond: { at: ['water'], pose: 'stand', clip: 'nod' } }, random: { 'pick+': [['pond', 1]] } }, memories: { visit: { errand: 'pond' } } }, 'errands.pond', 'memories.visit', 'pick: pond'],
+  'an errand with a cup': [{ roles: { water: '泳げる' }, motion: { errands: { teaWindow: { at: ['water'] } } } }, 'errands.teaWindow', 'pick: teaWindow'],
   'an activity in a pose, with all that names it': [{
     'activities+': [{ id: 'sing', label: '歌う', soon: '歌う', ways: [{ id: 'floorSing', pose: 'floor', at: ['rest'] }] }],
     day: { choices: { sing: SING, rest: { requires: ['sing'] }, relax: { after: ['sing', 'lunch'] } } },
@@ -144,7 +155,8 @@ const jobs = [
   const { packs } = JSON.parse(fs.readFileSync(path.join(ROOT, 'app/instances/jolly.json'), 'utf8')), at = (k) => readPack(path.resolve(ROOT, 'app/instances', packs[k]));
   const character = at('character'), behavior = at('behavior'), { bends, ...stiff } = character.rig, zones = Object.keys(bends).filter((k) => k !== 'arms');
   const fit = (rig) => fitPreset({ behavior, character: { ...character, rig }, room: at('room') }).behavior.motion.clips;
-  const bending = Object.entries(behavior.motion.clips).filter(([, c]) => Object.keys(c.tracks).some((k) => zones.includes(k.split('.')[0]))).map(([n]) => n), now = fit(stiff);
+  // a clip with "stow" only takes back the lean of the pose it starts from
+  const bending = Object.entries(behavior.motion.clips).filter(([, c]) => !c.stow && Object.keys(c.tracks).some((k) => zones.includes(k.split('.')[0]))).map(([n]) => n), now = fit(stiff);
   check('a body that cannot bend still tilts, nods and reads', bending.length > 2 && bending.every((n) => Object.keys(now[n].tracks).some((k) => k.startsWith('body.'))) && now.read.tracks['book.pitch'].length === 6, bending.filter((n) => !Object.keys(now[n].tracks).some((k) => k.startsWith('body.'))).join());
   // arms measured for another body bring the hand to a face that stays where it was
   const arm = [[0, 1], [1, 1.1], [3, 1]], kit = behavior.preset.motion.clips.bite.tracks, leans = (c) => Object.keys(c.tracks).some((k) => zones.includes(k.split('.')[0]));

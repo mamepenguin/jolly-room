@@ -1,6 +1,6 @@
 // One character's room as a page of plain files: index.html and assets/, nothing to build or to run on a server.
 //   node scripts/export_space.mjs INSTANCE [DIR]        DIR = space/INSTANCE; an earlier export there is replaced
-// Says which files differ from the earlier export: only those have to be put up again.
+// Says which files differ from the earlier export.
 // Needs only Node. Of the packs it takes what this instance reads, so nothing of the other rooms goes along.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -53,7 +53,7 @@ for (const [kind, name] of Object.entries(I.packs)) {
     take.add(f);
   }
   if (P.light) for (const s of strings(read(P.light))) if (/\.(webp|bin|png|jpg)$/.test(s)) take.add(beside(P.light, s));
-  if (kind === 'memory') for (const s of strings(P)) if (/^[\w./-]+\.(jpe?g|png|webp)$/i.test(s)) take.add(beside(at, s));
+  if (kind === 'memory') for (const m of [...(P.memories ?? []), ...(P.keepsakes ?? [])]) if (m.photo) take.add(beside(at, m.photo));
   for (const m of [...maps(P), ...(P.materialsFile ? maps(read(P.materialsFile)) : [])]) used.add(m);
 }
 for (const m of used) if (!table[m]) stop(`the texture ${m} is not in app/textures/textures.json`);
