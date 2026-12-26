@@ -55,7 +55,10 @@ function surfacePoints(geometry, step) {
       const worn = round(o, new THREE.Box3()), size = worn.getSize(new THREE.Vector3());
       if (size.x > bare.x * 0.7 && size.z > bare.z * 0.7) box.union(worn);
     });
-    return { mesh: meshes[0], c: box.getCenter(new THREE.Vector3()), half: box.getSize(new THREE.Vector3()).multiplyScalar(shrink / 2) };
+    const mesh = meshes[0], c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(shrink / 2), reach = half.length() * 1.5;
+    /** A point of the mesh's frame (in place) as seen from the middle of the trunk at rest, however it is bent now. */
+    const from = (p) => (character.straighten && p.distanceTo(c) < reach ? character.straighten(p) : p).sub(c);
+    return { mesh, half, from };
   }
 
   window.__museMood = ctx.mood ?? null;
@@ -292,7 +295,7 @@ function surfacePoints(geometry, step) {
      */
     propHits: (parts = [], step = 3, shrink = 0.92) => {
       const { room, character } = ctx.get();
-      const { c, half, mesh } = trunk(character, shrink);
+      const { half, mesh, from } = trunk(character, shrink);
       scene.updateMatrixWorld(true);
       const inv = mesh.matrixWorld.clone().invert();
       const boxes = parts.map((spec) => {
@@ -312,7 +315,7 @@ function surfacePoints(geometry, step) {
           const pos = o.geometry.attributes.position;
           for (let i = 0; i < pos.count; i += step) {
             v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-            l.copy(v).applyMatrix4(inv).sub(c).divide(half);
+            from(l.copy(v).applyMatrix4(inv)).divide(half);
             if (l.lengthSq() < 1) r.body++;
             for (const [spec, bs] of boxes) if (bs.some((b) => b.containsPoint(v))) r[spec]++;
           }
@@ -373,7 +376,7 @@ function surfacePoints(geometry, step) {
     bodyHits: (parts = [], shrink = 0.92) => {
       const { room, character } = ctx.get();
       scene.updateMatrixWorld(true);
-      const { c, half, mesh } = trunk(character, shrink);
+      const { half, mesh, from } = trunk(character, shrink);
       const inv = mesh.matrixWorld.clone().invert();
       const out = {};
       const v = new THREE.Vector3();
@@ -383,7 +386,7 @@ function surfacePoints(geometry, step) {
           if (!o.isMesh || !o.visible) return;
           const pos = o.geometry.attributes.position;
           for (let i = 0; i < pos.count; i++) {
-            v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv).sub(c).divide(half);
+            from(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv)).divide(half);
             if (v.lengthSq() < 1) n++;
           }
         });
@@ -395,7 +398,7 @@ function surfacePoints(geometry, step) {
     bodyDepth: (parts = []) => {
       const { room, character } = ctx.get();
       scene.updateMatrixWorld(true);
-      const { c, half, mesh } = trunk(character, 1, true);
+      const { half, mesh, from } = trunk(character, 1, true);
       const toBody = mesh.matrixWorld.clone().invert(), size = mesh.matrixWorld.getMaxScaleOnAxis();
       const v = new THREE.Vector3(), u = new THREE.Vector3(), m = new THREE.Matrix4(), out = {};
       for (const name of parts) {
@@ -405,7 +408,7 @@ function surfacePoints(geometry, step) {
           m.multiplyMatrices(toBody, o.matrixWorld);
           const pos = o.geometry.attributes.position, own = !within(o, room.root) && surfacePoints(o.geometry, 0.06);
           for (let i = 0; i < (own ? own.length : pos.count); i++) {
-            const r = u.copy((own ? v.copy(own[i]) : v.fromBufferAttribute(pos, i)).applyMatrix4(m).sub(c)).divide(half).length();
+            const r = u.copy(from((own ? v.copy(own[i]) : v.fromBufferAttribute(pos, i)).applyMatrix4(m))).divide(half).length();
             if (r < 1) deep = Math.max(deep, r > 1e-6 ? v.length() * (1 / r - 1) : Math.min(half.x, half.y, half.z));
           }
         });

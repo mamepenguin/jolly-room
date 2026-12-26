@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { overlay, presetUnder } from '../app/js/core/overlay.js';
 import { fitPreset } from '../app/js/core/preset.js';
 import { readPack } from '../scripts/packs.mjs';
 
@@ -145,6 +146,15 @@ const jobs = [
   const fit = (rig) => fitPreset({ behavior, character: { ...character, rig }, room: at('room') }).behavior.motion.clips;
   const bending = Object.entries(behavior.motion.clips).filter(([, c]) => Object.keys(c.tracks).some((k) => zones.includes(k.split('.')[0]))).map(([n]) => n), now = fit(stiff);
   check('a body that cannot bend still tilts, nods and reads', bending.length > 2 && bending.every((n) => Object.keys(now[n].tracks).some((k) => k.startsWith('body.'))) && now.read.tracks['book.pitch'].length === 6, bending.filter((n) => !Object.keys(now[n].tracks).some((k) => k.startsWith('body.'))).join());
+  // arms measured for another body bring the hand to a face that stays where it was
+  const arm = [[0, 1], [1, 1.1], [3, 1]], kit = behavior.preset.motion.clips.bite.tracks, leans = (c) => Object.keys(c.tracks).some((k) => zones.includes(k.split('.')[0]));
+  const biting = (tracks) => {
+    const own = { motion: { clips: { bite: { tracks } } } };
+    return fitPreset({ behavior: presetUnder(behavior, own, overlay(behavior, own)), character, room: at('room') }).behavior.motion.clips;
+  };
+  const upright = biting({ 'armR.lift': arm }), copied = biting({ ...kit, 'armR.lift': arm });
+  check('a bite with arms of one\'s own is taken upright, with those arms; the rest lean as they did', !leans(upright.bite) && JSON.stringify(upright.bite.tracks['armR.lift']) === JSON.stringify(arm) && leans(upright.sip), Object.keys(upright.bite.tracks));
+  check('a lean written beside them stays, though it is the kit\'s own', JSON.stringify(copied.bite.tracks['head.pitch']) === JSON.stringify(kit['head.pitch']) && leans(copied.bite), Object.keys(copied.bite.tracks));
   check('one that bends moves nothing of what stands in for it', !('body.roll' in fit(character.rig).tilt.tracks), '');
 }
 await Promise.all(Array.from({ length: 6 }, async () => { while (jobs.length) await jobs.shift()(); }));

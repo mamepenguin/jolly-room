@@ -148,13 +148,37 @@ python3 scripts/behavior_pack.py duck-day lines 釣 ギター つれ     # こ�
 ```
 
 - 値は度ではなくラジアン。`{ "base": 0.1, "waves": [[振れ幅, 速さ, ずれ]] }` と書くと、揺れ続ける動きになる
-- 動かせる所: `body.pitch`（前へ） `body.yaw` `body.roll` `body.y`（上へ） `body.z`（前へ） ／ `armL.lift` `armL.out` `elbowL.bend` `elbowL.in`（右は `R`） ／ `legL.swing` ／ `earL.flick` `earL.fold`（動く耳だけ） ／ `eyes.open` `eyes.happy` `eyes.wink` `gaze.x` `gaze.y` `mouth.open` `mouth.grin` `blush.boost` ／ 道具 `cup.hold` `cup.pitch` など。腕・脚・耳の範囲はキャラの `rig.parts`
+- 動かせる所: `body.pitch`（前へ） `body.yaw` `body.roll` `body.y`（上へ） `body.z`（前へ） ／ `spine.pitch` `spine.roll` `spine.yaw`（背中） `head.pitch` `head.roll` `head.yaw`（首。背中と首は、キャラパックに `rig.bends` がある子だけ） ／ `armL.lift` `armL.out` `elbowL.bend` `elbowL.in`（右は `R`） ／ `legL.swing` ／ `earL.flick` `earL.fold`（動く耳だけ） ／ `eyes.open` `eyes.happy` `eyes.wink` `gaze.x` `gaze.y` `mouth.open` `mouth.grin` `blush.boost` ／ 道具 `cup.hold` `cup.pitch` など。腕・脚・耳の範囲はキャラの `rig.parts`
 - 始まりと終わりは普段の姿勢（腕の `lift` は 0.05、ほかは 0）に戻す。戻さないと、つなぎ目で跳ねる
 - **手をどこかへ持っていく動き**は、数を勘で入れない。`scripts/arm_ik.py` に点を渡して角度を出す（character.md）
 - 道具は `<道具>.hold` を 0 → 1 → 0。1 になる瞬間に手が道具の所にあるように書く
 - 本やカップを**持ち続ける**なら、動きに `"keep": [a, b]`（持ったまま止まる所と、置き始める前の所）を足し、やり方の `motion.linger` に書く。`actions.pick` に入れると、取っては置くのを繰り返す。持っている間の仕草（ページをめくる、ひと口飲む）は、道具か持つ腕を動かすなら `"with": "book"` を付け、始まりと終わりの値を同じにする。項目の意味は `ARCHITECTURE.md` の「道具を持ち続ける」、手本は `everyday` の `read` `turnPage` `holdCup` `sip`
-- 体の大きさが違う子は、`keep` の姿勢と `sip` `bite` の腕の角度を書き直す（角度は `scripts/arm_ik.py` で出す）。撮り方: `holding("sip",1.8)`。仕草の名前を省くと、持っているだけの姿
+- 体の大きさが違う子は、`keep` の姿勢と `sip` `bite` の腕の角度を書き直す（角度は `scripts/arm_ik.py` で出す）。`everyday` の動作の腕を書き直すと、その動作では顔を寄せる動きが外れる。寄せたいときは `spine.pitch` と `head.pitch` も書く。撮り方: `holding("sip",1.8)`。仕草の名前を省くと、持っているだけの姿
 - 確かめ方: 動きの途中で止めて撮る。`node scripts/snap.mjs shots <URL> 'bow|instance=<id>&at=12:30|900x900@1||bare(); go("tidy","tableTidy"); view(60); midway("bow",1.0)'`。前と横の 2 方向から、始まり・真ん中・道具を持つ瞬間を見る
+
+### 腕と首を合わせる
+
+飲む・食べる・のぞき込むように、顔と手や道具が近づく動きは、この順で決める。
+
+1. **腕**: 道具が口の少し手前に来る角度を `scripts/arm_ik.py` で出す
+2. **背中** `spine.pitch`: 腕の付け根ごと前へ出るので、口と道具の間はあまり変わらない。体を乗り出す量として 0.05〜0.15
+3. **首** `head.pitch`: 顔だけが前へ出て、口が道具に近づく。残りの間をこれで埋める。0.15〜0.3
+
+- 背中を曲げると手も動く。手が机・キーボード・楽器にある動きでは、`spine.pitch` を増やした分だけ腕の `lift` を上げる（`everyday` の `lookScreen` は、背中 0.24 に対して両腕を 0.23 上げている）
+- 口を付けたあと、首を少し反らす（-0.05 くらい）と、飲み込んだ・味わったように見える
+- 顔を物に付けている間（望遠鏡、毛布、本）のうなずきは `nod` でなく `nodSmall`。首かしげ（`tilt`）も、望遠鏡から目が外れる
+- 顔の大きい子、くちばしや眼鏡のある子は、同じ角度でも先に当たる。0.1 から始めて、撮りながら増やす
+- 背中と首が曲がらない子でも使う動きには、代わりの動き `unbent`（`tracks` と同じ形。たいてい `body.pitch`）を添える
+
+当たり方は、撮るだけでなく測る。`snap.mjs` は、js の最後の値を表示する。
+
+```bash
+node scripts/snap.mjs shots <URL> 'eat|instance=<id>&at=07:30|||go("breakfast"); __museMotion.play("eat"); [1,2,3,4,5,6].map((s) => { __museMotion.simulate(1); return [s, __museMotion.bodyDepth(["Table"]), __museMotion.propHits().hits]; })'
+```
+
+- `bodyDepth` は、家具の部品が胴に入った深さ（m）。何もしていないときと比べて、増えていなければよい
+- `propHits` の `body` は、道具が胴に入った深さ。スプーンやカップが口元で 1〜2 cm 入るのはよい
+- **測れるのは胴と頭だけ。** 手や腕が机に沈む、眼鏡が本に触れるのは、横から撮って見る
 
 ## 自分の道具を使う行動
 

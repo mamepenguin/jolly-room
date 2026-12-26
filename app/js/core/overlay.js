@@ -86,8 +86,12 @@ export function shapeFiles(base, own, find) {
   return all.length ? { shapes: all } : {};
 }
 
-/** The preset a pack stands on, laid out: itself when it says "preset", else the one below. `laid`: the whole pack. */
+/** The preset a pack stands on, laid out: itself when it says "preset", else the one below. `laid`: the whole pack.
+ * `written`: the channels the packs over the preset give its moves, { <clip>: [<channel>] }. */
 export function presetUnder(base, own, laid) {
-  const { preset: _, ...plain } = laid;
-  return own.preset === true ? { ...plain, preset: plain } : base?.preset ? { ...plain, preset: base.preset } : plain;
+  const { preset: _, written: __, ...plain } = laid;
+  if (own.preset === true) return { ...plain, preset: plain };
+  if (!base?.preset) return plain;
+  const mine = Object.entries(own.motion?.clips ?? {}).map(([n, c]) => [n, [...(base.written?.[n] ?? []), ...Object.keys(c?.tracks ?? {})]]);
+  return { ...plain, preset: base.preset, written: { ...base.written, ...Object.fromEntries(mine) } };
 }

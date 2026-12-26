@@ -13,7 +13,8 @@ import { anchorTransform, standTransform, setPoseParts } from './pose.js';
 // settle: lying down from a perch or sitting up to it).
 // With "walk.run": { min m, odds, and what differs from the walk, lean? rad } some routes are run.
 // A route: hop off the seat or bed, turn, walk via the hub, turn, hop on. A new goal while walking
-// slows to a stop and turns from there; a new goal mid-hop waits for the landing.
+// slows to a stop and turns from there, along the way it was on, ahead or back; a new goal mid-hop
+// waits for the landing.
 // With "walk.join": { lead s, turnRate rad/s, slide s, lean rad, headTurn rad } in the behaviour
 // pack, leaving a seat and taking one are each one move with the walk ("leave", "sit"): the eyes,
 // head and back go first, and the walk goes on from the landing and is not stopped before sitting.
@@ -49,6 +50,7 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
   let landT = Infinity;   // seconds since the last landing
   let onArrive = null;
   let goal = null;        // where the current route ends
+  let trail = null;       // the corners of the walk under way, and those past either end of it: { points, before, after }
   let amp = 0;            // gait amplitude, eased toward each segment's
   let speed = 0, heading = null; // of the last walk step, m/s and unit vector
   let ahead = 0;          // the head's turn toward where the way goes, rad
@@ -63,6 +65,16 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
     ? standTransform(character, scale, floor(W.stand[place]), faceOf(place))
     : anchorTransform(character, scale, room.places[place], pose));
   const viaOf = (place) => (W.via?.[place] ?? []).map(floor);
+  const neighbours = (place) => (W.direct ?? []).filter((pair) => pair.includes(place)).map(([a, b]) => (a === place ? b : a));
+  // the corners from beside one place to beside another
+  function between(from, to) {
+    const leaving = viaOf(from).reverse(), enter = viaOf(to), last = floor(W.stand[to]);
+    // the same place in another pose (off the bed to stand beside it) is no walk through the hub
+    if (from !== to && !neighbours(to).includes(from)) return [...leaving, floor(W.hub), ...enter, last];
+    // between two places behind the same detour, it is not walked out and back
+    while (leaving.length && enter.length && leaving.at(-1).distanceTo(enter[0]) < 0.05) { leaving.pop(); enter.shift(); }
+    return [...leaving, ...enter, last];
+  }
   // the seat of a swivel turned `angle` rad from the way its place faces
   function seatAt(place, pose, angle) {
     const t = restAt(place, pose);
@@ -249,21 +261,18 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
       yaw = yawOf(group.quaternion);
     }
     const last = floor(W.stand[to.place]);
-    // close to the hub is in its open floor already; a detour to it would be a tight turn
-    // the same place in another pose (off the bed to stand beside it) is no walk through the hub
-    const straight = (at && (at.place === to.place || (W.direct ?? []).some((pair) => pair.includes(at.place) && pair.includes(to.place))))
-      || (!at && pos.distanceTo(floor(W.hub)) < 2 * CORNER);
-    const leaving = at ? viaOf(at.place).reverse() : [];
-    const enter = viaOf(to.place);
-    // between two places behind the same detour, it is not walked out and back
-    if (straight) while (leaving.length && enter.length && leaving.at(-1).distanceTo(enter[0]) < 0.05) { leaving.pop(); enter.shift(); }
     const perch = !standing(to.pose) && !seated(to.pose) && perchOf(to.place);
     // where `sit` comes down to before it sits, and what it sits on
     const sits = join && !standing(to.pose) && (seated(to.pose) || perch);
     const seatXZ = sits ? seatFloor(to.place, Boolean(perch)) : null;
     const land = sits ? landing(to.place, seatXZ, last) : last;
     const via = joined ? [floor(W.stand[at.place])] : [];
-    const pts = [pos, ...via, ...leaving, ...(straight ? [] : [floor(W.hub)]), ...enter, ...(sits ? [last] : []), land]
+    const past = (place) => [...viaOf(place).reverse(), floor(W.hub)];
+    const { way, other } = !at && trail
+      ? backOnto(pos, trail, [[floor(W.hub), ...viaOf(to.place), last], ...neighbours(to.place).map((p) => [floor(W.stand[p]), ...between(p, to.place)])])
+      : { way: at ? [...via, ...between(at.place, to.place)] : [floor(W.hub), ...viaOf(to.place), last], other: at ? past(at.place) : [] };
+    trail = { points: [pos, ...way], before: other, after: past(to.place) };
+    const pts = [pos, ...way, ...(sits ? [land] : [])]
       .filter((p, i, a) => i === 0 || p.distanceTo(a[i - 1]) > 0.05);
     const long = pts.slice(1).reduce((s, p, i) => s + p.distanceTo(pts[i]), 0);
     gait = hurry && running && long >= running.min ? running : walking;
@@ -337,6 +346,7 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
       if (at) at = null;
       setPoseParts(character, seg.fromPose);
     }
+    if (seg.type === 'walk') at = null;
     if (seg.type === 'turn' || seg.type === 'walk') setPoseParts(character, 'stand');
   }
 
@@ -345,7 +355,7 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
   return {
     /** Places the character at once (first load, or a test asking for rest). */
     place(to) {
-      segs = []; seg = null; pending = null; onArrive = null;
+      segs = []; seg = null; pending = null; onArrive = null; trail = null;
       const t = restAt(to.place, to.pose);
       group.position.copy(t.position);
       group.quaternion.copy(t.quaternion);
@@ -663,6 +673,29 @@ const OVER = { lift: 1.15, out: -0.35 }; // rad: an arm held over a desk
 const LOWER = 0.9;    // s: coming down from there, on the way
 const RUNNING = 0.55;   // how far up its ramp the walk is joined, or left
 const BEHIND = 0.137;   // m: between the back of the body and the middle of the seat where the feet come down
+/**
+ * The way from a point of a walk to another goal, along that walk, so that it is as clear of the furniture.
+ * @param pos  where the walk was left
+ * @param trail  { points, before, after } of that walk: its corners, and the way on to the open floor past its start and its end
+ * @param homes  the ways to the new goal, each the corners from where it can be joined
+ * @returns {{ way: THREE.Vector3[], other: THREE.Vector3[] }}  the corners after pos, ahead or back, whichever is shorter; and what lies the other way
+ */
+function backOnto(pos, { points, before, after }, homes) {
+  const near = new THREE.Vector3(), leg = new THREE.Line3(), same = (a, b) => a.distanceTo(b) < 0.05;
+  let k = 0, least = Infinity;
+  for (let i = 0; i < points.length - 1; i++) {
+    const d = leg.set(points[i], points[i + 1]).closestPointToPoint(pos, true, near).distanceTo(pos);
+    if (d < least - 1e-6) { least = d; k = i; }
+  }
+  const ahead = [...points.slice(k + 1), ...after], back = [...points.slice(0, k + 1).reverse(), ...before];
+  const ways = [[ahead, back], [back, ahead]].flatMap(([line, other]) => line.flatMap((p, i) => homes.flatMap((home) => {
+    const j = home.findLastIndex((h) => same(h, p));
+    return j < 0 ? [] : [{ way: [...line.slice(0, i), ...home.slice(j)], other }];
+  })));
+  const long = ({ way }) => way.reduce((s, p, i) => s + p.distanceTo(i ? way[i - 1] : pos), 0);
+  return ways.sort((a, b) => long(a) - long(b))[0] ?? { way: homes[0], other: back };
+}
+
 const CLOSE = 0.05;     // m: no nearer than this to the point beside the seat is another point (the route drops it)
 const AHEAD = 0.45;     // m: how far on along the way the head looks
 const AIR = 0.65;       // of the turn away from a seat without a swivel, made in the air

@@ -5,11 +5,11 @@ import { holdsOf, resolveRoles } from './roles.js';
 
 
 /**
- * @param {{ behavior: object, character: object, room: object }} packs  behavior.preset: the preset under it, or itself, laid out (config.js)
+ * @param {{ behavior: object, character: object, room: object }} packs  behavior.preset: the preset under it, or itself, laid out; behavior.written: see presetUnder (overlay.js)
  * @returns {{ behavior: object, left: string[] }}  left: what was left out, by where it stands in the pack
  */
 export function fitPreset({ behavior, character: C, room: R }) {
-  const { preset: P, ...plain } = behavior;
+  const { preset: P, written = {}, ...plain } = behavior;
   if (!P) return { behavior: plain, left: [] };
   const B = structuredClone(plain), M = B.motion, left = [];
   const said = new Set();
@@ -36,8 +36,13 @@ export function fitPreset({ behavior, character: C, room: R }) {
 
   const channels = new Set(channelsOf(C.rig));
   for (const [n, c] of Object.entries(M.clips)) {
-    if (c.unbent && !C.rig.bends) {
-      for (const [ch, keys] of Object.entries(c.unbent)) if (!(ch in c.tracks) || JSON.stringify(c.tracks[ch]) === JSON.stringify(P.motion.clips[n]?.tracks[ch])) c.tracks[ch] = keys;
+    if (c.unbent) {
+      const was = P.motion.clips[n], other = (ch) => JSON.stringify(c.tracks[ch]) !== JSON.stringify(was?.tracks[ch]);
+      const own = (ch) => written[n]?.includes(ch) || other(ch);
+      // arms of one's own were measured to where the face is on a trunk that stays upright
+      const upright = was && Object.keys(c.unbent).some((ch) => /^(arm|elbow)/.test(ch) && other(ch));
+      if (upright) for (const ch of Object.keys(c.tracks)) if (/^(spine|head)\./.test(ch) && !own(ch)) delete c.tracks[ch];
+      if (upright || !C.rig.bends) for (const [ch, keys] of Object.entries(c.unbent)) if (!(ch in c.tracks) || !own(ch)) c.tracks[ch] = keys;
     }
     keys(c.tracks, P.motion.clips[n]?.tracks, (ch) => channels.has(ch) || M.props?.[ch.split('.')[0]], `motion.clips.${n}.tracks`);
   }

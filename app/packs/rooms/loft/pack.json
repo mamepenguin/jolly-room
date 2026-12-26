@@ -36,7 +36,7 @@
    "pouf": [-0.2, 0.75]
   },
   "face": { "tableSide": -90, "desk": 90, "window": 90, "door": 180, "counter": 180, "photos": 180 },
-  "direct": [["counter", "photos"], ["desk", "photos"], ["desk", "window"], ["bed", "bedEdge"], ["desk", "tableSide"]],
+  "direct": [["counter", "photos"], ["desk", "photos"], ["desk", "window"], ["bed", "bedEdge"], ["desk", "tableSide"], ["window", "table"], ["desk", "table"], ["photos", "table"], ["photos", "tableSide"], ["photos", "window"]],
   "perch": { "bed": { "at": [-1.84, 0.54, -1.04], "yaw": 0 } },
   "via": {
    "desk": [[1.92, -0.58]],

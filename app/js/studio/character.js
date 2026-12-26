@@ -177,7 +177,7 @@ export async function loadCharacter(pack) {
   const p = new THREE.Vector3();
   return {
     root, anchors, accessories, pack, match, light, bones,
-    ...(bends && { bend }),
+    ...(bends && { bend, straighten: bends.straighten }),
     setAccessories(on) { for (const [name, node] of Object.entries(accessories)) node.visible = Boolean(on[name]); flatten(); },
     setLook() {},
     /** While `o` is worn the arms lie over it: how much nearer than they are they are drawn (m, left and right). */
