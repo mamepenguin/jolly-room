@@ -19,6 +19,7 @@ const hidden = Object.values(pack.states).flatMap((s) => [...(s.show ?? []), ...
 const room = {
   layers: Object.keys(JSON.parse(fs.readFileSync(path.resolve(dir, pack.light), 'utf8')).layers),
   toggles: [...gltf.nodes.filter((n) => n.extras && 'default_visible' in n.extras).map((n) => n.name), ...hidden],
+  seatAt: () => [0, 0], originOf: (name) => (gltf.nodes.some((n) => n.name === name) ? [0, 0] : null),
   nodes: [...gltf.nodes.map((n) => n.name), ...props, 'Snowfall', 'Rainfall', 'Wall_Clock_Hands', pack.photos?.names.board, pack.keepsakes?.names.board],
 };
 const errorOf = (p) => { try { checkMeal(p); checkRoom(p, room); return null; } catch (e) { return e.message; } };

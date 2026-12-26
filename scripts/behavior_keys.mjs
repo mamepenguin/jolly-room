@@ -6,7 +6,7 @@ const LINES = { text: any, when: any };
 const ANGLE = { azimuthDeg: any, elevationDeg: any, when: any };
 const ACTIONS = { every: any, pick: any };
 const LINGER = { clip: any, weight: any, for: any, every: any, rest: any, pick: any };
-const MOTION = { loop: any, gaze: any, sway: any, twitch: any, random: any, actions: ACTIONS, linger: LINGER };
+const MOTION = { loop: any, gaze: any, sway: any, twitch: any, random: any, actions: ACTIONS, linger: LINGER, layers: { clip: any, weight: any, for: any, rest: any, when: any } };
 const SAID = { chance: any, lines: LINES };
 const REACTION = { id: any, when: any, clip: any, lines: LINES };
 const ITEM = { id: any, kind: any, label: any, when: any, clip: any, lines: LINES, buff: any, activity: any, way: any, minutes: any };
@@ -32,13 +32,15 @@ export const KEYS = {
     weatherBuffs: { sunny: any, cloudy: any, rain: any, snow: any, asleep: any }, activityBuffs: any, eventBuffs: { pet: any, react: any, recall: any },
   },
   motion: {
-    clips: each({ length: any, loop: any, fade: any, keep: any, marks: any, with: any, tracks: each({ base: any, waves: any }), unbent: each({ base: any, waves: any }) }),
+    clips: each({ length: any, loop: any, fade: any, keep: any, marks: any, with: any, follow: any, tracks: each({ base: any, waves: any }), unbent: each({ base: any, waves: any }) }),
     activities: each(MOTION),
     errands: each({ at: any, pose: any, clip: any, loop: any, close: ANGLE }),
     props: each({ role: any, hand: any, held: any, parts: any }),
     random: { every: any, pick: any, skip: any },
     micro: { blink: { every: any, length: any, double: any }, gaze: { every: any, x: any, y: any, viewer: any }, sway: { roll: any, yaw: any, period: any, yawPeriod: any }, twitch: { every: any, amount: any, length: any } },
-    walk: { speed: any, stepRate: any, ease: any, turnRate: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, hop: { time: any, height: any, sink: any, settle: any } },
+    follow: { free: any, head: any, spine: any, lag: any },
+    flow: { over: any, next: any, settle: { head: any, spine: any, legs: any } },
+    walk: { speed: any, stepRate: any, ease: any, turnRate: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, run: { speed: any, stepRate: any, ease: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, lean: any, min: any, odds: any }, hop: { time: any, height: any, sink: any, settle: any }, join: { lead: any, turnRate: any, slide: any, lean: any, headTurn: any } },
   },
   reactions: { character: REACTION, targets: each(REACTION), arrive: each(SAID), leave: each(SAID), actions: each(SAID), bubbleSeconds: any },
   roles: any,

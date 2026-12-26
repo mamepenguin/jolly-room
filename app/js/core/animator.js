@@ -5,8 +5,8 @@
 // One looping base clip runs under at most one action clip; an action replaces the base on the
 // channels it has, faded in and out.
 // An action played with "keep" stops at its clip's "keep": [a, b] until released, then moves from
-// its pose at a to its pose at b and plays on. One gesture clip can run over it, adding only how far
-// it has moved from its own first pose.
+// its pose at a to its pose at b and plays on. One gesture clip can run over an action, kept or not,
+// adding only how far it has moved from its own first pose.
 //   "marks": { name: t }   reported as the clip passes t
 
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -100,10 +100,11 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
     },
     /**
      * Plays an action; `bend(t, values)` may change its sampled values (reach.js). With `keep`, a
-     * clip that has "keep" stops there until release().
+     * clip that has "keep" stops there until release(). With `follow`, the action before it plays out
+     * to its own end underneath.
      */
-    play(name, onEnd, bend = null, { keep = false } = {}) {
-      fadeOut();
+    play(name, onEnd, bend = null, { keep = false, follow = false } = {}) {
+      fadeOut(follow);
       const clip = clipOf(name);
       action = { name, clip, t: 0, onEnd, bend, keep: (keep && clip.keep) || null, played: 0, released: false, moved: null };
     },
@@ -116,16 +117,17 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
       if (action.t < action.keep[0]) return 'take';
       return action.released ? 'put' : 'keep';
     },
-    /** Starts a gesture over the action, in place of the one under way; `skip(channel)` leaves channels alone. */
-    gesture(name, skip = () => false, onEnd = null) {
+    /** Starts a gesture over the action, in place of the one under way; `skip(channel)` leaves channels alone; dropped, a `slow` one fades as its clip does. */
+    gesture(name, skip = () => false, onEnd = null, slow = false) {
       dropGesture();
       const clip = clipOf(name);
-      gesture = { name, clip, t: 0, skip, from: sampleClip(clip, 0), onEnd };
+      gesture = { name, clip, t: 0, skip, from: sampleClip(clip, 0), onEnd, slow };
     },
     dropGesture,
     get gesturing() { return gesture?.name ?? null; },
-    /** Ends the action, fading it out. */
+    /** Ends the action and the gesture over it, fading them out. */
     stop() {
+      dropGesture();
       fadeOut();
       action = null;
     },
@@ -140,8 +142,8 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
     },
     get action() { return action?.name ?? null; },
     get base() { return base?.name ?? null; },
-    /** Advances by dt and returns the channel values. */
-    update(dt) {
+    /** Advances by dt and returns the channel values; `under(values)` may change the loop's before the actions go over them. */
+    update(dt, under = null) {
       const out = {};
       baseT += dt; prevT += dt;
       cross = Math.min(1, cross + dt / CROSS);
@@ -151,6 +153,7 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
         const w = smooth(cross);
         for (const ch of new Set([...Object.keys(old), ...Object.keys(out)])) out[ch] = lerpChannel(ch, old[ch] ?? restOf(ch), out[ch] ?? restOf(ch), w);
       } else prev = null;
+      under?.(out);
       for (const f of fading) {
         f.t += dt; f.out += dt;
         blend(out, f, 1 - smooth(Math.min(1, f.out / f.outLen)));
@@ -197,7 +200,7 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
     g.onEnd?.(false);
   }
 
-  function fadeOf(g) { return g.clip.with ? DROP_WITH : DROP; }
+  function fadeOf(g) { return g.clip.with ? DROP_WITH : g.slow ? Math.max(DROP, g.clip.fade ?? 0) : DROP; }
 
   function passed({ clip, t }, before) {
     for (const [mark, at] of Object.entries(clip.marks ?? {})) if (at <= t && (at > before || before === 0)) onMark(mark);
@@ -227,10 +230,10 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
     a.t += dt;
   }
 
-  function fadeOut() {
+  function fadeOut(plays = false) {
     if (!action) return;
     action.onEnd?.(false);
-    fading.push({ ...action, out: 0, outLen: action.clip.fade ?? 0.4 });
+    fading.push({ ...action, out: 0, outLen: plays ? Infinity : action.clip.fade ?? 0.4 });
   }
 
   // an action over `out`, weighted by its own fade in and out, times `k`

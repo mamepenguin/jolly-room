@@ -32,6 +32,44 @@ async function json(url) {
   return res.json();
 }
 
+// m: where ahead of a seat its table is, and the height over the floor from which hands have to be lifted off it:
+// a seated body's hang about level with a low table
+const AHEAD = { along: [0.3, 0.4, 0.5, 0.6], across: [-0.2, 0, 0.2], high: 0.65, from: 1.2 };
+// m: where along the way off a seat, how high over the floor and how far to each side a body passes
+const BESIDE = { along: [0.35, 0.45, 0.6], up: [0.2, 0.35, 0.5, 0.65], far: 0.42 };
+
+/** The faces of `root` round these [x, z], as meshes to send rays at: a ray goes through every face of a mesh it may meet, and the room is few large ones. */
+function piecesNear(root, spots, floorY, wanted) {
+  const reach = Math.max(Math.hypot(Math.max(...AHEAD.along), Math.max(...AHEAD.across.map(Math.abs))), Math.hypot(Math.max(...BESIDE.along), BESIDE.far)) + 0.01;
+  const regions = spots.map(([x, z]) => new THREE.Box3(new THREE.Vector3(x - reach, floorY, z - reach), new THREE.Vector3(x + reach, floorY + AHEAD.from, z + reach)));
+  const out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), face = new THREE.Box3();
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (!o.isMesh || !wanted(o)) return;
+    if (o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) { out.push(o); return; }
+    const { geometry } = o, { index, attributes: { position } } = geometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const world = geometry.boundingBox.clone().applyMatrix4(o.matrixWorld), back = o.matrixWorld.clone().invert();
+    const boxes = regions.filter((r) => r.intersectsBox(world)).map((r) => r.clone().applyMatrix4(back));
+    if (!boxes.length) return;
+    const kept = [], count = index ? index.count : position.count, at = index ? (i) => index.getX(i) : (i) => i;
+    for (let i = 0; i + 2 < count; i += 3) {
+      const [i0, i1, i2] = [at(i), at(i + 1), at(i + 2)];
+      face.makeEmpty().expandByPoint(a.fromBufferAttribute(position, i0)).expandByPoint(b.fromBufferAttribute(position, i1)).expandByPoint(c.fromBufferAttribute(position, i2));
+      if (boxes.some((r) => r.intersectsBox(face))) kept.push(i0, i1, i2);
+    }
+    if (!kept.length) return;
+    const part = new THREE.BufferGeometry();
+    part.setAttribute('position', position); part.setIndex(kept);
+    part.boundingBox = geometry.boundingBox; part.boundingSphere = geometry.boundingSphere;
+    const mesh = new THREE.Mesh(part, o.material);
+    mesh.matrixWorld.copy(o.matrixWorld);
+    out.push(mesh);
+  });
+  return out;
+}
+
 /** What the device can carry: a phone or tablet draws the same picture with fewer hairs and textures of half the size, and no more pixels than its battery is worth; a tablet's larger screen would show the lack, so it may draw more.
  * pixels: the most it draws; base: the usual budget for a page of this size, which the hairs and the fewest pixels go by. */
 export function pickTier() {
@@ -91,12 +129,15 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   const lib = new MaterialLibrary(spec, shared, { base: TEXTURES, sets, small: tier.name === 'phone', max: tier.max, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), put: (t) => uploads.put(t) });
 
   const unbaked = new Set(pack.unbaked ?? []);
+  // the light baked on a turning part is right only the way it was drawn: turned, a back seen in the sun would be black
+  const turns = new Set();
+  for (const { node } of Object.values(pack.swivel ?? {})) root.getObjectByName(node)?.traverse((o) => turns.add(o));
   const fine = Object.keys(spec).filter((k) => spec[k].fine);
   const shells = [];
   root.traverse((o) => {
     if (!o.isMesh) return;
     const name = o.material.name;
-    o.material = lib.get(name, 'uv1' in o.geometry.attributes && !unbaked.has(name));
+    o.material = lib.get(name, 'uv1' in o.geometry.attributes && !unbaked.has(name) && !turns.has(o));
     if (spec[name].glass || spec[name].crystal) o.renderOrder = 4;
     // half-clear wires still keep what is behind them from being drawn later: those listed first lie deeper
     if (spec[name].fine) o.renderOrder = 1 + fine.indexOf(name) / fine.length;
@@ -199,7 +240,42 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   // ---- looks, weather, states ----
   const nodes = new Set(['Snowfall', 'Rainfall']);
   scene.traverse((o) => nodes.add(o.name));
-  checkRoom(pack, { layers: Object.keys(manifest.layers), toggles: Object.keys(toggles), nodes });
+  const floorOf = (o) => { if (!o) return null; const p = o.getWorldPosition(new THREE.Vector3()); return [p.x, p.z]; };
+  checkRoom(pack, {
+    layers: Object.keys(manifest.layers), toggles: Object.keys(toggles), nodes,
+    seatAt: (place) => floorOf(places[place]), originOf: (name) => floorOf(root.getObjectByName(name)),
+  });
+  // taken once, as drawn: the walker turns these nodes (locomotion.js); `out`: rad from facing the place
+  const swivels = Object.fromEntries(Object.entries(pack.swivel ?? {}).map(([place, S]) => {
+    const node = root.getObjectByName(S.node), seat = frameOf(place), [x, z] = pack.walk.stand[place];
+    const toStand = Math.atan2(x - seat.origin[0], z - seat.origin[2]) - THREE.MathUtils.degToRad(seat.yawDeg);
+    const out = S.outDeg !== undefined ? THREE.MathUtils.degToRad(S.outDeg) : Math.atan2(Math.sin(toStand), Math.cos(toStand));
+    return [place, { node, rest: node.quaternion.clone(), out, drawn: S.drawn === 'out' ? out : 0 }];
+  }));
+  const loose = (o) => { for (let q = o; q; q = q.parent) if (!q.visible || q.name.startsWith('Prop_') || toggles[q.name]) return true; return false; };
+  const near = piecesNear(root, Object.keys(pack.walk.stand).filter((place) => places[place]).map((place) => floorOf(places[place])), pack.walk.floorY, (o) => !loose(o));
+  // seats at a desk
+  const high = new Set(Object.keys(pack.walk.stand).filter((place) => places[place] && highAhead(place)));
+  function highAhead(place) {
+    const [x, z] = floorOf(places[place]), yaw = THREE.MathUtils.degToRad(frameOf(place).yawDeg), [s, c] = [Math.sin(yaw), Math.cos(yaw)];
+    const ray = new THREE.Raycaster();
+    ray.far = AHEAD.from - AHEAD.high;
+    return AHEAD.along.some((d) => AHEAD.across.some((a) => {
+      ray.set(new THREE.Vector3(x + s * d + c * a, pack.walk.floorY + AHEAD.from, z + c * d - s * a), new THREE.Vector3(0, -1, 0));
+      return ray.intersectObjects(near, false).length > 0;
+    }));
+  }
+  // seats that cannot be left close by: something beside the way to the stand point, such as an arm of the chair
+  const narrow = new Set(Object.keys(pack.walk.stand).filter((place) => places[place] && !swivels[place] && !clearBeside(place)));
+  function clearBeside(place) {
+    const [x, z] = floorOf(places[place]), [sx, sz] = pack.walk.stand[place], d = Math.hypot(sx - x, sz - z), [u, v] = [(sx - x) / d, (sz - z) / d];
+    const ray = new THREE.Raycaster();
+    ray.far = BESIDE.far;
+    return !BESIDE.along.filter((r) => r < d).some((r) => BESIDE.up.some((h) => [-1, 1].some((side) => {
+      ray.set(new THREE.Vector3(x + u * r, pack.walk.floorY + h, z + v * r), new THREE.Vector3(-v * side, 0, u * side));
+      return ray.intersectObjects(near, false).length > 0;
+    })));
+  }
   const looks = expandLooks(pack.looks);
   let look = null, lookName = null, skyNow = null, stateFlags = [], glowFrom = {}, glowNow = {}, first = true;
   const v3 = (c) => [c.r, c.g, c.b];
@@ -376,7 +452,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     /** How often the light map had to be drawn again, and pictures handed to the GPU another way. */
     redone: () => [rig.redone, uploads.again, uploads.tried.join(' ')],
     kept: () => `画像の読み方 ${readAs}\n${keptLine()}${turf.length ? `\n芝の立体: ${turf[0].visible ? 'あり' : 'なし（画素が少ないため）'}` : ''}`,
-    root, anchors, places, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
+    root, anchors, places, swivels, narrow, high, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
     meal: meal && { ...meal, steaming: () => steam.under(meal.node) },
     pace, ease: pace && tier.name === 'phone' ? makeEase() : null, stall: pace && tier.name === 'phone' ? makeStall() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },

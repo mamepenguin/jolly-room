@@ -19,7 +19,7 @@ export function rule(path, entries) {
   const table = BY_ID.includes(at) ? at : BY_ID.includes(any) ? any : null;
   if (table) return { of: (x) => x?.id, front: IN_FRONT.includes(table), needs: 'id' };
   if (key === 'pick') return { of: (x) => x?.[0], needs: 'a name first' };
-  if (key === 'linger') return { of: (x) => x?.clip, needs: 'clip' };
+  if (key === 'linger' || key === 'layers') return { of: (x) => x?.clip, needs: 'clip' };
   if (at === 'autonomy.choices') return { of: (x) => (typeof x === 'string' ? x : x?.activity && `${x.activity}/${x.way}`), needs: 'activity and way' };
   if (key === 'label' || key === 'close') return { front: true };
   if (at === 'day.must' || key === 'prefer') return {};

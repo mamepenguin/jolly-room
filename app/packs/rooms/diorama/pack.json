@@ -19,6 +19,7 @@
   "autumn": [[5, "morning"], [9, "forenoon"], [11, "noon"], [15, "afternoon"], [17, "evening"], [19, "night"]],
   "winter": [[6, "morning"], [9, "forenoon"], [11, "noon"], [14, "afternoon"], [16, "evening"], [18, "night"]]
  },
+ "swivel": { "desk": { "node": "Office_Chair", "drawn": "out" } },
  "walk": {
   "floorY": 0,
   "stand": {
@@ -37,7 +38,7 @@
    "nightstand": [0.6, -2.02]
   },
   "hub": [0.45, 0],
-  "direct": [["bed", "table"], ["table", "door"], ["table", "shelf"], ["door", "shelf"]],
+  "direct": [["bed", "bedEdge"], ["bed", "table"], ["table", "door"], ["table", "shelf"], ["door", "shelf"]],
   "perch": { "bed": { "at": [1.3, 0.54, -1.6], "yaw": -90 } },
   "face": { "rod": 180, "door": 180, "window": 90, "shelf": 180, "tableSide": -90, "photos": 180, "telescope": -55, "nightstand": 180, "desk": 90 },
   "via": {
@@ -407,7 +408,7 @@
   "bookshelf": "^(Bookshelf|Shelf_Top|Shelf_Plants)$",
   "telescope": "^Telescope$",
   "lamp": "^(Floor_Lamp|Nightstand|Nightstand_Lamp)$",
-  "desk": "^(Desk|Desk_Things|Monitor_Screen|Office_Chair)$",
+  "desk": "^(Desk|Desk_Things|Monitor_Screen|Office_Chair|Office_Chair_Base)$",
   "table": "^(Table|Prop_Meal)$",
   "armchair": "^Armchair$",
   "window": "^(Window|Window_Glass|Curtains|Sill_Plants)$",

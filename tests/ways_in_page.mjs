@@ -1,5 +1,5 @@
 // What an instance does in the page, way by way: it arrives, the props come to hand, nothing goes through the body.
-const FURNITURE = ['Table', 'Armchair', 'Bed', 'Desk', 'Office_Chair', 'Bookshelf', 'Nightstand', 'Floor_Lamp', 'Xmas_Tree', 'Telescope', 'Pouf', 'Basket', 'Corner_Plant'];
+const FURNITURE = ['Table', 'Armchair', 'Bed', 'Desk', 'Office_Chair', 'Office_Chair_Base', 'Bookshelf', 'Nightstand', 'Floor_Lamp', 'Xmas_Tree', 'Telescope', 'Pouf', 'Basket', 'Corner_Plant'];
 // how far the hand may be from a prop's grip as it is picked up: a reach fits within the character's
 // tolerance (reach.tolerance), the bend lands near it, and a small gap reads as a pick
 const PICK_REACH = 0.18;

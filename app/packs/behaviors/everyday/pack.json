@@ -43,7 +43,17 @@
    "soon": "窓の外をながめる",
    "close": { "azimuthDeg": -140, "elevationDeg": 14 },
    "ways": [
-    { "id": "gazeOut", "label": "{place}で外をながめる", "pose": "stand", "at": ["gaze"] },
+    { "id": "gazeOut", "label": "{place}で外をながめる", "pose": "stand", "at": ["gaze"], "motion": { "layers": [{ "clip": "hum", "weight": 1, "for": [12, 22], "rest": [50, 110] }] } },
+    {
+     "id": "bask",
+     "label": "{place}で日向ぼっこ",
+     "pose": "stand",
+     "at": ["gaze"],
+     "like": 0.6,
+     "prefer": [{ "when": { "hours": [16, 9] }, "times": 0 }, { "when": { "weather": ["cloudy", "rain", "snow"] }, "times": 0 }, { "when": { "season": ["winter", "spring"] }, "times": 1.5 }],
+     "motion": { "loop": "bask", "gaze": [0, 0.2], "sway": 0.8, "actions": { "every": [12, 24], "pick": [["exhale", 1], ["fondSmile", 1]] } },
+     "arrive": { "chance": 0.7, "lines": ["おひさま、あったかい", "ぽかぽかだ〜"] }
+    },
     {
      "id": "telescope",
      "label": "望遠鏡をのぞく",
@@ -144,7 +154,7 @@
       "loop": "writeNote",
       "gaze": [0, -0.6],
       "sway": 0.25,
-      "actions": { "every": [10, 18], "pick": [["nod", 2], ["tilt", 1]] },
+      "actions": { "every": [10, 18], "pick": [["nod", 2], ["tilt", 1], ["aha", 2], ["ponder", 1]] },
       "random": false
      },
      "arrive": { "chance": 0.7, "lines": ["メモしておこう", "ふむふむ…"] },
@@ -205,6 +215,23 @@
       "actions": { "every": [4, 9], "pick": [["stretch", 3], ["yawn", 1], ["sway", 1], ["tilt", 1]] }
      },
      "arrive": { "chance": 0.6, "lines": ["んーっ、のびのび", "からだ、ほぐそ"] }
+    },
+    {
+     "id": "exercise",
+     "label": "体操",
+     "pose": "stand",
+     "at": ["rest"],
+     "like": 0.5,
+     "prefer": [{ "when": { "needs": { "focus": [0, 0.4] } }, "times": 1.6 }, { "when": { "needs": { "sleepy": [0.6, 1] } }, "times": 0.3 }],
+     "motion": {
+      "loop": "exercise",
+      "gaze": [0, 0.2],
+      "sway": 0,
+      "actions": { "every": [7, 13], "pick": [["sideBend", 3], ["stretch", 1]] },
+      "layers": [{ "clip": "countOut", "weight": 1, "for": [8, 16], "rest": [6, 14] }],
+      "random": false
+     },
+     "arrive": { "chance": 0.7, "lines": ["たいそう、はじめ！", "からだ、うごかそ"] }
     },
     {
      "id": "nap",
@@ -368,10 +395,53 @@
      "at": ["sound"],
      "like": 0.6,
      "prefer": [{ "when": { "weather": ["rain"] }, "times": 1.6 }],
-     "motion": { "loop": "listen", "gaze": [0, 0], "actions": { "every": [8, 16], "pick": [["sway", 2], ["nod", 2], ["swingLegs", 1]] } },
+     "motion": { "loop": "listen", "gaze": [0, 0], "actions": { "every": [8, 16], "pick": [["sway", 2], ["nod", 2], ["swingLegs", 1]] }, "layers": [{ "clip": "hum", "weight": 1, "for": [14, 28], "rest": [20, 45] }] },
      "arrive": { "chance": 0.7, "lines": ["一曲かけよっと", "♪〜"] },
      "close": { "azimuthDeg": -75, "elevationDeg": 12 },
      "roomState": ["screenOn"]
+    },
+    {
+     "id": "sing",
+     "label": "{place}で歌う",
+     "pose": "sit",
+     "at": ["rest"],
+     "like": 0.45,
+     "prefer": [{ "when": { "hours": [21, 8] }, "times": 0 }, { "when": { "weather": ["sunny"] }, "times": 1.4 }],
+     "motion": {
+      "loop": "singSway",
+      "gaze": [0, 0.2],
+      "actions": { "every": [10, 18], "pick": [["swingLegs", 2], ["sway", 1], ["fondSmile", 1]] },
+      "layers": [{ "clip": "singing", "weight": 1, "for": [18, 32], "rest": [5, 10] }]
+     },
+     "arrive": { "chance": 0.7, "lines": ["うたっちゃお", "あー、あー♪"] }
+    },
+    {
+     "id": "dance",
+     "label": "ダンス",
+     "pose": "stand",
+     "at": ["rest"],
+     "like": 0.45,
+     "prefer": [{ "when": { "hours": [21, 8] }, "times": 0 }, { "when": { "needs": { "sleepy": [0.85, 1] } }, "times": 0.3 }],
+     "motion": {
+      "loop": "dance",
+      "gaze": [0, 0.1],
+      "sway": 0,
+      "actions": { "every": [7, 14], "pick": [["turnaround", 2], ["excited", 1]] },
+      "layers": [{ "clip": "danceFace", "weight": 1, "for": [14, 26], "rest": [4, 8] }],
+      "random": false
+     },
+     "arrive": { "chance": 0.7, "lines": ["おどろっと！", "ずんちゃ、ずんちゃ♪"] }
+    },
+    {
+     "id": "doze",
+     "label": "{place}でうとうと",
+     "pose": "sit",
+     "at": ["rest"],
+     "like": 0.4,
+     "effects": { "sleepy": -0.2 },
+     "prefer": [{ "when": { "needs": { "sleepy": [0, 0.75] } }, "times": 0 }, { "when": { "needs": { "sleepy": [0.9, 1] } }, "times": 1.5 }],
+     "motion": { "loop": "doze", "gaze": [0, -0.3], "sway": 0.6, "actions": { "every": [14, 26], "pick": [["nodOff", 3], ["yawn", 1]] }, "random": false },
+     "arrive": { "chance": 0.6, "lines": ["ちょっとだけ…", "まぶたが、おもい…"] }
     },
     {
      "id": "keepsake",
@@ -457,7 +527,7 @@
    { "id": "breakfast", "when": { "activities": ["breakfast"] }, "clip": ["cheerSit", "wave"], "lines": ["おはよう！", "ごはん、おいしいよ", "いっしょに食べる？"] },
    { "id": "lunch", "when": { "activities": ["lunch"] }, "clip": ["cheerSit", "wave"], "lines": ["お昼はサンドイッチ", "おいしいよ", "午後もがんばろう"] },
    { "id": "dinner", "when": { "activities": ["dinner"] }, "clip": ["cheerSit", "wave"], "lines": ["今日もおつかれさま", "夕ごはん、おいしいね", "おかわりしようかな"] },
-   { "id": "wakeUp", "when": { "activities": ["wakeUp"] }, "clip": ["wave", "shy"], "lines": ["ふぁ〜、おはよう", "まだねむい…", "いい朝だね"] },
+   { "id": "wakeUp", "when": { "activities": ["wakeUp"] }, "clip": ["wave", "shy", "bow"], "lines": ["ふぁ〜、おはよう", "まだねむい…", "いい朝だね"] },
    {
     "id": "window",
     "when": { "activities": ["window"] },
@@ -505,7 +575,7 @@
      { "text": "雨の音を聞きながらお茶", "when": { "weather": ["rain"] } }
     ]
    },
-   { "id": "bedPrep", "when": { "activities": ["bedPrep"] }, "clip": ["wave", "nod"], "lines": ["そろそろ寝るね", "歯みがきしたよ", "あしたは何しようかな"] },
+   { "id": "bedPrep", "when": { "activities": ["bedPrep"] }, "clip": ["wave", "nod", "bow"], "lines": ["そろそろ寝るね", "歯みがきしたよ", "あしたは何しようかな"] },
    {
     "id": "any",
     "clip": ["hop", "wave", "shy"],
@@ -577,6 +647,7 @@
    "sleep": { "chance": 0.7, "lines": ["おやすみなさい"] }
   },
   "actions": {
+   "hum": { "chance": 0.6, "lines": ["♪ ふんふーん", "♪〜 ふふん"] },
    "drink": { "chance": 0.25, "lines": ["ふう、あったかい", "ミルク、おいしいね"] },
    "turnPage": { "chance": 1, "lines": ["…ふむふむ", "つづき、気になる"] },
    "shelve": { "chance": 0.2, "lines": ["よいしょ", "これはここ"] },
@@ -590,18 +661,23 @@
    "sleepTalk": { "chance": 0.8, "lines": ["むにゃ…もうひとくち…", "…えへへ…", "まって…そっちじゃない…", "すぅ…ふわふわ…"] },
    "chuckle": { "chance": 0.4, "lines": ["ふふっ", "ここ、おもしろい"] },
    "yum": { "chance": 0.4, "lines": ["んー、おいしい！", "これ、すき"] },
-   "exhale": { "chance": 0.5, "lines": ["ほっ…", "ふぅ…おちつく"] }
+   "exhale": { "chance": 0.5, "lines": ["ほっ…", "ふぅ…おちつく"] },
+   "singing": { "chance": 0.6, "lines": ["♪ らーらら、らー", "♪ るるる〜"] },
+   "countOut": { "chance": 0.6, "lines": ["いち、に、さん、し", "ご、ろく、しち、はち"] },
+   "danceFace": { "chance": 0.4, "lines": ["♪ たんたん、たん", "ノってきた！"] },
+   "nodOff": { "chance": 0.4, "lines": ["すぅ…", "むにゃ…"] },
+   "fistPump": { "chance": 0.7, "lines": ["やった！", "できたー！"] }
   },
   "leave": { "outing": { "chance": 1, "lines": ["ただいま！", "楽しかった〜"] } }
  },
  "motion": {
   "clips": {
    "sitIdle": {
-    "loop": true,
+    "loop": true, "follow": "body",
     "tracks": { "legL.swing": { "waves": [[0.1, 2.3, 0]] }, "legR.swing": { "waves": [[0.1, 2.3, 2.4]] }, "armL.lift": 0.05, "armR.lift": 0.05 }
    },
    "typing": {
-    "loop": true,
+    "loop": true, "follow": "head",
     "tracks": {
      "armL.lift": 1.0,
      "armR.lift": 1.0,
@@ -618,7 +694,7 @@
     }
    },
    "sleepBreath": {
-    "loop": true,
+    "loop": true, "follow": "none",
     "tracks": {
      "body.pitch": { "waves": [[0.045, 1.4, 0]] },
      "body.z": { "waves": [[0.01, 1.4, 0]] },
@@ -1077,7 +1153,7 @@
      "body.pitch": [[0, 0], [0.7, 0.04], [2.3, 0.04], [3, 0]]
     }
    },
-   "standIdle": { "loop": true, "tracks": { "armL.lift": 0.05, "armR.lift": 0.05 } },
+   "standIdle": { "loop": true, "follow": "body", "tracks": { "armL.lift": 0.05, "armR.lift": 0.05 } },
    "rodPractice": {
     "length": 12,
     "fade": 0.5,
@@ -1129,7 +1205,7 @@
     "keep": [4.2, 8.4]
    },
    "gazeOut": {
-    "loop": true,
+    "loop": true, "follow": "body",
     "tracks": {
      "armL.lift": 0.05,
      "armR.lift": 0.05,
@@ -1216,7 +1292,7 @@
     }
    },
    "peek": {
-    "loop": true,
+    "loop": true, "follow": "none",
     "tracks": {
      "body.pitch": { "base": 0.13, "waves": [[0.01, 0.8, 0]] },
      "body.y": -0.02,
@@ -1230,7 +1306,7 @@
     }
    },
    "listen": {
-    "loop": true,
+    "loop": true, "follow": "body",
     "tracks": {
      "body.pitch": { "waves": [[0.035, 4.2, 0]] },
      "body.roll": { "waves": [[0.04, 2.1, 0.6]] },
@@ -1395,7 +1471,7 @@
     }
    },
    "playGuitar": {
-    "loop": true,
+    "loop": true, "follow": "head",
     "tracks": {
      "armL.lift": 0.77,
      "armL.out": { "base": -0.28, "waves": [[0.03, 1.1, 0.4]] },
@@ -1412,7 +1488,7 @@
     }
    },
    "cozyBlanket": {
-    "loop": true,
+    "loop": true, "follow": "none",
     "tracks": {
      "armL.lift": 0.82,
      "armR.lift": 0.82,
@@ -1425,7 +1501,7 @@
     }
    },
    "writeNote": {
-    "loop": true,
+    "loop": true, "follow": "head",
     "tracks": {
      "armL.lift": 0.97,
      "armL.out": -0.39,
@@ -1627,6 +1703,63 @@
      "blush.boost": [[0, 0], [1.2, 0.35], [2.8, 0.35], [4, 0]]
     }
    },
+   "bow": {
+    "length": 2.8,
+    "fade": 0.35,
+    "tracks": {
+     "spine.pitch": [[0, 0], [0.75, 0.34], [1.5, 0.34], [2.5, 0], [2.8, 0]],
+     "head.pitch": [[0, 0], [0.9, 0.26], [1.55, 0.26], [2.6, 0], [2.8, 0]],
+     "armL.lift": [[0, 0.05], [0.7, 0.3], [1.5, 0.3], [2.5, 0.05], [2.8, 0.05]],
+     "armR.lift": [[0, 0.05], [0.7, 0.3], [1.5, 0.3], [2.5, 0.05], [2.8, 0.05]],
+     "eyes.open": [[0, 1], [0.4, 1], [0.75, 0], [1.6, 0], [2, 1], [2.8, 1]],
+     "blush.boost": [[0, 0], [1.6, 0], [2.1, 0.35], [2.8, 0]]
+    },
+    "unbent": { "body.pitch": [[0, 0], [0.75, 0.3], [1.5, 0.3], [2.5, 0], [2.8, 0]] }
+   },
+   "sulk": {
+    "length": 5.4,
+    "fade": 0.5,
+    "tracks": {
+     "armL.lift": [[0, 0.05], [0.8, 1.31], [4.5, 1.31], [5.4, 0.05]],
+     "armL.out": [[0, 0], [0.8, -0.69], [4.5, -0.69], [5.4, 0]],
+     "elbowL.in": [[0, 0], [0.8, 0.52], [4.5, 0.52], [5.4, 0]],
+     "armR.lift": [[0, 0.05], [0.65, 1.09], [4.6, 1.09], [5.4, 0.05]],
+     "armR.out": [[0, 0], [0.65, -0.64], [4.6, -0.64], [5.4, 0]],
+     "elbowR.in": [[0, 0], [0.65, 0.54], [4.6, 0.54], [5.4, 0]],
+     "head.yaw": [[0, 0], [1.3, 0], [1.8, 0.22], [3.9, 0.22], [4.7, 0], [5.4, 0]],
+     "head.pitch": [[0, 0], [0.8, 0.08], [2.4, 0.08], [2.7, 0.02], [3.2, 0.12], [4.5, 0.08], [5.4, 0]],
+     "eyes.open": [[0, 1], [0.7, 0.4], [4.4, 0.4], [4.9, 1], [5.4, 1]],
+     "mouth.sad": [[0, 0], [0.7, 0.7], [4.3, 0.7], [4.8, 0], [5.4, 0]]
+    },
+    "unbent": { "body.yaw": [[0, 0], [1.3, 0], [1.8, 0.14], [3.9, 0.14], [4.7, 0], [5.4, 0]] }
+   },
+   "ponder": {
+    "length": 5.6,
+    "fade": 0.5,
+    "tracks": {
+     "armL.lift": [[0, 0.05], [0.9, 1.46], [4.6, 1.46], [5.6, 0.05]],
+     "armL.out": [[0, 0], [0.9, -0.62], [4.6, -0.62], [5.6, 0]],
+     "elbowL.bend": [[0, 0], [0.9, 0.41], [4.6, 0.41], [5.6, 0]],
+     "elbowL.in": [[0, 0], [0.9, 0.81], [4.6, 0.81], [5.6, 0]],
+     "spine.roll": [[0, 0], [1.1, -0.05], [4.4, -0.05], [5.6, 0]],
+     "head.roll": [[0, 0], [1.2, 0.12], [2.7, 0.12], [3.3, -0.08], [4.3, -0.08], [5.6, 0]],
+     "gaze.x": [[0, 0], [1.1, 0.45], [2.7, 0.45], [3.2, -0.4], [4.3, -0.4], [5, 0], [5.6, 0]],
+     "gaze.y": [[0, 0], [1.1, 0.5], [4.3, 0.5], [5, 0], [5.6, 0]]
+    },
+    "unbent": { "body.roll": [[0, 0], [1.2, 0.08], [2.7, 0.08], [3.3, -0.05], [4.3, -0.05], [5.6, 0]] }
+   },
+   "aha": {
+    "length": 3.4,
+    "fade": 0.35,
+    "tracks": {
+     "head.pitch": [[0, 0], [0.5, -0.18], [1.7, -0.18], [2.1, 0.1], [2.5, -0.02], [3.4, 0]],
+     "gaze.y": [[0, 0], [0.35, 0.4], [1.7, 0.4], [2.3, 0], [3.4, 0]],
+     "eyes.open": [[0, 1], [0.3, 1.15], [1.6, 1.15], [2, 1], [3.4, 1]],
+     "mouth.open": [[0, 0], [0.4, 0], [0.65, 0.55], [1.5, 0.55], [1.8, 0], [3.4, 0]],
+     "eyes.happy": [[0, 0], [1.9, 0], [2.15, 0.8], [2.8, 0.8], [3.2, 0], [3.4, 0]]
+    },
+    "unbent": { "body.pitch": [[0, 0], [0.5, -0.08], [1.7, -0.08], [2.1, 0.06], [2.5, 0], [3.4, 0]] }
+   },
    "fondSmile": {
     "length": 2.8,
     "fade": 0.5,
@@ -1635,6 +1768,150 @@
      "blush.boost": [[0, 0], [0.7, 0.5], [2.1, 0.5], [2.8, 0]],
      "body.roll": [[0, 0], [0.9, 0.08], [2, 0.08], [2.8, 0]]
     }
+   },
+   "hum": {
+    "loop": true,
+    "fade": 0.8,
+    "tracks": {
+     "mouth.open": { "base": 0.3, "waves": [[0.16, 4.2, 0], [0.12, 2.1, 1.1]] },
+     "head.roll": { "waves": [[0.09, 2.1, 0.6]] },
+     "head.pitch": { "base": -0.06, "waves": [[0.03, 1.05, 0]] },
+     "blush.boost": 0.25
+    },
+    "unbent": { "body.roll": { "waves": [[0.05, 2.1, 0.6]] } }
+   },
+   "singSway": {
+    "loop": true,
+    "follow": "body",
+    "tracks": {
+     "armL.lift": { "base": 0.75, "waves": [[0.14, 1.6, 0]] },
+     "armR.lift": { "base": 0.75, "waves": [[0.14, 1.6, 0.5]] },
+     "armL.out": { "base": 0.12, "waves": [[0.1, 1.6, 0.6]] },
+     "armR.out": { "base": 0.12, "waves": [[0.1, 1.6, 1.1]] },
+     "body.roll": { "waves": [[0.045, 1.6, 0]] },
+     "legL.swing": { "waves": [[0.1, 1.6, 0]] },
+     "legR.swing": { "waves": [[0.1, 1.6, 3.14]] }
+    }
+   },
+   "singing": {
+    "loop": true,
+    "fade": 0.6,
+    "tracks": {
+     "mouth.open": { "base": 0.6, "waves": [[0.3, 3.2, 0], [0.18, 7.1, 1.3]] },
+     "eyes.happy": 0.8,
+     "head.pitch": { "base": -0.1, "waves": [[0.05, 1.6, 0.4]] },
+     "head.roll": { "waves": [[0.08, 1.6, 0]] },
+     "blush.boost": 0.3
+    },
+    "unbent": { "body.pitch": { "base": -0.03, "waves": [[0.02, 1.6, 0.4]] } }
+   },
+   "dance": {
+    "loop": true,
+    "follow": "body",
+    "tracks": {
+     "armL.lift": { "base": 0.95, "waves": [[0.55, 5, 0]] },
+     "armR.lift": { "base": 0.95, "waves": [[0.55, 5, 3.14]] },
+     "armL.out": 0.25,
+     "armR.out": 0.25,
+     "elbowL.bend": 0.6,
+     "elbowR.bend": 0.6,
+     "legL.swing": { "waves": [[0.24, 5, 3.14]] },
+     "legR.swing": { "waves": [[0.24, 5, 0]] },
+     "body.roll": { "waves": [[0.075, 5, 1.57]] },
+     "body.yaw": { "waves": [[0.16, 2.5, 0]] },
+     "body.y": { "base": 0.014, "waves": [[0.014, 10, 1.57]] }
+    }
+   },
+   "danceFace": {
+    "loop": true,
+    "fade": 0.6,
+    "tracks": {
+     "mouth.grin": 0.9,
+     "eyes.happy": 0.9,
+     "head.roll": { "waves": [[0.1, 5, 1.1]] },
+     "blush.boost": 0.4
+    },
+    "unbent": { "body.pitch": { "waves": [[0.02, 5, 0]] } }
+   },
+   "exercise": {
+    "loop": true,
+    "follow": "body",
+    "tracks": {
+     "armL.lift": { "base": 1.25, "waves": [[1.15, 2.2, -1.57]] },
+     "armR.lift": { "base": 1.25, "waves": [[1.15, 2.2, -1.57]] },
+     "armL.out": { "base": 0.2, "waves": [[0.1, 2.2, -1.57]] },
+     "armR.out": { "base": 0.2, "waves": [[0.1, 2.2, -1.57]] },
+     "legL.swing": { "waves": [[0.12, 2.2, 0]] },
+     "legR.swing": { "waves": [[0.12, 2.2, 3.14]] },
+     "body.pitch": { "waves": [[0.05, 2.2, 1.57]] },
+     "body.y": { "base": 0.01, "waves": [[0.01, 2.2, -1.57]] }
+    }
+   },
+   "countOut": {
+    "loop": true,
+    "fade": 0.4,
+    "tracks": { "mouth.open": { "base": 0.25, "waves": [[0.3, 4.4, 0]] } }
+   },
+   "sideBend": {
+    "length": 6.4,
+    "fade": 0.8,
+    "tracks": {
+     "armL.lift": [[0, 0.05], [1, 2.3], [2.4, 2.3], [3.2, 0.3], [5.6, 0.3], [6.4, 0.05]],
+     "armR.lift": [[0, 0.05], [2.4, 0.3], [3.2, 0.3], [4.2, 2.3], [5.4, 2.3], [6.4, 0.05]],
+     "body.roll": [[0, 0], [1, 0], [1.6, 0.12], [2.4, 0.12], [3.2, 0], [4.2, 0], [4.7, -0.12], [5.4, -0.12], [6.2, 0], [6.4, 0]],
+     "spine.roll": [[0, 0], [1, 0], [1.6, 0.16], [2.4, 0.16], [3.2, 0], [4.2, 0], [4.7, -0.16], [5.4, -0.16], [6.2, 0], [6.4, 0]]
+    }
+   },
+   "doze": {
+    "loop": true,
+    "follow": "none",
+    "tracks": {
+     "armL.lift": 0.05,
+     "armR.lift": 0.05,
+     "eyes.open": { "base": 0.38, "waves": [[0.2, 0.7, 0]] },
+     "head.pitch": { "base": 0.12, "waves": [[0.07, 0.7, 3.14]] },
+     "head.roll": { "waves": [[0.05, 0.35, 0]] },
+     "body.pitch": { "waves": [[0.025, 1.4, 0]] }
+    },
+    "unbent": { "body.pitch": { "base": 0.05, "waves": [[0.03, 0.7, 3.14]] } }
+   },
+   "nodOff": {
+    "length": 5.2,
+    "fade": 0.6,
+    "tracks": {
+     "eyes.open": [[0, 1], [1, 0], [3.1, 0], [3.25, 1.15], [4.2, 1.1], [5.2, 1]],
+     "head.pitch": [[0, 0], [1.6, 0.14], [3, 0.34], [3.3, -0.08], [4, 0], [5.2, 0]],
+     "gaze.x": [[0, 0], [3.4, 0], [3.7, -0.6], [4.1, 0.6], [4.6, 0], [5.2, 0]]
+    },
+    "unbent": { "body.pitch": [[0, 0], [3, 0.12], [3.3, -0.04], [4, 0], [5.2, 0]] }
+   },
+   "bask": {
+    "loop": true,
+    "follow": "none",
+    "tracks": {
+     "armL.lift": 0.05,
+     "armR.lift": 0.05,
+     "armL.out": 0.12,
+     "armR.out": 0.12,
+     "eyes.happy": 0.9,
+     "head.pitch": { "base": -0.2, "waves": [[0.03, 0.8, 0]] },
+     "body.roll": { "waves": [[0.03, 0.6, 0]] },
+     "blush.boost": 0.45
+    },
+    "unbent": { "body.pitch": { "base": -0.06, "waves": [[0.015, 0.8, 0]] } }
+   },
+   "fistPump": {
+    "length": 2.6,
+    "fade": 0.3,
+    "tracks": {
+     "armR.lift": [[0, 0.05], [0.45, 1.5], [0.7, 1.15], [0.95, 1.75], [1.2, 1.2], [1.45, 1.75], [1.9, 1.5], [2.6, 0.05]],
+     "armR.out": [[0, 0], [0.45, 0.15], [1.9, 0.15], [2.6, 0]],
+     "elbowR.bend": [[0, 0], [0.45, 1.5], [0.7, 1.8], [0.95, 1.1], [1.2, 1.8], [1.45, 1.1], [1.9, 1.3], [2.6, 0]],
+     "eyes.happy": [[0, 0], [0.4, 1], [2, 1], [2.4, 0], [2.6, 0]],
+     "mouth.grin": [[0, 0], [0.4, 0.95], [2, 0.95], [2.4, 0], [2.6, 0]],
+     "head.pitch": [[0, 0], [0.5, -0.1], [1.9, -0.06], [2.6, 0]]
+    },
+    "unbent": { "body.pitch": [[0, 0], [0.5, -0.05], [1.9, -0.03], [2.6, 0]] }
    }
   },
   "activities": {
@@ -1648,7 +1925,7 @@
    "pc": {
     "loop": "typing",
     "gaze": [0, 0.1],
-    "actions": { "every": [16, 30], "pick": [["lookScreen", 4], ["stretch", 1], ["tilt", 1], ["swingLegs", 2]] }
+    "actions": { "every": [16, 30], "pick": [["lookScreen", 4], ["stretch", 1], ["tilt", 1], ["swingLegs", 2], ["ponder", 1], ["fistPump", 1, { "needs": { "focus": [0.3, 1] } }], ["aha", 1], ["sulk", 1, { "needs": { "focus": [0, 0.3] } }]] }
    },
    "relax": { "loop": "sitIdle", "gaze": [0, -0.1], "actions": { "every": [14, 26], "pick": [["lean", 2], ["swingLegs", 2], ["lookAround", 1]] } },
    "wakeUp": { "loop": "standIdle", "gaze": [0, 0.1], "actions": { "every": [4, 9], "pick": [["stretch", 3], ["yawn", 2], ["lookAround", 1]] } },
@@ -1697,6 +1974,8 @@
    "sway": { "roll": 0.012, "yaw": 0.02, "period": 6.5, "yawPeriod": 11.05 },
    "twitch": { "every": [5, 12], "amount": 0.14, "length": 0.5 }
   },
+  "follow": { "free": 0.18, "head": 0.32, "spine": 0.14, "lag": [0.3, 0.6] },
+  "flow": { "over": 0.4, "next": 0.35, "settle": { "head": 0.06, "spine": 0.04, "legs": 0.1 } },
   "walk": {
    "speed": 0.3,
    "stepRate": 1.7,
@@ -1708,7 +1987,8 @@
    "twist": 0.07,
    "bounce": 0.02,
    "sink": 0.012,
-   "hop": { "time": 0.85, "height": 0.16, "sink": 0.03, "settle": 1.8 }
+   "hop": { "time": 0.85, "height": 0.16, "sink": 0.03, "settle": 1.8 },
+   "join": { "lead": 0.3, "turnRate": 3, "slide": 0.75, "lean": 0.16, "headTurn": 0.4 }
   },
   "props": {
    "spoon": { "role": "eat", "hand": "R", "held": [-5, 107, 0] },

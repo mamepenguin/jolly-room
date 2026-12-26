@@ -26,7 +26,9 @@
 
 | 個性 | 書く所 | `everyday` の値 | 変えてよい幅 |
 |---|---|---|---|
-| せかせか／のんびり歩く | `motion.walk.speed` と `stepRate` | 0.3 / 1.7 | **2 つを同じ倍率で** 0.8〜1.25 倍 |
+| せかせか／のんびり歩く | `motion.walk.speed` と `stepRate` | 0.3 / 1.7 | **2 つを同じ倍率で** 0.8〜1.25 倍。もっと速くするなら、下の `jolly-day` の `walk` を一式で写す |
+| 足を上げて歩く | `motion.walk.lift` | なし | 0.03〜0.07 |
+| ときどき走る | `motion.walk.run`（`jolly-day` のものを写し、走る場面 `odds` と割合 `chance` を変える） | なし | `chance` 0.2〜0.5 |
 | 左右に揺れて歩く | `motion.walk.roll` `twist` | 0.09 / 0.07 | 0.05〜0.13 / 0.03〜0.11 |
 | 弾んで歩く | `motion.walk.bounce` | 0.02 | 0.008〜0.035 |
 | 腕をよく振る | `motion.walk.armSwing` | 0.4 | 0.25〜0.55 |
@@ -63,7 +65,7 @@
   "day": { "needs": { "sleepy": { "perHour": 0.07 } }, "choices": { "rest": { "base": 0.7 } } } }
 ```
 
-見本の `behaviors/jolly-day` は、小股でおっとり歩き、好奇心が強くて人なつこい子。
+見本の `behaviors/jolly-day` は、小股でとことこ歩き、ときどき走る、好奇心が強くて人なつこい子。
 
 決めた性格は、ひとことで言える形でユーザーに伝える。画面で分かるのは動いているときなので、写真でなく開いて歩くところを見てもらう。`check_instance.mjs` を通し、歩き方を変えたら `tests/studio_ui.mjs` も流す。
 

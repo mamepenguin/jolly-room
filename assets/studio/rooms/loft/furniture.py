@@ -291,9 +291,9 @@ def screen():
     return b
 
 
-def office_chair():
-    b = Builder('Office_Chair', (2.04, 1.27, 0), 90, lm=1.0)    # faces the desk (+x in the room)
-    k, c = 'plastic_dark', 'cognac'
+def office_chair_base():
+    b = Builder('Office_Chair_Base', (2.04, 1.27, 0), 90, lm=1.0)
+    k = 'plastic_dark'
     for i in range(5):
         a = 2 * math.pi * i / 5 + 0.35
         d = Vector((math.cos(a), math.sin(a), 0))
@@ -306,6 +306,12 @@ def office_chair():
             b.add(lathe(round_profile(0.030, -0.009, 0.009, 0.004, 2), 20).at(ry=90).at(rz=rz).at(q.x, q.y, 0.031), 'plastic_black')
         b.add(tube([d * 0.305 + Vector((0, 0, 0.034)), d * 0.305 + Vector((0, 0, 0.082))], 0.010, 8), k)
     b.add(lathe(_turned([(0.045, 0.09), (0.045, 0.125), (0.030, 0.140), (0.030, 0.27), (0.020, 0.275), (0.020, 0.40)], 4), 24), k)
+    return b
+
+
+def office_chair():
+    b = Builder('Office_Chair', (2.04, 1.27, 0), -11.15, lm=1.0)   # left turned to where one gets off
+    k, c = 'plastic_dark', 'cognac'
     b.add(box(0.22, 0.24, 0.030, 0.008).at(0, 0, 0.385), k)
     b.add(pad(0.54, 0.52, 0.075, 0.036, 14, 0.012, drop=0.012).at(0, 0.00, 0.420), c)
     b.add(pad(0.50, 0.48, 0.026, 0.012, 6).at(0, 0, 0.405), k)

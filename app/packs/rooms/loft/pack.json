@@ -19,6 +19,7 @@
   "autumn": [[5, "morning"], [9, "forenoon"], [11, "noon"], [15, "afternoon"], [17, "evening"], [19, "night"]],
   "winter": [[6, "morning"], [9, "forenoon"], [11, "noon"], [14, "afternoon"], [16, "evening"], [18, "night"]]
  },
+ "swivel": { "desk": { "node": "Office_Chair", "drawn": "out" } },
  "walk": {
   "floorY": 0,
   "hub": [-0.4, -0.56],
@@ -377,7 +378,7 @@
   "tree": "^Xmas_Tree$",
   "bed": "^(Bed|Prop_Duvet_Day|Prop_Duvet_Sleep)$",
   "lamp": "^(Floor_Lamp|Wall_Sconce)$",
-  "desk": "^(Desk|Desk_Things|Monitor_Screen|Office_Chair)$",
+  "desk": "^(Desk|Desk_Things|Monitor_Screen|Office_Chair|Office_Chair_Base)$",
   "table": "^(Table|Prop_Meal)$",
   "armchair": "^Armchair$",
   "window": "^(Window|Window_Glass|Curtains|Sill_Plants|Town)$",

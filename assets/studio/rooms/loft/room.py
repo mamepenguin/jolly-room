@@ -15,7 +15,7 @@ def pieces():
     p = [S.floor(), S.plinth(), S.footing(), S.walls_back(), S.walls_right(), S.window(), S.window_glass(), S.curtains(), S.door(), S.doormat(),
          town.houses(), town.snow(), kitchen.counter(), kitchen.shelf(), kitchen.sconce(),
          F.bed(), F.bed_sheet('Prop_Sheet_Day', True), F.bed_sheet('Prop_Sheet_Sleep', False, bedding.back), F.floor_lamp(), F.armchair(), F.table(), F.rug(), F.pouf(),
-         F.desk(), F.desk_top(), F.screen(), F.office_chair(),
+         F.desk(), F.desk_top(), F.screen(), F.office_chair_base(), F.office_chair(),
          F.slippers('Prop_Slippers_Day', [(1.72, -0.82, -14, 1), (1.89, -0.89, -4, -1)], True),
          F.slippers('Prop_Slippers_Sleep', [(-1.50, 0.46, 0, 1), (-1.32, 0.44, 6, -1)], False),
          F.clock(), F.clock_face(), F.painting(), F.calendar(), F.calendar_page(), F.corkboard(), F.meal(),

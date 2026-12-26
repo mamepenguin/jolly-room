@@ -4,6 +4,7 @@ import { expandLooks } from './looks.js';
 const KINDS = ['sunny', 'cloudy', 'rain', 'snow'];
 const PARTS = ['light', 'glow', 'sky', 'film'];
 const FOODS = ['level', 'pieces', 'cut'];
+const SWIVEL_OFF = 0.02; // m, across the floor
 
 function hours(pack, where, table, bad) {
   if (!Array.isArray(table) || !table.length) return bad(`${where} is [[hour, look], …]`);
@@ -39,7 +40,7 @@ function changes(pack, key, names, layers, bad) {
 /**
  * Throws an Error that names the first thing wrong in the pack.
  * @param {{layers: string[], toggles: Iterable<string>, nodes: Iterable<string>}} room  the baked layers, the nodes
- *   that can be shown and hidden, and all nodes
+ *   that can be shown and hidden, and all nodes; with a "swivel" also seatAt(place) and originOf(node), [x, z] or null
  */
 export function checkRoom(pack, room) {
   const bad = (text) => { throw new Error(`room pack ${pack.id}: ${text}`); };
@@ -53,6 +54,16 @@ export function checkRoom(pack, room) {
     if (!toggles.has(n)) bad(`states.${name} names ${n}, not a node that can be shown and hidden (default_visible)`);
   }
   for (const [name, d] of Object.entries(pack.decorations ?? {})) for (const n of d.show ?? []) if (!nodes.has(n)) bad(`decorations.${name} names ${n}, not in the GLB`);
+  for (const [place, S] of Object.entries(pack.swivel ?? {})) {
+    const where = `swivel.${place}`;
+    const seat = room.seatAt(place), origin = room.originOf(S.node);
+    if (!seat || !pack.walk?.stand?.[place]) bad(`${where} is not a place of places with a walk.stand`);
+    if (!origin) bad(`${where}.node names ${S.node}, not in the GLB`);
+    if (S.drawn !== 'out' && S.drawn !== 'seat') bad(`${where}.drawn is "out" or "seat"`);
+    if (S.outDeg !== undefined && !Number.isFinite(S.outDeg)) bad(`${where}.outDeg is a number of degrees`);
+    const off = Math.hypot(origin[0] - seat[0], origin[1] - seat[1]);
+    if (off > SWIVEL_OFF) bad(`${where}: the origin of ${S.node} is ${off.toFixed(2)} m from under the seat; it turns about its origin`);
+  }
   for (const n of [...(pack.snowCover?.show ?? []), ...(pack.snowCover?.hide ?? [])]) if (!nodes.has(n)) bad(`snowCover names ${n}, not in the GLB`);
   (pack.cutaway ?? []).forEach((c, i) => { for (const n of c.nodes) if (!nodes.has(n)) bad(`cutaway[${i}] names ${n}, not in the GLB or the props`); });
 }

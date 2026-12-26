@@ -26,7 +26,7 @@ def rule(path, entries):
         return lambda x: got(x, 'id'), table in IN_FRONT, 'id'
     if key == 'pick':
         return lambda x: x[0] if isinstance(x, list) and x else None, False, 'a name first'
-    if key == 'linger':
+    if key in ('linger', 'layers'):
         return lambda x: got(x, 'clip'), False, 'clip'
     if at == 'autonomy.choices':
         return lambda x: x if isinstance(x, str) else f"{x['activity']}/{x.get('way')}" if got(x, 'activity') else None, False, 'activity and way'

@@ -17,7 +17,7 @@
 //   __museMemory            the memories: { shown(), slots(), visit(), talk(), card() }
 //   __museSky               the season and weather: { at(date, 'HH:MM'), day(date), now(), room(), hold(s | null), particles(bool) }
 //   __museMotion            the motion: { state(), events, linger(), play(clip), errand(name), props(), tap(x, y), hitAt(x, y), pose(channels), quiet(bool),
-//                           screenOf(node), boxOf(node), bodyHits(parts), bodyDepth(parts), clearance(parts), thaw(), finishWalk(), simulate(s), trace(s) }
+//                           screenOf(node), boxOf(node), bodyHits(parts), bodyDepth(parts), clearance(parts), cuts(node, parts), thaw(), finishWalk(), simulate(s), trace(s) }
 
 export function installHooks(ctx) {
   const { THREE, renderer, scene, camera, controls, characterGroup, camGoal, cfg } = ctx;
@@ -245,7 +245,7 @@ function surfacePoints(geometry, step) {
   window.__museMotion = {
     state: () => {
       const d = ctx.get().director;
-      return { walking: d.walking, action: d.action, activity: d.activity, frozen: d.frozen, errand: d.errand, segment: d.segment, away: d.away, shown: characterGroup.visible, looking: d.looking,
+      return { walking: d.walking, action: d.action, gesture: d.gesture, layer: d.layer, activity: d.activity, frozen: d.frozen, errand: d.errand, segment: d.segment, running: d.running, away: d.away, shown: characterGroup.visible, looking: d.looking,
         bubble: document.getElementById('bubble').classList.contains('on') ? document.getElementById('bubble').textContent : null };
     },
     get events() { return ctx.get().director.events; },
@@ -413,6 +413,30 @@ function surfacePoints(geometry, step) {
       }
       return out;
     },
+    /** How many edges of a room part, `above` m and up, pass through a face of the other named parts. */
+    cuts: (name, parts = [], above = 0.3) => {
+      const { room } = ctx.get();
+      scene.updateMatrixWorld(true);
+      const targets = parts.map((n) => partOf(room, n));
+      const ray = new THREE.Raycaster(), ends = [new THREE.Vector3(), new THREE.Vector3()], dir = new THREE.Vector3();
+      let n = 0;
+      partOf(room, name).traverse((o) => {
+        if (!o.isMesh || !o.visible) return;
+        const pos = o.geometry.attributes.position, index = o.geometry.index;
+        for (let i = 0; i + 2 < (index?.count ?? pos.count); i += 3) {
+          for (let e = 0; e < 3; e++) {
+            ends.forEach((v, k) => { const j = i + ((e + k) % 3); v.fromBufferAttribute(pos, index ? index.getX(j) : j).applyMatrix4(o.matrixWorld); });
+            if (ends[0].y < above && ends[1].y < above) continue;
+            const len = dir.subVectors(ends[1], ends[0]).length();
+            if (len < 1e-6) continue;
+            ray.set(ends[0], dir.divideScalar(len));
+            ray.far = len;
+            if (ray.intersectObjects(targets, true).length) n++;
+          }
+        }
+      });
+      return n;
+    },
     /** Floor distance (m) from the character's placed point to each named room part's mesh boxes below `below` m. */
     clearance: (parts = [], below = 0.6) => {
       const { room } = ctx.get();
@@ -455,17 +479,27 @@ function surfacePoints(geometry, step) {
     finishWalk: () => ctx.get().director.finishWalk(),
     /** Runs the motion `seconds` ahead in steps of dt without drawing (counting events). */
     simulate: (seconds, dt = 1 / 30) => { const d = ctx.get().director; for (let t = 0; t < seconds; t += dt) d.update(dt); },
-    /** Like simulate, recording each step: placed and root positions, root scale, channels. */
+    /** Like simulate, recording each step: placed and root positions, root scale, channels, the turn of each arm. */
     trace: (seconds, dt = 1 / 30) => {
       const { director: d, character: c } = ctx.get();
       const out = [];
       const p = new THREE.Vector3(), r = new THREE.Vector3(), s = new THREE.Vector3();
+      const { armL, armR, elbowL, elbowR } = c.pack.rig.parts;
+      const [arms, elbows] = [[armL, armR], [elbowL, elbowR]].map((pair) => pair.filter(Boolean).map((a) => c.root.getObjectByName(a.node)));
+      // rad from facing its place, as the scene has each swivel
+      const swivels = Object.entries(ctx.get().room.swivels ?? {});
+      const chairs = () => Object.fromEntries(swivels.map(([place, S]) => {
+        const q = S.node.quaternion.clone().multiply(S.rest.clone().invert());
+        const a = 2 * Math.atan2(q.y, q.w) + S.drawn;
+        return [place, Math.atan2(Math.sin(a), Math.cos(a))];
+      }));
       for (let t = 0; t < seconds; t += dt) {
         d.update(dt);
         characterGroup.getWorldPosition(p);
         c.root.updateWorldMatrix(true, false);
         c.root.matrixWorld.decompose(r, new THREE.Quaternion(), s);
-        out.push({ p: p.toArray(), r: r.toArray(), s: s.toArray(), walking: d.walking, seg: d.segment, ch: { ...d.channels } });
+        out.push({ p: p.toArray(), r: r.toArray(), s: s.toArray(), walking: d.walking, seg: d.segment, ch: { ...d.channels }, arms: arms.map((n) => n.quaternion.toArray()),
+          elbows: elbows.map((n) => n.quaternion.toArray()), yaw: new THREE.Euler().setFromQuaternion(characterGroup.quaternion, 'YXZ').y, chairs: chairs() });
       }
       return out;
     },

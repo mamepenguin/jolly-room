@@ -25,7 +25,7 @@ npm start          # Node が無ければ: python3 scripts/serve.py
 
 | 開くもの | だれの部屋か | 土台との違い |
 |---|---|---|
-| `?instance=jolly` | ジョリー（最初に出る子） | 土台の体と、おっとりした性格（`behaviors/jolly-day`） |
+| `?instance=jolly` | ジョリー（最初に出る子） | 土台の体と、好奇心が強くて人なつこい性格（`behaviors/jolly-day`） |
 | `?instance=mint` | 毛色の違う子と、色を塗り替えた部屋 | 色だけ。設定を 20 行ほど書いただけで、3D は作り直していない |
 | `?instance=cat` | ねこ耳とカーディガンの子 | 体と服が違う。朝ねぼうで、夜に机へ向かう |
 | `?instance=bear` | くまの子と、街を見下ろすロフト | 体、服、間取り、家具、窓の外、暮らし方、思い出が全部違う |

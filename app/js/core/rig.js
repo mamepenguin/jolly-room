@@ -247,7 +247,7 @@ export function makeRig(character) {
         euler.x += pose.legPitch;
         // short legs turned about the hip stay under the belly: the hip itself comes forward and up
         const bent = -pose.legPitch / (Math.PI / 2), [up, ahead] = R.hipCarry ?? [0, 0];
-        p.node.position.set(p.restP.x, p.restP.y + up * bent, p.restP.z + ahead * bent);
+        p.node.position.set(p.restP.x, p.restP.y + up * bent + Math.max(0, ch[`${p.part}.up`] ?? 0), p.restP.z + ahead * bent);
       }
       p.node.quaternion.copy(p.restQ).multiply(q.setFromEuler(euler));
     }

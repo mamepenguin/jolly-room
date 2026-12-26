@@ -301,9 +301,10 @@ let logPanelEl = null;
 let renderLogPanelFn = null;
 // ?seed=N replays the same random motions (tests)
 const random = params.get('seed') ? seededRandom(Number(params.get('seed'))) : Math.random;
-// the memories and autonomy draw apart, so that the rest of a seeded run is the same with and without them
+// the memories, autonomy and the flow of gestures draw apart, so that the rest of a seeded run is the same with and without them
 const memoryRandom = params.get('seed') ? seededRandom(Number(params.get('seed')) + 1) : Math.random;
 const autonomyRandom = params.get('seed') ? seededRandom(Number(params.get('seed')) + 2) : Math.random;
+const flowRandom = params.get('seed') ? seededRandom(Number(params.get('seed')) + 3) : Math.random;
 const memories = MP ? makeMemories(MP) : null;
 const keepsakeItems = MP ? makeKeepsakeItems(MP) : null;
 let renderMoodUIFn = null;
@@ -1070,8 +1071,8 @@ Promise.all([
   checkMotion({ behavior: BP, character: CP, room: RP, channels: [...rig.channels, ...propChannels(BP, r.props ?? {}, RP.roles)], places: [...roles.ways.values()].flat().map((a) => a.place) });
   props = makeProps({ behavior: BP, character: c, rig, roomProps: r.props ?? {} });
   director = makeDirector({
-    behavior: BP, character: c, arms: CP.reach?.arms, rig, props, group: characterGroup, room: { pack: RP, places: r.places }, camera,
-    bubble: makeBubble(document.getElementById('bubble'), camera), random,
+    behavior: BP, character: c, arms: CP.reach?.arms, rig, props, group: characterGroup, room: { pack: RP, places: r.places, swivels: r.swivels, narrow: r.narrow, high: r.high }, camera,
+    bubble: makeBubble(document.getElementById('bubble'), camera), random, flowRandom,
     conditionContext: (activityId) => conditionContext(effectiveHour(), activityId),
     mood: moodSystem.enabled ? moodSystem : null,
     onEvent: (name) => { if (previewMinute === null) moodSystem.event(name); },
