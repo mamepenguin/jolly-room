@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>部屋えらび</title>
+<meta name="viewport" content="width=device-width,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="page.css"></head><body>
+<main id="view"><div id="room"><canvas id="picture" width="1000" height="1000" role="img" aria-label="選んだ部屋"></canvas><div id="dots"></div></div><button id="again" hidden>絵を読み込めませんでした。もう一度</button></main>
+<section id="picks">
+<div id="tabs" role="tablist"></div>
+<div class="row" role="radiogroup" id="opts"></div>
+<details id="tune"><summary>色を調整</summary>
+<div class="chips" role="radiogroup" id="places" aria-label="調整する所"></div>
+<div class="chips" role="radiogroup" id="surfaces" aria-label="素材"></div>
+<div id="colours"><div role="group" id="swatches" aria-label="色"></div><label id="free"><input type="color" id="colour"><span>好きな色</span></label></div>
+<button id="undo">もとにもどす</button>
+</details>
+</section>
+<footer><button id="send">この部屋を Muse に伝える</button></footer>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><textarea id="msg" readonly aria-label="Muse に送る文"></textarea><button id="shut">部屋にもどる</button></dialog>
+<script type="module" src="page.js"></script>
+</body></html>
