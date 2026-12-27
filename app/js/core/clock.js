@@ -28,5 +28,5 @@ export function resolveTemplate(text, clockNow) {
   const { hour, minute, month, day, weekday } = clockNow();
   const time = minute === 0 ? `${hour}時ちょうど` : `${hour}時${minute}分`;
   const date = `${month}月${day}日（${WEEKDAY_JA[weekday]}曜日）`;
-  return text.replace('{time}', time).replace('{date}', date);
+  return text.replaceAll('{time}', time).replaceAll('{date}', date);
 }

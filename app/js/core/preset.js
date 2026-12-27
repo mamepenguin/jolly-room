@@ -85,6 +85,18 @@ export function fitPreset({ behavior, character: C, room: R }) {
 
   const listed = new Map(B.activities.map((a) => [a.id, (a.ways ?? [a]).map((w) => w.id)])), known = (id) => listed.has(id);
   const does = (x) => !x.activity || (known(x.activity) && (x.way === undefined || listed.get(x.activity).includes(x.way)));
+  // the preset's walk goes with the activity it is made of; one written in a pack of one's own stays, and stops the page
+  const walk = B.outings?.activity ?? P.outings?.activity;
+  if (walk && !known(walk) && (!B.outings || theirs(B.outings))) {
+    if (B.outings) { delete B.outings; left.push('outings'); }
+    const stays = (x) => x.kind !== 'outing';
+    entries(B.interactions, 'character', stays, 'interactions', (x) => x.id);
+    for (const t of Object.keys(B.interactions?.targets ?? {})) entries(B.interactions.targets, t, stays, 'interactions.targets', (x) => x.id);
+  }
+
+  const door = B.parcels?.activity, goesOut = (id) => B.activities.some((a) => a.id === id && [a, ...(a.ways ?? [])].some((w) => w.away));
+  if (door && !goesOut(door) && theirs(B.parcels)) { delete B.parcels; left.push('parcels'); }
+
   keys(M.activities, P.motion.activities, known, 'motion.activities');
   names(M.random, 'skip', P.motion.random.skip, known, 'motion.random');
   for (const k of ['arrive', 'leave']) keys(B.reactions?.[k], P.reactions?.[k], known, `reactions.${k}`);

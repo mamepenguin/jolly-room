@@ -5,7 +5,8 @@ from the pack's top.
     python3 scripts/behavior_pack.py duck-day without fishing relax/guitar window/starFish window/fishMime
 
 `without` takes activities, single ways as activity/way, or errands (photos: a look at the memories; dust) out of the
-pack: with their buttons, whims, moods, motion and place in the day. It writes the pack; commit before. A list replaces the whole list of the pack below, so those it touches
+pack: with their buttons, whims, moods, motion and place in the day. Without the activity of "outings" the walk and
+the taps that ask for it go too; without the errand of "birds" (bird), the birds. It writes the pack; commit before. A list replaces the whole list of the pack below, so those it touches
 are written out in full."""
 import argparse
 import json
@@ -47,6 +48,8 @@ def without(pack, names):
         else:
             whole.add(a)
     whole |= {a for a in acts if acts[a] and all((a, w) in ways for w in acts[a])}
+    walk = (pack.get('outings') or {}).get('activity') in whole
+    birds = (pack.get('birds') or {}).get('errand') in trips
 
     def thin(v):
         """v without what is out. An entry of a list that holds only while something out goes on goes with it: Nowhere."""
@@ -56,7 +59,7 @@ def without(pack, names):
             return [q for q in map(thin, v) if q is not Nowhere]
         if not isinstance(v, dict):
             return v
-        if isinstance(v.get('errand'), str) and v['errand'] in trips or v.get('activity') in whole or (v.get('activity'), v.get('way')) in ways:
+        if isinstance(v.get('errand'), str) and v['errand'] in trips or v.get('activity') in whole or (v.get('activity'), v.get('way')) in ways or walk and v.get('kind') == 'outing' or birds and v.get('kind') == 'bird':
             return Nowhere
         new = {}
         for k, w in v.items():

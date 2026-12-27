@@ -164,6 +164,13 @@ const lost = async () => {
   await page.close();
 };
 
+const waited = async () => {
+  const page = await open('17:30', (p) => p.route('**/evening.webp*', async (r) => { await new Promise((ok) => { setTimeout(ok, 5000); }); await r.continue(); }));
+  const lit = await page.evaluate(() => Object.values(window.__studio.rig.weights).some((w) => w.some((v) => v > 0)));
+  check('the page opens with its light on, however late that arrives', lit);
+  await page.close();
+};
+
 const hurried = async () => {
   let arrive; const held = new Promise((ok) => { arrive = ok; });
   const page = await open('20:30', (p) => p.route('**/morning.webp*', async (r) => { await held; await r.continue(); }));
@@ -281,7 +288,7 @@ const refused = async () => {
   check('a room still opens where pictures from a blob address are refused', opened, {});
   await context.close();
 };
-await Promise.all([black(), dark(), lost(), hurried(), restored()]);
+await Promise.all([black(), dark(), lost(), waited(), hurried(), restored()]);
 await tablet();
 await caps();
 await turf();

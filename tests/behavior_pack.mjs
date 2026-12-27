@@ -6,6 +6,8 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { overlay, resolve } from '../app/js/core/overlay.js';
 
 const [url, instance = 'jolly'] = process.argv.slice(2);
 const APP = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../app'), TOOLS = path.join(APP, '../scripts');
@@ -38,6 +40,12 @@ function copy(name, { memory = true, heir = false } = {}) {
 }
 const without = (dir, what, heir) => new Promise((done) => execFile('python3', ['scripts/behavior_pack.py', heir ? 'heir' : pack, 'without', what], { cwd: dir }, (err, out, said) => done({ failed: Boolean(err), text: `${out}${said}` })));
 
+/** A pack as it is once everything it extends is read in. */
+function laid(file) {
+  const { extends: from, ...own } = read(file);
+  return from ? overlay(laid(path.resolve(path.dirname(file), from)), own) : resolve(own);
+}
+
 /** What a `see to it: FILE: PATH names what is out; make it LIST` asks for. */
 function putRight(dir, text) {
   for (const [, file, at, list] of text.matchAll(/^see to it: (\S+): (\S+) names what is out; make it (\[.*?\])(?:,|$)/gm)) {
@@ -69,14 +77,26 @@ const all = [...new Set([...ways.map((w) => w.split('/')[0]), ...ways, ...errand
 check(`there are activities, ways and errands to leave out (${all.length})`, ways.length > 20 && errands.length > 0, list);
 
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+/** The walk of a pack and the birds, each with the taps that ask for it. */
+const askedOf = (dir, heir) => {
+  const B = laid(path.join(dir, 'app/packs/behaviors', heir ? 'heir' : pack, 'pack.json'));
+  const taps = (kind) => [B.interactions.character, ...Object.values(B.interactions.targets)].flat().filter((x) => x.kind === kind);
+  return { walk: { of: B.outings, taps: taps('outing') }, birds: { of: B.birds, taps: taps('bird') } };
+};
 const jobs = all.flatMap((what) => [{ what }, ...(ALONE ? [{ what, heir: true }] : []), { what, memory: false }]);
 await Promise.all([0, 1, 2, 3].map(async () => {
   for (let job; (job = jobs.shift());) {
     const { what, memory = true, heir = false } = job, name = `without ${what}${memory ? '' : ', in a room without memories'}${heir ? ', in a pack that extends' : ''}`;
     const dir = copy(name.replace(/\W+/g, '-'), { memory, heir });
+    const before = askedOf(dir, heir);
     const { failed, text } = await without(dir, what, heir);
     if (failed) { check(name, false, text.slice(-300)); continue; }
     putRight(dir, text);
+    const after = askedOf(dir, heir);
+    for (const [it, gone] of [['walk', 'outing'], ['birds', 'bird']]) {
+      if (what === gone) check(`${name}: the ${it} and the taps that ask for it go too`, !after[it].of && !after[it].taps.length, after[it].taps);
+      else check(`${name}: the ${it} and the taps that ask for it stay`, before[it].of && before[it].taps.length && isDeepStrictEqual(after[it], before[it]), after[it]);
+    }
     // the pack is the same with and without memories: the page is asked once
     if (!memory) { check(`${name}: the tool goes through`, true); continue; }
     const r = await opens(browser, dir);

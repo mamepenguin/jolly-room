@@ -24,9 +24,17 @@ import { makeLife, checkDay, dayInfo, clockText } from './life.js';
 import { makeWeather, holdWeather, checkClimate, KINDS, SEASONS } from './weather.js';
 import { makeRealWeather } from './real-weather.js';
 import { leftAt, makeServing } from './meal.js';
-import { makeMemories, checkMemories } from './memory.js';
+import { makeMemories, checkMemories, checkRecall } from './memory.js';
 import { makeKeepsakeItems, checkKeepsakeItems } from './keepsake.js';
 import { resolveRoles } from './roles.js';
+import { canCarry, checkOutings, makeOutingRecord, outingLine } from './outing.js';
+import { checkBirds } from './birds.js';
+import { canDeliver, checkParcels } from './parcel.js';
+import { makeBirdwatch } from './birdwatch.js';
+import { cardSpot, clearSpot } from './cardspot.js';
+import { makeShelf } from './shelf.js';
+import { makeWalks } from './walks.js';
+import { makeDeliveries } from './deliveries.js';
 import { installHooks } from './hooks.js';
 import { makeMeter } from './meter.js';
 import { filesLine, keepNow, loadModel } from './kept.js';
@@ -46,6 +54,8 @@ const AT_PARAM = params.get('at')?.match(/^(\d{2}):(\d{2})$/);
 // does not pass for the date's own weather
 const WEATHER_PARAM = params.get('weather');
 const SEASON_PARAM = params.get('season');
+// ?parcel=<keepsake id> has that one come by parcel 3 s after the page opens, whatever the day
+const PARCEL_PARAM = params.get('parcel');
 
 function failed(err) {
   window.__museStatus = 'failed';
@@ -113,13 +123,15 @@ try {
     };
   } else if (WEATHER_PARAM !== null || SEASON_PARAM !== null) throw new Error('?weather= and ?season= need the instance\'s climate');
   checkDay(BP);
+  checkOutings(BP);
+  checkBirds(BP);
+  checkParcels(BP);
   roles = resolveRoles({ behavior: BP, room: RP, character: CP });
   // the rest of the core reads errands with their place found
   BP = { ...BP, motion: { ...BP.motion, errands: roles.errands } };
   life = makeLife(BP, weather, roles.ways);
   if (MP) {
-    if (!BP.memories) throw new Error(`memory pack ${MP.id}: behaviour pack ${BP.id} has no "memories" to recall them`);
-    if (!RP.photos) throw new Error(`memory pack ${MP.id}: room pack ${RP.id} has no "photos" to hang them`);
+    checkRecall(MP, BP, RP);
     checkMemories(MP, { ids: BP.activities.map((a) => a.id), needs: life.needNames, gestures: Object.keys(BP.memories.gestures ?? {}) });
     checkKeepsakeItems(MP, { ids: BP.activities.map((a) => a.id), needs: life.needNames, gestures: Object.keys(BP.memories.gestures ?? {}) });
   }
@@ -305,6 +317,13 @@ const random = params.get('seed') ? seededRandom(Number(params.get('seed'))) : M
 const memoryRandom = params.get('seed') ? seededRandom(Number(params.get('seed')) + 1) : Math.random;
 const autonomyRandom = params.get('seed') ? seededRandom(Number(params.get('seed')) + 2) : Math.random;
 const flowRandom = params.get('seed') ? seededRandom(Number(params.get('seed')) + 3) : Math.random;
+const walkRandom = params.get('seed') ? seededRandom(Number(params.get('seed')) + 4) : Math.random;
+const birdRandom = params.get('seed') ? seededRandom(Number(params.get('seed')) + 5) : Math.random;
+let walks = null;
+const parcelRandom = params.get('seed') ? seededRandom(Number(params.get('seed')) + 6) : Math.random;
+let deliveries = null;    // deliveries.js, or null without parcels
+let birds = null;         // birdwatch.js, or null where none come
+let shelf = null;
 const memories = MP ? makeMemories(MP) : null;
 const keepsakeItems = MP ? makeKeepsakeItems(MP) : null;
 let renderMoodUIFn = null;
@@ -320,7 +339,7 @@ let currentMenuItems = [];
 let userAction = null; // { item, act, endsAt }
 let autoAction = null; // { choice, act, endsAt }
 let lastAutoKey = null;
-const actionQueue = makeActionQueue({ max: 3, onChange: () => renderActionQueueFn?.() });
+const actionQueue = makeActionQueue({ max: 3, onChange: (list) => { renderActionQueueFn?.(); if (list.length) deliveries?.hurry(); } });
 const isAsleepAct = (act) => Boolean(act && (act.id === 'sleep' || act.way === 'nap'));
 const minuteOfHHMM = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const isMustAt = (minute) => Boolean(BP.day?.must?.some((m) => {
@@ -344,6 +363,8 @@ const isProtectedAct = (act, minute) => Boolean(
 );
 let suppressPointerId = null;
 const clearUserActionForPreview = () => {
+  walks?.interrupt();
+  deliveries?.interrupt();
   autoAction = null;
   autonomySystem?.scheduleNext();
   if (!userAction && !actionQueue.list().length) return;
@@ -363,8 +384,6 @@ const logEvent = (label, source = 'auto') => {
 };
 let shownMemories = [];   // on the wall now, slot by slot
 let shownKey = null;
-let shownKeepsakes = [];  // on the shelf now, slot by slot
-let shownKeepsakeKey = null;
 const camGoal = { pos: new THREE.Vector3(), look: new THREE.Vector3(), offset: 0, active: false };
 let closeUp = false;
 let closeDist = 0;        // how far off the close view stands, in this window
@@ -394,6 +413,8 @@ const placePoint = (place) => placeAnchor(place).getWorldPosition(new THREE.Vect
 const standing = (act) => CP.poses[act.pose].kind === 'stand';
 // the place the character is at or on the way to: an errand's, else the activity's
 const errandSpot = () => { const e = director?.errand && BP.motion.errands[director.errand]; return e && director.errandStage !== 'back' ? { ...e, place: director.errandPlace } : null; };
+// coming in it stands in for no activity: it faces whoever is looking, from the door and before the shelf
+const bringing = () => director?.errand === 'bring';
 // where an activity puts the character, and the way it faces there (rad)
 function spotOf(act) {
   if (!standing(act)) return { point: placePoint(act.place), yaw: new THREE.Euler().setFromQuaternion(placeAnchor(act.place).getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y };
@@ -543,10 +564,14 @@ function applySky(hour, refreshLook = true) {
   return true;
 }
 
+// how many recent memories a room without a board has
+const RECENT_WITHOUT_BOARD = 5;
+const recallArgs = () => [today(), room?.photos?.count ?? RECENT_WITHOUT_BOARD, skyNow()?.season ?? null];
+
 // the photos of the plan's date: hung again only when the date brings other memories
 function applyPhotos() {
   if (!memories || !room?.photos) return null;
-  const list = memories.shown(today(), room.photos.count, skyNow()?.season ?? null);
+  const list = memories.shown(...recallArgs());
   const key = list.map((m) => m.id).join('|');
   if (key === shownKey) return null;
   shownKey = key;
@@ -554,58 +579,159 @@ function applyPhotos() {
   return room.photos.set(list.map((m) => packFile(MP, m.photo)));
 }
 
+const findsNow = () => walks?.shelfView() ?? { find: null, held: false };
 function applyKeepsakes() {
-  if (!keepsakeItems || !room?.keepsakes) return null;
+  if (!shelf) return null;
   const ctx = conditionContext(effectiveHour());
-  const list = keepsakeItems.shown(today(), ctx, room.keepsakes.count);
-  const key = list.map((k) => k.id).join('|');
-  if (key === shownKeepsakeKey) return null;
-  shownKeepsakeKey = key;
-  shownKeepsakes = list;
-  return room.keepsakes.set(list.map((k) => ({
-    photo: k.photo ? packFile(MP, k.photo) : null,
-    icon: k.icon ?? null,
-  })));
+  const brought = findsNow(), { waiting = [], ...parcel } = deliveries?.shelfView(brought.find) ?? {};
+  const apart = parcel.gift ? [...waiting, parcel.gift] : waiting;
+  return shelf.show({ items: (n) => keepsakeItems?.shown(today(), ctx, n, apart) ?? [], ...brought, ...parcel });
 }
 
+const placeOfKeepsake = (k) => (k.parcel?.from ? `${k.name}（${k.parcel.from}から）` : k.name);
 const CARD_SECONDS = 8;
 let cardTimer = null;
-const hideCard = () => { document.getElementById('memory-card').classList.remove('on'); clearTimeout(cardTimer); };
+const hideCard = () => { document.getElementById('memory-card').classList.remove('on'); clearTimeout(cardTimer); stale(); };
 document.querySelector('#memory-card .close')?.addEventListener('click', (e) => {
   e.stopPropagation();
   hideCard();
 });
-// the day, place and diary words of a tapped photo, over the photo (under it when the time card is in
-// the way): the character, and its line, are below the wall
-function showCard(m, point) {
+const CARD_GAP = 28;
+const FURNITURE_GAP = 12;
+// the line goes along with the head as it nods and turns: a card right against it would come under it
+const LINE_ROOM = 16;
+// over a photo (under it when the time card is in the way): the character, and its line, are below the wall
+function overPhoto(px, py, w, h) {
+  const top = document.getElementById('time-display').getBoundingClientRect().bottom + 8;
+  const above = py - CARD_GAP - h;
+  return [Math.min(window.innerWidth - w - 8, Math.max(8, px - w / 2)), above >= top ? above : py + CARD_GAP];
+}
+/** Where a box is on screen, { left, top, right, bottom }; `matrix` when it is not of the world. */
+function rectOf({ min, max }, matrix = null, view = camera) {
+  const xs = [], ys = [];
+  for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+    const v = new THREE.Vector3(x, y, z);
+    if (matrix) v.applyMatrix4(matrix);
+    v.project(view);
+    xs.push((v.x + 1) / 2 * window.innerWidth);
+    ys.push((1 - v.y) / 2 * window.innerHeight);
+  }
+  return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+}
+// the cards and buttons that stay over the picture
+const OVER_PICTURE = ['#time-display', '#action-queue', '#ui-bottom .btn-row', '#ui-bottom .time-tabs', '#weather-chip', '#view-shortcuts'];
+/** Where each of those that is showing is on screen. */
+const overPicture = () => OVER_PICTURE.map((s) => document.querySelector(s)?.getBoundingClientRect()).filter((r) => r?.width && r.height);
+// the same for what is placed every frame: measured again only when one of them or the window changed size
+let measured = null;
+const stale = () => { measured = null; };
+const resized = new ResizeObserver(stale);
+for (const el of OVER_PICTURE.map((s) => document.querySelector(s))) if (el) resized.observe(el);
+window.addEventListener('resize', stale);
+// the line gives way to the card: the card is by what was tapped, and off it would lie on what is tapped next
+const cardRect = () => document.querySelector('#memory-card.on')?.getBoundingClientRect();
+const overPictureKept = (anew) => { if (anew) stale(); return (measured ??= [...overPicture(), cardRect()].filter(Boolean)); };
+function furnitureRect(hit) {
+  const named = new RegExp(RP.targets[hit.id]);
+  let node = hit.node;
+  while (node.parent && !named.test(node.name)) node = node.parent;
+  return rectOf(new THREE.Box3().setFromObject(node));
+}
+function characterRect() {
+  const [min, max] = CP.body.bodyBox.map((v) => new THREE.Vector3(...v));
+  return rectOf({ min, max }, characterGroup.matrixWorld);
+}
+// furniture stands anywhere: the first side of it where the card covers neither the line, the time nor the buttons,
+// clear of the whole of it before clear of the tapped point alone, and of the character where any side allows
+const besideFurniture = (hit) => (px, py, w, h) => {
+  const within = (v, size, most) => Math.min(most - size - 8, Math.max(8, v));
+  const cx = within(px - w / 2, w, window.innerWidth), cy = within(py - h / 2, h, window.innerHeight);
+  const around = (s, by = 0) => {
+    const r = document.querySelector(s)?.getBoundingClientRect();
+    return r && { left: r.left - by, top: r.top - by, right: r.right + by, bottom: r.bottom + by };
+  };
+  const line = around('#bubble.on', LINE_ROOM);
+  const taken = [line, ...overPicture()].filter(Boolean);
+  const covers = ([x, y], r) => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top;
+  const free = ([x, y]) => x >= 8 && y >= 8 && x + w <= window.innerWidth - 8 && y + h <= window.innerHeight - 8
+    && !taken.some((r) => covers([x, y], r));
+  const above = [cx, py - CARD_GAP - h];
+  const f = furnitureRect(hit), fx = within((f.left + f.right - w) / 2, w, window.innerWidth), fy = within(f.top, h, window.innerHeight);
+  const spots = [
+    [fx, f.top - FURNITURE_GAP - h], [fx, f.bottom + FURNITURE_GAP], [f.left - FURNITURE_GAP - w, fy], [f.right + FURNITURE_GAP, fy],
+    above, [cx, py + CARD_GAP], [px - CARD_GAP - w, cy], [px + CARD_GAP, cy],
+  ];
+  // with no side free, still above: as much higher as the line asks, where the screen lets it
+  if (line) spots.push([cx, Math.min(above[1], line.top - h)]);
+  const open = spots.filter(free), who = characterRect();
+  return open.find((s) => !covers(s, who)) ?? open[0] ?? [cx, within(above[1], h, window.innerHeight)];
+};
+// clear of the whole of a small thing in the room, a box of the world
+const besideThing = (box) => (px, py, w, h) => cardSpot(rectOf(box), { w, h }, {
+  width: window.innerWidth,
+  top: document.getElementById('time-display').getBoundingClientRect().bottom + 8,
+  bottom: document.getElementById('ui-bottom').getBoundingClientRect().top - 8,
+}, 8);
+// where `place` puts a card, or, with the line that was just said there, the nearest spot clear of it, the buttons and `box`
+const besideLine = (place, box) => (px, py, w, h) => {
+  const at = place(px, py, w, h), r = document.querySelector('#bubble.on')?.getBoundingClientRect();
+  if (!r) return at;
+  const line = { left: r.left - LINE_ROOM, top: r.top - LINE_ROOM, right: r.right + LINE_ROOM, bottom: r.bottom + LINE_ROOM };
+  if (at[0] >= line.right || at[0] + w <= line.left || at[1] >= line.bottom || at[1] + h <= line.top) return at;
+  return clearSpot(at, { w, h }, [line, ...overPicture(), rectOf(box)], { width: window.innerWidth, height: window.innerHeight }, null).spot;
+};
+// the day, place and diary words of a memory, by what was tapped
+function showCard(m, point, place = overPhoto) {
   const el = document.getElementById('memory-card');
   const [y, mo, d] = m.date.split('-').map(Number);
   el.querySelector('.date').textContent = `${y}年${mo}月${d}日`;
-  el.querySelector('.place').textContent = m.place;
+  el.querySelector('.place').textContent = m.place ?? '';
   el.querySelector('.text').textContent = m.text;
   const v = point.clone().project(camera);
   const px = (v.x + 1) / 2 * window.innerWidth, py = (1 - v.y) / 2 * window.innerHeight;
-  const w = el.offsetWidth, h = el.offsetHeight, gap = 28;
-  const top = document.getElementById('time-display').getBoundingClientRect().bottom + 8;
-  const x = Math.min(window.innerWidth - w - 8, Math.max(8, px - w / 2));
-  const below = py + gap, above = py - gap - h;
-  const yPos = above >= top ? above : below;
+  const [x, yPos] = place(px, py, el.offsetWidth, el.offsetHeight);
   el.style.transform = `translate(${Math.round(x)}px, ${Math.round(yPos)}px)`;
   el.classList.add('on');
+  stale();
   clearTimeout(cardTimer);
   cardTimer = setTimeout(hideCard, CARD_SECONDS * 1000);
+}
+
+function tapParcel(x, y) {
+  if (!deliveries?.tap(x, y)) return false;
+  closeActionMenuFn?.();
+  hideCard();
+  return true;
+}
+
+function tapBird(x, y) {
+  if (!birds?.tap(x, y)) return false;
+  closeActionMenuFn?.();
+  hideCard();
+  return true;
 }
 
 // a tap: a photo or keepsake shows its card and the character answers; anything else opens the
 // context action menu on real user taps, or falls back to direct reaction
 function onTap(hit, opts = {}) {
   const kSlot = hit?.kind === 'target' && room?.keepsakes ? room.keepsakes.slotOf(hit.node) : -1;
-  const k = kSlot >= 0 ? shownKeepsakes[kSlot] : null;
+  const on = kSlot >= 0 ? shelf.at(kSlot) : null;
+  if (on?.find) {
+    closeActionMenuFn?.();
+    audio.playTap();
+    const point = room.keepsakes.pointOf(kSlot);
+    hideCard();
+    director.sayText(outingLine(on.find.lines, conditionContext(effectiveHour(), director.activity ?? undefined), walkRandom), { point });
+    const box = room.keepsakes.thingAt(kSlot);
+    showCard({ date: today().key, place: on.find.name, text: on.find.text }, point, besideLine(besideThing(box), box));
+    return { ...hit, find: on.find.id };
+  }
+  const k = on?.item;
   if (k) {
     closeActionMenuFn?.();
     audio.playTap();
     const point = room.keepsakes.pointOf(kSlot);
-    showCard({ date: k.date, place: k.name, text: k.text }, point);
+    showCard({ date: k.date, place: placeOfKeepsake(k), text: k.text }, point);
     const pickClip = (v) => (Array.isArray(v) ? v[Math.floor(memoryRandom() * v.length)] : v);
     const clips = keepsakeItems.move(k, memoryRandom).map((g) => pickClip(BP.memories.gestures[g]));
     director.recall({ point, line: keepsakeItems.line(k, conditionContext(effectiveHour(), director.activity ?? undefined), memoryRandom), clips });
@@ -643,6 +769,8 @@ function update() {
     return;
   }
   try {
+    walks?.sync();
+    deliveries?.sync();
     const skyChanged = applySky(hour, false);
     const lookName = room.lookForHour(hour);
     moodSystem.tick();
@@ -682,7 +810,8 @@ function update() {
   const stage = director.errand && director.errandStage;
   if (stage !== lastErrand) {
     lastErrand = stage;
-    if (closeUp && (stage === 'use' || !stage)) goClose();
+    // brought in, it goes on from where it stands: the arrival there takes the camera along
+    if (closeUp && (stage === 'use' || stage === 'show' || (!stage && !director.off))) goClose();
   }
   const key = planKey(hour, plan);
   if (userAction || autoAction || key === lastKey || key === brokenKey) return;
@@ -714,7 +843,7 @@ function serveMeal() {
 function transitionToAct(hour, act, { instant = false } = {}) {
   const prev = placedAct;
   // a new activity ends an errand: the character walks to the activity's place from where it is
-  const moves = prev && (prev.place !== act.place || prev.pose !== act.pose || Boolean(director.errand));
+  const moves = prev && (prev.place !== act.place || prev.pose !== act.pose || Boolean(director.errand) || director.off);
   placedAct = act;
   if (!prev || instant) {
     leaving = null;
@@ -760,13 +889,55 @@ function applyHour(hour, act, { instant = false } = {}) {
   appliedHour = hour;
 }
 
+// the three slots of the shelf, each with the margin that takes a tap, and what stands in place of a card
+function shelfBox() {
+  const { size: [w, h], border, reach = 0 } = RP.keepsakes.item, box = new THREE.Box3();
+  for (let i = 0; i < room.keepsakes.count; i++) {
+    const { position, quaternion } = room.keepsakes.baseOf(i);
+    for (const x of [-1, 1]) for (const y of [-reach, h + 3 * border + reach]) {
+      box.expandByPoint(new THREE.Vector3(x * (w / 2 + border + reach), y, 0).applyQuaternion(quaternion).add(position));
+    }
+    const thing = room.keepsakes.thingAt(i);
+    if (thing) box.union(thing);
+  }
+  return box;
+}
+
+// The shelf from close by; where the window does not show all of it clear of the cards and buttons from
+// there, from as much farther as it takes, along the same line.
+function shelfView() {
+  const { at, yawDeg } = RP.keepsakes.board, yaw = THREE.MathUtils.degToRad(yawDeg);
+  const up = 0.28, out = 1.26;
+  const target = new THREE.Vector3(...at);
+  const near = { position: new THREE.Vector3(Math.sin(yaw) * out, up, Math.cos(yaw) * out).add(target), target, offset: 0 };
+  // a room with drawing code of its own need not say where its slots are
+  if (!room.keepsakes?.baseOf) return near;
+  const probe = camera.clone();
+  probe.clearViewOffset();
+  probe.position.copy(near.position);
+  probe.lookAt(target);
+  probe.updateMatrixWorld();
+  const box = shelfBox(), r = rectOf(box, null, probe);
+  const clear = r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight
+    && !overPicture().some((u) => r.left < u.right && r.right > u.left && r.top < u.bottom && r.bottom > u.top);
+  if (clear) return near;
+  const fit = fitBox(camera, box, { azimuthDeg: yawDeg, elevationDeg: THREE.MathUtils.radToDeg(Math.atan2(up, out)),
+    nearest: Math.hypot(up, out), ...uiFractions() });
+  return { position: fit.position, target: fit.target, offset: fit.offsetNdcY };
+}
+
 // a box in the character's own space, seen from azimuth/elevation measured from the way it faces
 function characterView(boxCorners, azRel, el) {
-  const { yaw } = spotOf(errandSpot() ?? liveActNow());
   characterGroup.updateMatrixWorld(true);
+  // on its way in through the door: seen from the room on the sill, as it faces while it comes
+  const entering = bringing() && director.errandStage === 'in' ? spotOf(liveActNow()) : null;
+  const yaw = entering ? entering.yaw + Math.PI : bringing()
+    ? new THREE.Euler().setFromQuaternion(characterGroup.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y
+    : spotOf(errandSpot() ?? liveActNow()).yaw;
+  const placed = entering ? new THREE.Matrix4().makeRotationY(yaw).scale(characterGroup.scale).setPosition(entering.point.x, characterGroup.position.y, room.door.opening.z) : characterGroup.matrixWorld;
   const pts = [];
   for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) {
-    pts.push(new THREE.Vector3(boxCorners[x][0], boxCorners[y][1], boxCorners[z][2]).applyMatrix4(characterGroup.matrixWorld));
+    pts.push(new THREE.Vector3(boxCorners[x][0], boxCorners[y][1], boxCorners[z][2]).applyMatrix4(placed));
   }
   return fitBox(camera, new THREE.Box3().setFromPoints(pts), {
     azimuthDeg: THREE.MathUtils.radToDeg(yaw) + azRel, elevationDeg: el, ...uiFractions(),
@@ -807,7 +978,7 @@ function goClose() {
   // nobody to come closer to while out: the room
   if (director?.away) { goHome(); return; }
   const e = errandSpot();
-  const c = (e ? e.close : act.close && firstHolding(act.close, conditionContext(effectiveHour(), act.id))) ?? I.framing.close;
+  const c = (e ? e.close : bringing() ? null : act.close && firstHolding(act.close, conditionContext(effectiveHour(), act.id))) ?? I.framing.close;
   const azCandidates = [0, 38, -38, 72, -72, 118, -118].map((d) => c.azimuthDeg + d);
   let best = null;
   let bestBlock = Infinity;
@@ -838,7 +1009,7 @@ function updateUI(hour, plan) {
     `${date.year}年${date.month}月${date.day}日（${WEEKDAY_JA[date.weekday]}）${preview ? '・プレビュー' : ''}`;
   document.getElementById('clock-hm').textContent = previewMinute !== null ? clockText(previewMinute) : `${pad(now.hour)}:${pad(now.minute)}`;
   document.getElementById('clock-s').textContent = previewMinute !== null ? '00' : pad(now.second);
-  document.getElementById('activity-line').textContent = `いま：${userAction ? userAction.item.label : (autoAction ? labelOf(autoAction.act) : labelOf(plan.act))}`;
+  document.getElementById('activity-line').textContent = `いま：${walks?.returning ? '帰ってきたところ' : userAction ? userAction.item.label : labelOf(autoAction?.act ?? plan.act)}`;
   const nextLine = document.getElementById('next-line');
   nextLine.textContent = `つぎ ${clockText(plan.next.start)} ${plan.act.endLabel ?? plan.next.act.soon}`;
   renderMoodUIFn?.();
@@ -922,9 +1093,83 @@ const findNode = (root, rx) => { let hit = null; root.traverse((o) => { if (!hit
 
 const loadGLB = (url) => loadModel(new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_DECODER)).setMeshoptDecoder(MeshoptDecoder), url);
 
+let hiddenSince = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenSince = true; return; }
+  if (hiddenSince) deliveries?.recount();
+  hiddenSince = false;
+  if (furnished) update();
+});
+
+/** What walks.js needs of the page: the walk is the user's action while it lasts. */
+const walkPage = {
+  today: () => today().key,
+  live: () => previewMinute === null && !DATE_PARAM,
+  busy: () => Boolean(deliveries?.busy),
+  ctx: () => conditionContext(effectiveHour()),
+  current: () => (userAction?.item.kind === 'outing' ? userAction : null),
+  take(item, act, { instant = false } = {}) {
+    userAction = { item, act, endsAt: Infinity };
+    autoAction = null;
+    autonomySystem?.scheduleNext();
+    const hour = effectiveHour();
+    if (!instant) {
+      moodSystem.recordActivity(act.id, act.way);
+      logEvent(item.asked, 'user');
+    }
+    transitionToAct(hour, act, { instant });
+    appliedHour = hour;
+    renderActionQueueFn?.();
+    updateUI(hour, nowPlan());
+  },
+  drop() {
+    // back in sight first: what waits in the queue may be another walk
+    appliedHour = effectiveHour();
+    transitionToAct(appliedHour, currentAct(), { instant: true });
+    finishUserActionFn?.();
+  },
+  finish: () => finishUserActionFn?.(),
+  render() {
+    renderActionQueueFn?.();
+    updateUI(effectiveHour(), nowPlan());
+    applyKeepsakes()?.catch(brokeAfterLoad);
+  },
+};
+
+/** What deliveries.js needs of the page: the parcel is the user's action while it lasts. */
+const parcelPage = {
+  today,
+  live: walkPage.live,
+  ctx: walkPage.ctx,
+  free(any) {
+    if (userAction || director.away || director.off || director.walking || director.errand || director.frozen) return false;
+    const act = liveActNow();
+    return any || !(isAsleepAct(act) || isProtectedAct(act, effectiveMinute()));
+  },
+  current: () => userAction,
+  queued: () => actionQueue.list().length > 0,
+  eye: () => home.position,
+  finds: findsNow,
+  rectOf: (box) => rectOf(box),
+  take(item, act) {
+    userAction = { item, act, endsAt: Infinity };
+    autoAction = null;
+    autonomySystem?.scheduleNext();
+    logEvent(item.label);
+    appliedHour = effectiveHour();
+    transitionToAct(appliedHour, act);
+    renderActionQueueFn?.();
+    updateUI(appliedHour, nowPlan());
+    return userAction;
+  },
+  finish: walkPage.finish,
+  render: walkPage.render,
+  show: applyKeepsakes,
+};
+
 installHooks({
   THREE, renderer, scene, camera, controls, characterGroup, camGoal, cfg,
-  get: () => ({ room, mealStep, character, director, rig, props, behavior: BP, home, closeUp, look: room?.lookForHour(effectiveHour()), activity: currentAct() }),
+  get: () => ({ walks, deliveries, birds, shelf, room, mealStep, character, director, rig, props, behavior: BP, home, closeUp, look: room?.lookForHour(effectiveHour()), activity: currentAct() }),
   sky: {
     at: (key, hm) => { if (!weather) return null; const [y, m, d] = key.split('-').map(Number); const [h, mi] = hm.split(':').map(Number); return weather.at(dayInfo(y, m, d), h * 60 + mi); },
     day: (key) => { if (!weather) return null; const [y, m, d] = key.split('-').map(Number); return weather.day(dayInfo(y, m, d)); },
@@ -977,7 +1222,7 @@ installHooks({
     clearEvents: () => eventLog.clear(),
     candidates: () => autonomySystem?.candidates(conditionContext(effectiveHour(), currentAct().id, currentAct().way)).map((c) => `${c.choice.activity}/${c.choice.way}`) ?? [],
   },
-  tap: (x, y) => { const hit = onTap(hitTestRef?.(x, y) ?? null); return hit && { kind: hit.kind, id: hit.id, memory: hit.memory }; },
+  tap: (x, y) => { if (tapParcel(x, y)) return { kind: 'parcel' }; if (tapBird(x, y)) return { kind: 'bird', id: birds.here.id }; const hit = onTap(hitTestRef?.(x, y) ?? null); return hit && { kind: hit.kind, id: hit.id, memory: hit.memory }; },
   roles: {
     /** Every activity's ways in this room: { id: [{ way, place, label, pose, bind }] }; skipped, dropped. */
     ways: () => Object.fromEntries([...roles.ways].map(([id, list]) => [id, list.map((a) => ({ way: a.way, place: a.place, pose: a.pose, label: labelOf(a), bind: a.bind, reach: Object.fromEntries(Object.entries(a.reach ?? {}).map(([k, r]) => [k, r.name])) }))])),
@@ -1071,8 +1316,8 @@ Promise.all([
   checkMotion({ behavior: BP, character: CP, room: RP, channels: [...rig.channels, ...propChannels(BP, r.props ?? {}, RP.roles)], places: [...roles.ways.values()].flat().map((a) => a.place) });
   props = makeProps({ behavior: BP, character: c, rig, roomProps: r.props ?? {} });
   director = makeDirector({
-    behavior: BP, character: c, arms: CP.reach?.arms, rig, props, group: characterGroup, room: { pack: RP, places: r.places, swivels: r.swivels, narrow: r.narrow, high: r.high }, camera,
-    bubble: makeBubble(document.getElementById('bubble'), camera), random, flowRandom,
+    behavior: BP, character: c, arms: CP.reach?.arms, rig, props, group: characterGroup, room: { pack: RP, places: r.places, swivels: r.swivels, narrow: r.narrow, high: r.high, door: r.door, quilt: r.quilt }, camera,
+    bubble: makeBubble(document.getElementById('bubble'), camera, overPictureKept, () => (cardRect() ? [characterRect()] : [])), random, flowRandom,
     conditionContext: (activityId) => conditionContext(effectiveHour(), activityId),
     mood: moodSystem.enabled ? moodSystem : null,
     onEvent: (name) => { if (previewMinute === null) moodSystem.event(name); },
@@ -1087,7 +1332,8 @@ Promise.all([
     memories: memories && {
       random: memoryRandom,
       any: () => shownMemories.length > 0,
-      talk: (ctx) => { const m = memories.pick(shownMemories, ctx, memoryRandom, BP.memories.fit); return m && memories.line(m, ctx, memoryRandom); },
+      talk: (ctx) => { const m = memories.recall(...recallArgs(), ctx, memoryRandom, BP.memories); return m && memories.line(m, ctx, memoryRandom); },
+      anniversary: () => memories.anniversary(today(), memoryRandom),
       visit: (ctx) => {
         const m = memories.pick(shownMemories, ctx, memoryRandom, BP.memories.fit);
         if (!m) return null;
@@ -1097,9 +1343,36 @@ Promise.all([
       },
     },
   });
+  const packs = { room: RP, character: CP, behavior: BP };
+  const hand = canCarry(BP, RP) ? BP.outings.carry.slot : canDeliver(BP, RP) ? BP.parcels.carry.slot : null;
+  shelf = room.keepsakes ? makeShelf({ packs, held: hand, room, urlOf: (photo) => packFile(MP, photo) }) : null;
+  walks = BP.outings ? makeWalks({
+    packs, director, room, camera, shelf, random: walkRandom, page: walkPage,
+    way: roles.ways.get(BP.outings.activity)?.[0],
+    record: makeOutingRecord({
+      config: BP.outings, name: I.name ?? 'muse',
+      storage: DATE_PARAM ? null : (() => { try { return window.localStorage; } catch { return null; } })(),
+    }),
+  }) : null;
+  deliveries = BP.parcels ? makeDeliveries({
+    packs, items: MP?.keepsakes ?? [], test: DATE_PARAM || AT_PARAM ? null : PARCEL_PARAM, random: parcelRandom,
+    way: roles.ways.get(BP.parcels.activity)?.find((w) => w.away), name: I.name ?? 'muse',
+    storage: DATE_PARAM ? null : (() => { try { return window.localStorage; } catch { return null; } })(),
+    director, room, audio, shelf, urlOf: (photo) => packFile(MP, photo), page: parcelPage,
+  }) : null;
+  birds = BP.birds ? makeBirdwatch({
+    config: BP.birds, seated: BP.autonomy?.protected ?? [], stand: RP.walk?.stand ?? {}, name: I.name ?? 'muse', room, director, camera, audio, random: birdRandom,
+    page: {
+      date: () => today().key,
+      minute: () => effectiveMinute() + clockAt().second / 60,
+      live: walkPage.live,
+      ctx: () => conditionContext(effectiveHour()),
+    },
+  }) : null;
   const hitTest = hitTestRef = makeHitTest({ camera, characterGroup, bodyBox: CP.body.bodyBox, roomRoot: r.root, targets: RP.targets });
   listenTaps(renderer.domElement, (x, y) => {
     if (suppressPointerId !== null) return;
+    if (tapParcel(x, y) || tapBird(x, y)) return;
     onTap(hitTest(x, y), { x, y, showMenu: true });
   });
   listenPet(renderer.domElement, hitTest.onBody, () => { audio.playPet(); director?.pet?.(); });
@@ -1186,16 +1459,18 @@ Promise.all([
     if (!actionQueueEl) return;
     const queued = actionQueue.list();
     actionQueueEl.textContent = '';
-    if (!userAction && !queued.length) {
+    // on the way in there is nothing left to call off
+    const active = walks?.returning ? null : userAction;
+    if (!active && !queued.length) {
       actionQueueEl.hidden = true;
       return;
     }
     actionQueueEl.hidden = false;
-    if (userAction) {
+    if (active) {
       const chip = document.createElement('div');
       chip.className = 'aq-chip active';
       const lbl = document.createElement('span');
-      lbl.textContent = userAction.item.label;
+      lbl.textContent = active.item.label;
       const cancel = document.createElement('button');
       cancel.type = 'button';
       cancel.className = 'aq-cancel';
@@ -1203,9 +1478,11 @@ Promise.all([
       cancel.textContent = '×';
       cancel.addEventListener('click', (e) => {
         e.stopPropagation();
-        finishUserAction({ grantBuff: false });
+        if (active.item.kind === 'outing') walks.cancel();
+        else if (active.item.kind === 'parcel') deliveries.cancel();
+        else finishUserAction({ grantBuff: false });
       });
-      chip.append(lbl, cancel);
+      chip.append(lbl, ...(active.item.kind !== 'parcel' || deliveries.canCancel ? [cancel] : []));
       actionQueueEl.append(chip);
     }
     for (const q of queued) {
@@ -1228,7 +1505,7 @@ Promise.all([
   };
   renderActionQueueFn = renderActionQueue;
 
-  const runActivityNow = (item) => {
+  const runActivityNow = (item, said = null) => {
     const actList = roles.ways.get(item.activity) ?? [];
     const targetAct = item.kind === 'wake'
       ? (actList[0] ?? roles.ways.get('wakeUp')?.[0] ?? null)
@@ -1239,7 +1516,7 @@ Promise.all([
     autonomySystem?.scheduleNext();
     const hour = effectiveHour();
     const ctx = conditionContext(hour, targetAct.id, targetAct.way);
-    const line = pickLine(item.lines, ctx);
+    const line = said ?? pickLine(item.lines, ctx);
     if (previewMinute === null) {
       moodSystem.recordActivity(targetAct.id, targetAct.way);
       if (item.buff) moodSystem.addBuff(item.buff);
@@ -1256,25 +1533,65 @@ Promise.all([
   const finishUserAction = () => {
     if (!userAction) return false;
     userAction = null;
-    const next = actionQueue.shift();
-    if (next) {
-      runActivityNow(next);
-      return true;
+    let refused = null;
+    for (let next = actionQueue.shift(); next; next = actionQueue.shift()) {
+      if (next.kind !== 'outing') {
+        runActivityNow(next, refused);
+        return true;
+      }
+      if (walks.start(next)) return true;
+      refused = 'お散歩はまた今度ね';
     }
     renderActionQueue();
     autonomySystem?.scheduleNext();
     lastKey = '';
     update();
+    // after update(): until it sets off, the character may still be out of sight
+    if (refused) director.sayText(refused);
     return true;
   };
   finishUserActionFn = finishUserAction;
+
+  // what a memory's lines are judged against when one is asked for: the same for the button and for its press
+  const askContext = () => conditionContext(effectiveHour(), placedAct?.id, placedAct?.way);
+  const askItems = (hit) => (hit.kind === 'target' && BP.memories?.ask && !director.asleep && !director.away && memories?.askable(hit.id, today(), askContext())
+    ? [{ id: 'memories.ask', kind: 'askMemory', label: BP.memories.ask.label }]
+    : []);
 
   const chooseAction = (id) => {
     const item = currentMenuItems.find((x) => x.id === id);
     const hit = currentMenuHit;
     if (!item) return false;
+    if (item.kind === 'outing') {
+      showMenuItems(BP.outings.places.map((p) => ({ id: p.id, label: p.label, kind: 'place' })));
+      return true;
+    }
     closeActionMenu();
+    if (item.kind === 'bird') {
+      if (!birds?.call()) return false;
+      audio.playTap();
+      logEvent(item.label, 'user');
+      return true;
+    }
+    if (item.kind === 'place') {
+      if (!walks.offered()) return false;
+      const walk = walks.itemOf(item.id);
+      if (!userAction) return walks.start(walk);
+      if (actionQueue.enqueue(walk)) return true;
+      director.sayText('いま予定がいっぱいだよ');
+      return false;
+    }
     const ctx = conditionContext(effectiveHour(), placedAct?.id, placedAct?.way);
+    if (item.kind === 'askMemory') {
+      const m = memories.ask(hit.id, today(), ctx, memoryRandom, BP.memories);
+      if (!m) return false;
+      audio.playTap();
+      hideCard();
+      director.sayText(memories.line(m, ctx, memoryRandom), { clip: BP.memories.ask.clip ?? null, point: hit.point });
+      // after the line: the card keeps clear of where it stands
+      showCard(m, hit.point, besideFurniture(hit));
+      return true;
+    }
     if (item.kind === 'pet') {
       audio.playPet();
       director.pet();
@@ -1332,25 +1649,8 @@ Promise.all([
   };
   chooseActionFn = chooseAction;
 
-  const openActionMenu = (hit, x, y) => {
-    if (!BP.interactions || !actionMenu || !actionMenuList) return false;
-    const liveAct = userAction?.act ?? placedAct ?? currentAct();
-    const ctx = conditionContext(effectiveHour(), liveAct?.id, liveAct?.way);
-    const items = resolveActions({
-      config: BP.interactions,
-      hit,
-      ctx,
-      asleep: isAsleepAct(liveAct),
-      roles,
-    });
-    if (!items.length) return false;
-    closePanels();
-    currentMenuHit = hit;
+  const showMenuItems = (items) => {
     currentMenuItems = items;
-    const title = isAsleepAct(liveAct)
-      ? 'すやすや…'
-      : (hit.kind === 'character' ? (I.name ?? 'Jolly') : (RP.targetsLabel?.[hit.id] ?? 'できること'));
-    actionMenuTitle.textContent = title;
     actionMenuList.textContent = '';
     for (const item of items) {
       const btn = document.createElement('button');
@@ -1364,6 +1664,32 @@ Promise.all([
       });
       actionMenuList.append(btn);
     }
+  };
+
+  const openActionMenu = (hit, x, y) => {
+    if (!BP.interactions || !actionMenu || !actionMenuList) return false;
+    // where an invited walk took the character there is nobody to ask
+    if (hit.kind === 'character' && director.away && userAction) return false;
+    const liveAct = userAction?.act ?? placedAct ?? currentAct();
+    const ctx = conditionContext(effectiveHour(), liveAct?.id, liveAct?.way);
+    const items = resolveActions({
+      config: BP.interactions,
+      hit,
+      ctx,
+      asleep: isAsleepAct(liveAct),
+      roles,
+      outing: walks?.offered(isAsleepAct(liveAct)) ?? false,
+      bird: birds?.offered(isAsleepAct(liveAct)) ?? false,
+      extra: askItems(hit),
+    });
+    if (!items.length) return false;
+    closePanels();
+    currentMenuHit = hit;
+    const title = isAsleepAct(liveAct)
+      ? 'すやすや…'
+      : (hit.kind === 'character' ? (I.name ?? 'Jolly') : (RP.targetsLabel?.[hit.id] ?? 'できること'));
+    actionMenuTitle.textContent = title;
+    showMenuItems(items);
     actionMenu.hidden = false;
     const rect = actionMenu.getBoundingClientRect();
     const left = Math.min(window.innerWidth - rect.width - 12, Math.max(12, x + 12));
@@ -1492,7 +1818,7 @@ Promise.all([
       }
     }
     diaryEl.textContent = '';
-    const entries = [...shownMemories, ...shownKeepsakes.map((k) => ({ date: k.date, place: k.name, text: k.text }))];
+    const entries = [...(memories?.recent(...recallArgs()) ?? []), ...(shelf?.items() ?? []).map((k) => ({ date: k.date, place: placeOfKeepsake(k), text: k.text }))];
     if (!entries.length) {
       const empty = document.createElement('div');
       empty.className = 'diary-item';
@@ -1504,7 +1830,7 @@ Promise.all([
         box.className = 'diary-item';
         const meta = document.createElement('div');
         meta.className = 'diary-meta';
-        meta.textContent = `${e.date}・${e.place}`;
+        meta.textContent = [e.date, e.place].filter(Boolean).join('・');
         const body = document.createElement('div');
         body.textContent = e.text;
         box.append(meta, body);
@@ -1599,25 +1925,24 @@ Promise.all([
   });
 
   // Pack-driven camera shortcuts for points of interest (hidden if the room pack omits them).
-  const bindShortcut = (id, pos, look) => {
+  // view(): { position, target, offset } as the window is at the click
+  const bindShortcut = (id, view) => {
     const btn = document.getElementById(id);
-    if (!btn || !pos || !look) return;
+    if (!btn) return;
     btn.hidden = false;
-    btn.addEventListener('click', () => { closeUp = false; goTo(pos, look, 0, false); });
+    btn.addEventListener('click', () => { closeUp = false; const v = view(); goTo(v.position, v.target, v.offset, false); });
   };
+  const fixed = (position, target) => () => ({ position, target, offset: 0 });
   const winAnchor = RP.lights?.window?.anchor && r.anchors[RP.lights.window.anchor];
   if (winAnchor) {
     const wp = winAnchor.getWorldPosition(new THREE.Vector3());
-    bindShortcut('view-window', new THREE.Vector3(wp.x - 2.65, wp.y + 0.08, wp.z + 0.85), new THREE.Vector3(wp.x + 0.35, wp.y - 0.14, wp.z));
+    bindShortcut('view-window', fixed(new THREE.Vector3(wp.x - 2.65, wp.y + 0.08, wp.z + 0.85), new THREE.Vector3(wp.x + 0.35, wp.y - 0.14, wp.z)));
   }
   if (RP.photos?.board?.at) {
     const [px, py, pz] = RP.photos.board.at;
-    bindShortcut('view-photos', new THREE.Vector3(px, py + 0.14, pz + 1.85), new THREE.Vector3(px, py, pz));
+    bindShortcut('view-photos', fixed(new THREE.Vector3(px, py + 0.14, pz + 1.85), new THREE.Vector3(px, py, pz)));
   }
-  if (RP.keepsakes?.board?.at) {
-    const [kx, ky, kz] = RP.keepsakes.board.at;
-    bindShortcut('view-keepsakes', new THREE.Vector3(kx, ky + 0.28, kz + 1.26), new THREE.Vector3(kx, ky, kz));
-  }
+  if (RP.keepsakes?.board?.at) bindShortcut('view-keepsakes', shelfView);
   if (RP.stage) {
     controls.enableRotate = false;
     controls.enablePan = false;
@@ -1693,6 +2018,7 @@ function animate() {
       brokeAfterLoad(err);
     }
   }
+  birds?.update(dt);
   if (camGoal.active && !RP.stage) {
     const k = 1 - Math.exp(-dt / 0.16);
     camera.position.lerp(camGoal.pos, k);

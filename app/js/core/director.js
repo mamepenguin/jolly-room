@@ -4,6 +4,7 @@ import { makeWalker } from './locomotion.js';
 import { holds, checkCondition } from './rules.js';
 import { idleOffset } from './motion.js';
 import { holdsOf } from './roles.js';
+import { makeUnwrap } from './unwrap.js';
 import { reachBend } from './reach.js';
 import { resolveTemplate } from './clock.js';
 import { makeLinger, checkLinger } from './linger.js';
@@ -47,6 +48,7 @@ import { makeLayers, checkLayers } from './layers.js';
 //   bubbleSeconds: s
 // behaviour pack "memories" (with a memory pack, memory.js):
 //   fit: how many times likelier a memory that fits the moment comes to mind
+//   old: 0-1, how often the talk brings up an older memory   keep: how many times likelier a kept one
 //   talk: { activities: [id], every: [s, s], chance: 0-1, quiet: s }   now and then, in these
 //         activities, a line of a memory; not within `quiet` s of another line
 //   visit: { errand, activities: [id], every: [s, s], chance: 0-1 }   now and then the errand to the
@@ -54,6 +56,8 @@ import { makeLayers, checkLayers } from './layers.js';
 //   gestures: { name: clip }   the moves memories name
 //   tap: { clip?, skip?: [id] }   a tapped photo: it turns to it and says a line of it, but not in
 //         the `skip` activities (asleep)
+//   ask: { label, clip? }   the button, in the menu of furniture with a memory, that asks for it
+// An anniversary of the memory pack is said in the talk activities, awake, after talk.quiet of quiet.
 // A line is "text" or { text, when }.
 // An activity with "away" puts the character out of sight at its place until the next one starts.
 
@@ -149,6 +153,15 @@ export function checkMotion({ behavior, character, room, channels, places }) {
     if (!Array.isArray(R.odds) || R.odds.some((o) => !(o?.chance >= 0 && o.chance <= 1))) throw new Error(`${where}: ${at}.odds is a list of { when, chance 0-1 }`);
     R.odds.forEach((o, i) => condition(o.when, `${where}: ${at}.odds[${i}]`));
   }
+  if (M.walk.steps) {
+    for (const k of ['angle', 'time']) positive(M.walk.steps[k], `motion.walk.steps.${k}`);
+    num(M.walk.steps.lift, 'motion.walk.steps.lift', 0);
+  }
+  if (M.walk.door) {
+    for (const k of ['speed', 'reach']) positive(M.walk.door[k], `motion.walk.door.${k}`);
+    pair(M.walk.door.fold, 'motion.walk.door.fold');
+  }
+  if (M.walk.quilt) for (const k of ['reach', 'step', 'seat', 'back']) if (k !== 'back' || M.walk.quilt.back !== undefined) positive(M.walk.quilt[k], `motion.walk.quilt.${k}`);
   if (M.walk.join) {
     for (const k of ['lead', 'turnRate', 'slide', 'headTurn']) positive(M.walk.join[k], `motion.walk.join.${k}`);
     num(M.walk.join.lean, 'motion.walk.join.lean', 0);
@@ -207,6 +220,8 @@ export function checkMotion({ behavior, character, room, channels, places }) {
   if (MB) {
     const at = (k) => `memories.${k}`;
     positive(MB.fit, at('fit'));
+    if (MB.old !== undefined && !(MB.old >= 0 && MB.old <= 1)) throw new Error(`${where}: ${at('old')} is 0-1`);
+    if (MB.keep !== undefined && !(MB.keep >= 1)) throw new Error(`${where}: ${at('keep')} is 1 or more`);
     const acts = (list, k) => { if (!Array.isArray(list) || list.some((id) => !ids.includes(id))) throw new Error(`${where}: ${at(k)} is a list of activity ids`); };
     const chance = (v, k) => { if (!(v >= 0 && v <= 1)) throw new Error(`${where}: ${at(k)} is 0-1`); };
     if (MB.talk) {
@@ -223,6 +238,10 @@ export function checkMotion({ behavior, character, room, channels, places }) {
     for (const [g, c] of Object.entries(MB.gestures)) clips(c, at(`gestures.${g}`));
     if (MB.tap?.clip !== undefined) clips(MB.tap.clip, at('tap.clip'));
     if (MB.tap?.skip !== undefined) acts(MB.tap.skip, 'tap.skip');
+    if (MB.ask !== undefined) {
+      if (typeof MB.ask.label !== 'string' || !MB.ask.label.trim() || (MB.ask.clip !== undefined && typeof MB.ask.clip !== 'string')) throw new Error(`${where}: ${at('ask')} is { label, clip? }`);
+      if (MB.ask.clip !== undefined) clips(MB.ask.clip, at('ask.clip'));
+    }
   }
 }
 
@@ -231,12 +250,16 @@ const CAREFUL = { 'body.roll': 0.5, 'body.yaw': 0.5, 'body.y': 0.6 };
 
 /**
  * memories (optional, with a memory pack): what the core recalls for it
- *   { random, any(), talk(ctx) → line | null, visit(ctx) → { id, point, line, clips } | null }
+ *   { random, any(), talk(ctx) → line | null, visit(ctx) → { id, point, line, clips } | null,
+ *     anniversary() → line | null }
  */
 export function makeDirector({ behavior, character, arms = null, rig, props, group, room, camera, bubble, random, flowRandom = random, conditionContext, memories = null, clockNow = null, mood = null, onEvent = null }) {
   const M = behavior.motion, X = behavior.reactions;
   const MB = memories && behavior.memories;
-  const pose = (ch, dt) => { rig.apply(ch, dt); props?.apply(ch); };
+  // a thing given to a hand is where it was made until the hand is posed
+  let unseen = null;
+  const unveil = () => { if (unseen) unseen.object.visible = true; unseen = null; };
+  const pose = (ch, dt) => { rig.apply(ch, dt); props?.apply(ch); if (dt !== undefined) unveil(); };
   const rest = () => pose({});
   // clips that hold a prop: what they pick up they put down only at their end
   const holdTracks = Object.keys(M.props ?? {}).map((p) => `${p}.hold`);
@@ -246,6 +269,8 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
   const busy = () => holding.has(anim.action);
   let bindLater = null;   // the activity whose props to bind once the prop in hand is put back
   let errand = null;     // { name, stage: 'out' | 'use' | 'back' } on an errand of the activity
+                         // or, coming in (bring): { bring, stage: 'in' | 'hello' | 'story' | 'out' | 'there' | 'show' | 'turn' | 'put' | 'done' }
+  let off = false;       // come in and not yet on the way to the activity: at its place no longer, though it is an away one
   let deferred = null;   // { act, then }: a goTo waiting for a held prop to be put down
   const linger = makeLinger({ random });
   const anim = makeAnimator(M.clips, rig.restOf, rig.tied, (mark) => { linger.mark(mark); log('mark', mark); });
@@ -271,6 +296,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
   const lastLine = new Map();
   let lastSaid = -Infinity;
   let nextTalk = null, nextVisit = null;   // memories: when to think of saying or visiting next
+  let nextAnniversary = 0;                 // and not before when to say another anniversary
   const head = character.anchors[character.pack.rig.head];
 
   const smooth = (x) => { const u = Math.max(0, x); return u * u * (3 - 2 * u); };
@@ -303,10 +329,11 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     const fresh = ok.length > 1 ? ok.filter((l) => l !== lastLine.get(key)) : ok;
     const line = fresh[Math.floor(random() * fresh.length)];
     lastLine.set(key, line);
-    return clockNow ? resolveTemplate(line, clockNow) : line;
+    return line;
   };
-  const say = (text) => {
-    if (!text) return;
+  const say = (line) => {
+    if (!line) return;
+    const text = clockNow ? resolveTemplate(line, clockNow) : line;
     bubble.show(text, (v) => head.getWorldPosition(v), X.bubbleSeconds ?? 3, t);
     lastSaid = t;
     log('line', text);
@@ -459,8 +486,9 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
   // an errand: walk to its place, play its clip, walk back to the activity's place; the memories'
   // errand also looks at a photo, says its line and plays its moves after the clip
   // the arm that has let go of what the other carries alone
+  const alone = () => errand && (errand.single ?? M.errands?.[errand.name]?.carry);
   const freed = (k) => {
-    const P = M.props?.[errand && M.errands[errand.name].carry];
+    const P = M.props?.[alone()];
     return Boolean(P?.single) && /^(arm|elbow)/.test(k) && !k.split('.')[0].endsWith(P.single.hand);
   };
   // `then` once what is carried is stowed (or out again, with `out`)
@@ -473,22 +501,28 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     };
     mine.wait();
   }
-  function startErrand(name) {
+  // see: { at, yaw, clip } something to look at there until watchEnd(), instead of the errand's clip; clip: played first
+  function startErrand(name, see = null) {
     const E = M.errands[name];
     // an errand that more places can take goes to one the character is not at
     const others = (E.places ?? [E.place]).filter((p) => p !== activity.place);
     const place = others.length > 1 ? others[Math.floor(random() * others.length)] : others[0] ?? E.place;
-    const mine = { name, stage: 'out', place, carry: Boolean(E.carry), home: goBack };
+    const mine = { name, stage: 'out', place, carry: Boolean(E.carry), home: goBack, see };
     errand = mine;
     from = activity;
     walking = true;
     nextAction = nextRandom = Infinity;
     log('errand', name);
-    stowed(mine, false, () => walker.goTo({ place, pose: E.pose, back: E.back }, () => {
+    stowed(mine, false, () => walker.goTo({ place, pose: E.pose, back: E.back, ...(see && { yaw: see.yaw(place) }) }, () => {
       if (errand !== mine) return;
       walking = false;
       mine.stage = 'use';
       anim.setBase(E.loop ?? null);
+      if (see) {
+        if (mine.over) { mine.home(); return; }
+        if (M.clips[see.clip]) answer(see.clip, 'memory');
+        return;
+      }
       const recall = MB?.visit?.errand === name ? memories.visit(ctx()) : null;
       if (recall) {
         const length = [E.clip, ...recall.clips].reduce((s, c) => s + M.clips[c].length, 0);
@@ -521,9 +555,79 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
         settle();
         if (deferred || bindLater) release();
       };
-      stowed(mine, false, () => walker.goTo({ place: activity.place, pose: activity.pose }, () => {
+      stowed(mine, false, () => walker.goTo(spotFor(activity), () => {
         if (errand === mine) stowed(mine, true, home);
       }, { held: mine.carry }));
+      hands();
+    }
+  }
+  const bubbleFor = X.bubbleSeconds ?? 3;
+  function carryTo(mine, goal, then) {
+    attention = null;
+    walking = true;
+    walker.goTo(goal, () => {
+      if (errand !== mine) return;
+      walking = false;
+      then();
+    }, { held: true });
+    hands();
+  }
+  // brings a thing in: see bring() below
+  function updateBring() {
+    const mine = errand;
+    if (!mine?.bring) return;
+    const { to } = mine;
+    const walkTo = (goal, then) => carryTo(mine, goal, then);
+    if (mine.step) mine.step();
+    else if (mine.stage === 'in') {
+      if (mine.entering) return;
+      mine.entering = true;
+      // on to the shelf from the door as it stands there; else round to whoever is told of it
+      walkTo(to?.place ? { place: mine.from.place, pose: mine.from.pose } : mine.from, () => { mine.stage = 'hello'; });
+    } else if (!to && mine.stage === 'hello' && t >= mine.next) {
+      mine.stage = 'story';
+      say(mine.lines[1]);
+      mine.next = t + (mine.lines[1] ? bubbleFor : 0);
+    } else if (!to) {
+      if (mine.stage === 'story' && t >= mine.next) mine.stage = 'done';
+      else if (mine.stage !== 'done') return;
+    } else if (mine.stage === 'hello' && t >= mine.next && to.place) {
+      mine.stage = 'out';
+      log('walk', 'bring');
+      walkTo({ ...to, ...to.show }, () => { mine.stage = 'there'; });
+    } else if (mine.stage === 'there' || (mine.stage === 'hello' && t >= mine.next)) {
+      mine.stage = 'show';
+      lookAt(camera.position, M.clips[mine.show].length);
+      say(mine.lines[1]);
+      mine.next = t + M.clips[mine.show].length;
+      playOver(mine.show, 'gesture');
+    } else if (mine.stage === 'show' && t >= mine.next && !anim.gesturing) {
+      if (to.place && !to.pop) {
+        mine.stage = 'turn';
+        walkTo(to, () => { mine.stage = 'put'; anim.release(); });
+      } else {
+        anim.cut();
+        mine.stage = 'done';
+      }
+    }
+    if (mine.stage === 'done') {
+      if (to) props.setDown(mine.slot);
+      errand = null;
+      log('back', 'bring');
+      if (mine.then) {
+        off = true;
+        mine.then();
+        return;
+      }
+      // what waited for the hands to be empty goes first; else back to where the activity is done
+      if (deferred) return;
+      from = activity;
+      walking = true;
+      walker.goTo(spotFor(activity), () => {
+        walking = false;
+        show(activity);
+        settle();
+      });
       hands();
     }
   }
@@ -539,12 +643,17 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     playOver(name, 'gesture', () => { mine.next = t + between(E.every); });
   }
   // a thing in hand is put down where it was taken: home with it first
-  const letGo = () => { if (errand?.carry) { if (errand.stage !== 'back') { anim.dropGesture(); errand.home(); } } else release(); };
+  // (what is being brought in is on its way to where it is put down already)
+  const letGo = () => { if (errand?.bring) return; if (errand?.carry) { if (errand.stage !== 'back') { anim.dropGesture(); errand.home(); } } else release(); };
   // ends an errand where it is; `home` puts the character back at the activity's place
   function dropErrand(home) {
     if (!errand) return;
+    unveil();
+    // what was being brought in is where it was going at once
+    if (errand.bring) { if (errand.cut) errand.cut(); else if (errand.to) props.setDown(errand.slot); show(activity); }
+    if (errand.see) attention = null;
     errand = null;
-    if (home) { walker.place({ place: activity.place, pose: activity.pose }); walking = false; }
+    if (home) { walker.place(spotFor(activity)); walking = false; }
   }
 
   function settle(instant = false) {
@@ -554,6 +663,9 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     nextRandom = t + between(M.random.every);
   }
 
+  // where an activity is done, as a goal of the walk: an away one beyond the door there, if it opens
+  const inBed = new Set(Object.entries(room.pack.states ?? {}).filter(([, s]) => s.show?.includes('Prop_Duvet_Sleep')).map(([n]) => n));
+  const spotFor = (act, pose = act.pose) => ({ place: act.place, pose, outside: Boolean(act.away), covered: pose === act.pose && Boolean(act.roomState?.some((s) => inBed.has(s))) });
   // out of sight at an away activity's place; back in sight on setting off
   const show = (act) => { group.visible = !act?.away; };
   // the hands leave what they do when the walker says so, and begin what is next as early
@@ -563,14 +675,14 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     if (now === 'free') anim.setBase(null);
     else if (now === 'settle') anim.setBase(activity.motion.loop, false, activity.arms ?? null);
   }
-  const away = () => Boolean(activity?.away) && !walking && !walker.moving && !deferred;
+  const away = () => Boolean(activity?.away) && !off && !walking && !walker.moving && !deferred && !errand?.bring;
 
   function arrived() {
     walking = false;
     show(activity);
     log('arrive', activity.id);
     settle();
-    const a = activity.arrive ?? X.arrive?.[activity.id];
+    const a = !activity.quiet && (activity.arrive ?? X.arrive?.[activity.id]);
     if (a && random() < (a.chance ?? 1)) say(lineFrom(`arrive:${activity.id}`, a.lines));
     onArrive?.(activity);
   }
@@ -589,6 +701,15 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
   const betweenM = ([a, b]) => a + memories.random() * (b - a);
   function recallNow() {
     const id = activity.id;
+    // said once: not while nobody is there to say it
+    if (MB.talk && t >= nextAnniversary && MB.talk.activities.includes(id) && !asleep() && !away() && !bubble.text && t - Math.max(0, lastSaid) >= (MB.talk.quiet ?? 0)) {
+      const line = memories.anniversary();
+      if (line !== null) {
+        nextAnniversary = t + betweenM(MB.talk.every);
+        say(line);
+        log('memory', 'anniversary');
+      }
+    }
     if (MB.talk) {
       nextTalk ??= t + betweenM(MB.talk.every);
       if (t >= nextTalk) {
@@ -621,7 +742,14 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     get errandPlace() { return errand?.place ?? null; },
     /** Out of sight at an away activity. */
     get away() { return away(); },
+    /** Come in by bring() with "then", and standing where that ended. */
+    get off() { return off; },
+    get asleep() { return asleep(); },
     get segment() { return walker.segment; },
+    /** What it does at the door (doorway.js), or null. */
+    get doorStage() { return walker.stage; },
+    /** What it does with the quilt (bedding.js), or null. */
+    get bedStage() { return walker.bedding; },
     get running() { return walker.running; },
     get action() { return anim.action; },
     /** The gesture over the action. */
@@ -641,6 +769,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     place(act, poseName) {
       activity = act;
       walking = false;
+      off = false;
       deferred = null;
       if (errand) dropErrand(false);
       twitch.t = -1;
@@ -651,7 +780,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       armLinger(act);
       props?.bind(act.bind);
       bindLater = null;
-      walker.place({ place: act.place, pose: poseName });
+      walker.place(spotFor(act, poseName));
       show(act);
       settle(true);
     },
@@ -665,6 +794,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
         return;
       }
       deferred = null;
+      off = false;
       if (errand) { dropErrand(false); walking = false; }
       if (!walking) from = activity;
       const leaving = activity;
@@ -673,7 +803,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       props?.bind(act.bind);
       bindLater = null;
       if (frozen) {
-        walker.place({ place: act.place, pose: act.pose });
+        walker.place(spotFor(act));
         show(act);
         log('arrive', act.id);
         settle();
@@ -688,9 +818,9 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       group.visible = true;
       walking = true;
       log('walk', act.id);
-      const l = leaving && X.leave?.[leaving.id];
+      const l = leaving && !leaving.quiet && X.leave?.[leaving.id];
       if (l && (wasAway || !leaving.away) && random() < (l.chance ?? 1)) say(lineFrom(`leave:${leaving.id}`, l.lines));
-      walker.goTo({ place: act.place, pose: act.pose }, arrived, { run: inHurry(leaving, act) });
+      walker.goTo(spotFor(act), arrived, { run: inHurry(leaving, act) });
       hands();
     },
     /** Ends a walk at once and stops every motion until thaw(); the character is at rest. */
@@ -710,7 +840,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     },
     thaw() { frozen = false; },
     set paused(v) { paused = v; },
-    set quiet(v) { quiet = v; if (v) { follow?.reset(); flow?.reset(); layers.cut(); if (busy()) anim.cut(); else anim.stop(); } },
+    set quiet(v) { quiet = v; if (v) { if (errand?.bring) { dropErrand(true); anim.cut(); } follow?.reset(); flow?.reset(); layers.cut(); if (busy()) anim.cut(); else anim.stop(); } },
     /** The same activity at another hour, or a new one at the same place: no walk. */
     setActivity(act) {
       if (deferred) { deferred.act = act; return; }
@@ -724,6 +854,10 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       if (!walker.moving) settle();
     },
     get frozen() { return frozen; },
+    /** Outside, with the door shut: what is brought comes in through it. */
+    get outside() { return walker.outside; },
+    /** Whether the door before this place is gone through: where nobody fits, one is out of sight there instead. */
+    goesOut(place) { return walker.goesOut(place); },
     finishWalk() {
       const d = deferred, away = Boolean(errand);
       deferred = null;
@@ -735,6 +869,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     },
     play(name) {
       // a kept prop cannot fade out with its clip: it goes back first
+      if (errand?.bring) { dropErrand(true); anim.cut(); }
       if (lingering()) anim.cut();
       playAction(name, 'play');
     },
@@ -744,6 +879,94 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       if (walker.moving || errand || deferred) return;
       if (M.errands[name].carry) { if (keeping()) { anim.dropGesture(); startErrand(name); } } else if (!busy()) { anim.stop(); startErrand(name); }
     },
+    /**
+     * Appears at `from` (a goal of the walk, as `to` is), or comes in there through the door it went out by, with `prop` in the hand of the slot, says lines[0], shows
+     * it to `to`, first as `to.show` ({ side, yaw }) has it for showing it with the gesture `show` and lines[1], then
+     * sets it down there and walks back to where the activity is done. With `to.place` null there is no such place: it is shown where
+     * one appears and is at `to.rest` at once; `to.pop` shows it before the place and then has it at `to.rest` at once.
+     * `clip` takes and puts down a prop of the slot and has "keep": it begins there, and its end is
+     * how the thing gets to `to.rest` ({ position, quaternion }), where it stays. `to`: a goal of the walk
+     * (locomotion.js goTo), with `reach` ({ lift, out, pitch, yaw }) that the clip's putting down is bent toward and
+     * `clear` m the thing rises on its way from the hand. Without `prop` nothing is carried: lines[0] and then
+     * lines[1] are said where one appears. With `then` there is no walk back: it is called instead, and what comes
+     * next is a walk from where one stands. False when something else is under way.
+     */
+    bring({ from: start, to = null, slot, prop = null, clip, show: gesture, lines, then = null }) {
+      if (frozen || paused || quiet || walker.moving || errand || deferred || (busy() && !keeping())) return false;
+      anim.cut();
+      linger.cut();
+      flow?.reset();
+      layers.cut();
+      follow?.reset();
+      attention = null;
+      anim.setBase(prop ? null : activity.motion.loop, true);
+      const enters = walker.outside;
+      if (!enters) walker.place(start);
+      group.visible = !enters;
+      off = false;
+      const mine = { bring: true, name: 'bring', stage: enters ? 'in' : 'hello', from: start, carry: Boolean(prop), place: to?.place ?? null, slot, to, show: gesture, lines, then, next: t + bubbleFor };
+      errand = mine;
+      nextAction = nextRandom = Infinity;
+      walking = false;
+      if (prop) {
+        prop.rest = { position: to.rest.position, quaternion: to.rest.quaternion };
+        prop.clear = to.clear ?? 0;
+        unseen = prop;
+        props.give(slot, prop);
+        anim.play(clip, (done) => { if (done && errand === mine) mine.stage = 'done'; },
+          reachBend(M.clips[clip], to.reach ? { [slot]: to.reach } : {}, armsOf), { keep: true, kept: true });
+      }
+      log('errand', 'bring');
+      if (enters) updateBring(); else lookAt(camera.position, bubbleFor);
+      group.visible = true;
+      say(lines[0]);
+      return true;
+    },
+    /**
+     * Appears with a parcel, or comes in through the door with it, sets it down, and opens it when asked (openParcel)
+     * or `wait` s later; then shows what was in it and sets that on the shelf (unwrap.js).
+     * @param from  where one comes in, a goal of the walk
+     * @param box   { slot, prop, clip: holds it from its "keep" on, tuck: has it under one arm, loop: once it stands there, open, pack: gestures, to: a goal with "rest" }
+     * @param card  { slot, prop, clip, show, reach: the hand's in the box, to: as bring() has it }
+     * @param lines { guess, open }
+     * @param opens called as it begins to be opened: from then on, broken off, what was in it is on the shelf
+     */
+    deliver({ from: start, box, card, lines, wait, opens = null, then = null }) {
+      if (frozen || paused || quiet || walker.moving || errand || deferred || (busy() && !keeping())) return false;
+      anim.cut();
+      linger.cut();
+      flow?.reset();
+      layers.cut();
+      follow?.reset();
+      attention = null;
+      anim.setBase(null, true);
+      const enters = walker.outside;
+      if (!enters) walker.place(start);
+      off = false;
+      nextAction = nextRandom = Infinity;
+      walking = false;
+      const mine = makeUnwrap({
+        clips: M.clips, anim, props, now: () => t, say, lookAt, viewer: camera, bubble: bubbleFor, walk: carryTo,
+        over: (name, done) => playOver(name, 'gesture', (ended) => { if (ended && errand === mine) done?.(); }),
+        hold: (name, reaches, done) => anim.play(name, (ended) => { if (ended && errand === mine) done(); }, reachBend(M.clips[name], { [card.slot]: reaches }, armsOf), { keep: true }),
+      }, { from: start, box, card, lines, wait, opens, then }, enters);
+      errand = mine;
+      box.prop.rest = { position: box.to.rest.position, quaternion: box.to.rest.quaternion };
+      unseen = box.prop;
+      props.give(box.slot, box.prop);
+      anim.play(box.clip, (ended) => { if (ended && errand === mine) { anim.setBase(box.loop); mine.down(); } }, null, { keep: true, kept: true });
+      if (enters) anim.stow(box.tuck, true);
+      group.visible = true;
+      log('errand', 'deliver');
+      updateBring();
+      return true;
+    },
+    /** Opens the parcel that was brought in; false when there is none, or it is open. */
+    openParcel() { if (!errand?.open || errand.opened) return false; errand.open(); return true; },
+    /** Has the parcel on the floor folded away unopened; false when none waits there. */
+    dismissParcel() { if (!errand?.waiting) return false; errand.leave(); return true; },
+    /** The parcel is on the floor and waits to be opened. */
+    get parcelWaits() { return Boolean(errand?.waiting); },
     /** Starts the memories' errand now (tests); false when it cannot. */
     visitPhotos() {
       if (!MB?.visit || walker.moving || errand || deferred || busy() || away()) return false;
@@ -776,6 +999,38 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       onEvent?.('recall');
       say(line);
       return true;
+    },
+    /** Gone to look at something by watch(), until it turns back. */
+    get watching() { return Boolean(errand?.see) && errand.stage !== 'back' && !errand.over; },
+    /**
+     * Looks at something that moves: at() gives where it is. With `errand` it goes to the place of that errand of
+     * motion.errands first, turned by yaw(place), and looks until watchEnd(); without, from where it is for `seconds`.
+     * `clip` is played as it begins to look. False when it cannot now; what it holds it puts down, to be asked again.
+     */
+    watch(at, { errand: name = null, yaw = () => undefined, clip = null, seconds = 3 } = {}) {
+      if (away() || off || frozen || paused || quiet || asleep() || walker.moving || errand || deferred) return false;
+      if (name && M.errands?.[name]) {
+        if (keeping()) { release(); return false; }
+        if (busy()) return false;
+        anim.stop();
+        startErrand(name, { at, yaw, clip });
+        return true;
+      }
+      if (busy() && !keeping()) return false;
+      lookAt(at(), seconds);
+      attention.at = at;
+      if (M.clips[clip]) answer(clip, 'memory');
+      return true;
+    },
+    /** Enough of what is watched: `clip`, if any, still looking after it, then back. */
+    watchEnd(clip = null) {
+      const mine = errand;
+      if (!mine?.see || mine.over || mine.stage === 'back') return;
+      if (mine.stage !== 'use') { mine.over = true; return; }
+      const alive = () => errand === mine && mine.stage === 'use' && !deferred && !frozen;
+      mine.over = true;
+      const home = () => { if (alive()) { attention = null; mine.home(); } };
+      if (M.clips[clip]) answer(clip, 'memory', home); else home();
     },
     /** Speaks a line with an optional reaction clip and gaze toward `point` or camera. */
     sayText(text, { clip = null, point = null, look = true } = {}) {
@@ -847,7 +1102,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       const still = busy() && (walker.moving || errand?.carry) ? leaves(anim.action, anim.action) : null;
       for (const [k, v] of Object.entries(walkCh)) {
         if (!still?.(k)) add(k, still && CAREFUL[k] ? v * CAREFUL[k] : v);
-        else if (freed(k)) add(k, v * Math.min(1, Math.max(0, ch[`${M.errands[errand.name].carry}.single`] ?? 0)));
+        else if (freed(k)) add(k, v * Math.min(1, Math.max(0, ch[`${alone()}.single`] ?? 0)));
       }
       const awake = !character.poseState.eyesClosed;
       const A = activity?.motion;
@@ -857,6 +1112,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
       const idle = !walker.moving && !quiet && !errand && !deferred;
       updateLinger(idle);
       updateCarry();
+      updateBring();
       if (idle) {
         updateFlow();
         if (t >= nextAction && !anim.action && !(flow && anim.gesturing)) {
@@ -921,8 +1177,11 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
         if (u >= 1) twitch.t = -1;
         else for (const c of twitch.which) add(c, (A?.twitch ?? 1) * E.amount * Math.sin(Math.PI * u) ** 2);
       }
+      // whatever else it looked at meanwhile, it turns back to what it came to see
+      if (errand?.see && errand.stage === 'use' && !attention) { lookAt(errand.see.at(), Infinity); attention.at = errand.see.at; }
       // turning toward what was tapped
       if (attention) {
+        if (attention.at) { const d = directionOf(attention.at()); attention.yaw = d.yaw; [attention.gx, attention.gy] = eyesTo(d); }
         attention.t += dt;
         const u = attention.t / attention.length;
         if (u >= 1) attention = null;
@@ -937,7 +1196,7 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
             for (const k of ['gaze.x', 'gaze.y']) if (k in ch) ch[k] *= 1 - w;
             look = [look[0] * (1 - w) + (attention.gx - body * GAZE_PER_RAD.yaw) * w, look[1] * (1 - w) + attention.gy * w];
           } else {
-            const w = Math.sin(Math.PI * Math.min(1, u * 1.6)) ** 2 * (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4);
+            const w = attention.length === Infinity ? smooth(Math.min(attention.t / 0.4, 1)) : Math.sin(Math.PI * Math.min(1, u * 1.6)) ** 2 * (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4);
             // lying, a yaw would roll the body over in bed
             if (!walker.moving && character.poseState.kind !== 'lie') add('body.yaw', yaw * w);
             ch['gaze.x'] = ch['gaze.x'] * (1 - w) + attention.gx * w;

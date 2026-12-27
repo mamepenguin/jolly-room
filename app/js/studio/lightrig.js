@@ -112,6 +112,7 @@ export class LightRig {
     this.file = file;
     this.blobs = new Map();
     this.textures = new Map();
+    this.coming = new Map();
     this.weights = {};
     this.goal = {};
     this.atlas = tier.atlas;
@@ -127,10 +128,13 @@ export class LightRig {
       uniform vec3 wL[${COMPOSE_MAX}];
       uniform float sL[${COMPOSE_MAX}];
       uniform vec2 share;
+      uniform sampler2D tSun;
+      uniform float told;
       vec3 dec(sampler2D t) { return pow(texture2D(t, vUv).rgb, vec3(2.2)); }
       void main() {
         vec3 sum = vec3(0.0), sun = vec3(0.0), c;
-        ${Array.from({ length: COMPOSE_MAX }, (_, i) => `c = dec(tL[${i}]) * wL[${i}]; sum += c; sun += c * sL[${i}] * smoothstep(share.x, share.y, max(c.r, c.g) / max(max(wL[${i}].r, wL[${i}].g), 1e-5));`).join('\n')}
+        float part = texture2D(tSun, vUv).r;
+        ${Array.from({ length: COMPOSE_MAX }, (_, i) => `c = dec(tL[${i}]) * wL[${i}]; sum += c; sun += c * sL[${i}] * mix(smoothstep(share.x, share.y, max(c.r, c.g) / max(max(wL[${i}].r, wL[${i}].g), 1e-5)), part, told);`).join('\n')}
         const vec3 k = vec3(0.2126, 0.7152, 0.0722);
         gl_FragColor = vec4(sum, clamp(dot(sun, k) / max(dot(sum, k), 1e-5), 0.0, 1.0));
       }`, {
@@ -138,6 +142,7 @@ export class LightRig {
       wL: { value: Array.from({ length: COMPOSE_MAX }, () => new THREE.Vector3()) },
       sL: { value: Array(COMPOSE_MAX).fill(0) },
       share: { value: new THREE.Vector2(0.10, 0.45) },
+      tSun: { value: blank }, told: { value: 0 },
     });
     const P = manifest.probes;
     this.P = P;
@@ -168,22 +173,37 @@ export class LightRig {
     for (let i = 0; i < raw.length; i++) this.probeSrc[i] = THREE.DataUtils.fromHalfFloat(raw[i]);
   }
 
-  /** The file of a layer; one that did not arrive is forgotten, so that the next to ask fetches it again. */
+  /** The picture of how much of a layer is the sun itself, by its name among the pictures; null where the room has none and it is guessed. */
+  #sun(name) { return this.layers[name]?.sun ? `${name} sun` : null; }
+
+  #address(name) {
+    const layer = name.replace(/ sun$/, '');
+    return this.file(layer === name ? this.layers[name].file : this.layers[layer].sun);
+  }
+
+  /** A picture of the light; one that did not arrive is forgotten, so that the next to ask fetches it again. */
   #blob(name) {
     if (!this.blobs.has(name)) {
-      const b = loadLayer(this.file(this.layers[name].file));
+      const b = loadLayer(this.#address(name));
       this.blobs.set(name, b);
       b.catch(() => this.blobs.delete(name));
     }
     return this.blobs.get(name);
   }
 
-  async #texture(name) {
+  /** The texture of a picture. Asked for again on its way it is the same one: the light is set twice as the page opens. */
+  #texture(name) {
     if (this.textures.has(name)) return this.textures.get(name);
+    if (!this.coming.has(name)) this.coming.set(name, this.#load(name).finally(() => this.coming.delete(name)));
+    return this.coming.get(name);
+  }
+
+  async #load(name) {
     const t = new THREE.Texture(await decode(await this.#blob(name)));
     t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false;
     t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-    t.userData.url = this.file(this.layers[name].file);
+    t.userData.url = this.#address(name);
+    if (name.endsWith(' sun')) t.format = THREE.RedFormat;
     await this.uploads.put(t);
     this.textures.set(name, t);
     return t;
@@ -193,7 +213,7 @@ export class LightRig {
    *  stands, and one after another, or they would hold up what the picture is waiting for. */
   async prefetch() {
     await this.lit;
-    for (const n of Object.keys(this.layers)) await this.#blob(n).catch(() => {});
+    for (const n of Object.keys(this.layers).flatMap((l) => [l, this.#sun(l)].filter(Boolean))) await this.#blob(n).catch(() => {});
   }
 
   /**
@@ -205,9 +225,11 @@ export class LightRig {
    */
   async set(weights, sunLayer = null, instant = false, height = 0.6) {
     const goal = Object.fromEntries(Object.keys(this.layers).map((n) => [n, weights[n] ?? [0, 0, 0]]));
+    const sun = sunLayer && goal[sunLayer]?.some((v) => v > 0) ? this.#sun(sunLayer) : null;
     const need = Object.keys(goal).filter((n) => goal[n].some((v) => v > 0) || (this.weights[n] ?? [0]).some((v) => v > 0));
+    if (sun) need.push(sun);
     const ticket = this.ticket = Symbol('light');
-    this.wanted = new Set(Object.keys(goal).filter((n) => goal[n].some((v) => v > 0)));
+    this.wanted = new Set([...Object.keys(goal).filter((n) => goal[n].some((v) => v > 0)), ...(sun ? [sun] : [])]);
     for (let wait = 2; ; wait = Math.min(wait * 2, 60)) {
       try {
         await Promise.all(need.map((n) => this.#texture(n)));
@@ -241,7 +263,7 @@ export class LightRig {
     if (this.t >= 1) {
       this.dirty = false;
       this.look = { tries: this.look?.again ? this.look.tries : 0, wait: LOOK[this.look?.again ? this.look.tries : 0] };
-      for (const [n, t] of this.textures) if (!this.wanted.has(n) && this.goal[n].every((v) => v === 0)) { this.uploads.drop(t); t.image?.close?.(); t.dispose(); this.textures.delete(n); }
+      for (const [n, t] of this.textures) if (!this.wanted.has(n) && (this.goal[n] ?? []).every((v) => v === 0)) { this.uploads.drop(t); t.image?.close?.(); t.dispose(); this.textures.delete(n); }
     }
     this.onChange?.();
     return true;
@@ -280,6 +302,8 @@ export class LightRig {
       u.wL.value[i].set(w[0] * s, w[1] * s, w[2] * s);
       u.sL.value[i] = n && n === this.sunLayer ? 1 : 0;
     }
+    const sun = this.textures.get(this.#sun(this.sunLayer));
+    u.tSun.value = sun ?? this.blank; u.told.value = sun ? 1 : 0;
     this.pass.render(this.renderer, this.target);
     // the probes, on the CPU: a few thousand texels
     const [nx, ny, nz] = this.P.n, count = nx * ny * nz * 6;

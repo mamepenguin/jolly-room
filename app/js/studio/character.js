@@ -10,6 +10,7 @@ import { makeBends } from './bend.js';
 import { growFur } from './fur.js';
 import { recall } from './keep.js';
 import { MaterialLibrary } from './materials.js';
+import { makeSway } from './sway.js';
 
 const JOINTS = ['Character_Root', 'Joint_Arm_L', 'Joint_Arm_R', 'Leg_L', 'Leg_R', 'Ear_L', 'Ear_R', 'Joint_Elbow_L', 'Joint_Elbow_R'];
 const TEXTURES = new URL('../../textures/', import.meta.url).href;
@@ -121,8 +122,7 @@ export async function loadCharacter(pack) {
   const coats = [];
   let lib = null;
   const lift = { value: 1 };
-  const drag = new THREE.Vector3(), was = new THREE.Vector3(), speed = new THREE.Vector3(), now = new THREE.Vector3();
-  let moved = false;
+  let lifted = false, sway = null;
 
   /** The pile of material `fur` is pack.fur; that of `fur_<name>`, a plush garment's say, differs from it by pack.furs.<name>. */
   function coat(material) {
@@ -132,15 +132,23 @@ export async function loadCharacter(pack) {
     return { ...pack.fur, strands: 12000, ...own };
   }
 
+  /** Takes a spot at the end of a limb, or of the trunk (0), from rest to where it is in the world now. */
+  function carry(limb, q) {
+    if (limb === 0) return (bends ? q.applyMatrix4(bends.frame(q.y, m)) : q).applyMatrix4(bones.value[0]);
+    // an arm that bends ends beyond its elbow
+    return q.applyMatrix4(bones.value[limbs.elbowTurn && limb <= 2 ? JOINTS.indexOf('Joint_Elbow_L') + limb - 1 : limb]);
+  }
+
   /** Dresses the figure in the room's light. */
   function light(shared, roomLib, tier) {
     const mine = { ...shared, bones, ...limbs, armsUp, armAhead, fill: { value: pack.fill ?? 0.5 }, adapt: { value: pack.adapt ?? 0.4 }, lift, occBound: { value: new THREE.Vector4() } };
     lib = new MaterialLibrary(spec, mine, { ...roomLib.tex, sets });
     const skin = { defines: { SKINNED: 1, BONES: joints.length, ...(limbs.elbowTurn && { ELBOWS: 1 }), ...(bends && { BENDS: 1 }) } };
-    const F = pack.face;
+    const F = pack.face, furry = skinned.filter((o) => /^fur(_|$)/.test(o.material.name));
+    if (furry.length) sway = makeSway(furry, limbs.limbFrom.value, carry);
     for (const o of skinned) {
       const name = o.material.name;
-      if (name === 'fur' || name.startsWith('fur_')) { coats.push(growFur(o, coat(name), { ...mine, faceBox: { value: new THREE.Vector4(F.y, F.hx, F.hy, F.narrow) } }, tier)); continue; }
+      if (name === 'fur' || name.startsWith('fur_')) { coats.push(growFur(o, coat(name), { ...mine, ...sway.uniforms, faceBox: { value: new THREE.Vector4(F.y, F.hx, F.hy, F.narrow) } }, tier)); continue; }
       const extra = name === 'face'
         ? { defines: { ...skin.defines, FACE: 1 }, uniforms: { faceBox: { value: new THREE.Vector4(F.y, F.hx, F.hy, F.narrow) }, blushAt: { value: new THREE.Vector3(...F.blushAt) }, blushColor: { value: blush.material.color }, hood: { value: new THREE.Color(pack.fur.shade) } } }
         : skin;
@@ -200,15 +208,12 @@ export async function loadCharacter(pack) {
     /** The pile trails behind a moving body and swings back. */
     tick(dt, renderer, camera, rig) {
       if (!coats.length) return;
-      root.getWorldPosition(now);
       // in a dim corner one opens the lens a little for who sits there
       const want = Math.min(1.6, Math.max(1, rig.standing(anchors.Face.getWorldPosition(p)) ** -0.5));
-      lift.value = moved ? lift.value + (want - lift.value) * (1 - Math.exp(-dt * 1.5)) : want;
-      if (!moved || now.distanceTo(was) > 0.5) { was.copy(now); moved = true; }
-      if (dt > 0) speed.copy(now).sub(was).divideScalar(Math.max(dt, 1 / 120)).clampLength(0, 1.5);
-      was.copy(now);
-      drag.lerp(speed.multiplyScalar(-0.55), 1 - Math.exp(-dt * 6));
-      for (const c of coats) { c.uniforms.drag.value.copy(drag); c.fit(renderer, camera); }
+      lift.value = lifted ? lift.value + (want - lift.value) * (1 - Math.exp(-dt * 1.5)) : want;
+      lifted = true;
+      sway.tick(dt);
+      for (const c of coats) c.fit(renderer, camera);
     },
   };
 }

@@ -8,9 +8,11 @@ import sys
 WIDTH = 150
 
 # How a pack is laid on the pack it extends; app/js/core/overlay.js does the same and says what each sign means.
-BY_ID = ('activities', 'activities.ways', 'interactions.character', 'interactions.targets.*', 'reactions.character', 'reactions.targets.*', 'memories', 'keepsakes')
+BY_ID = ('activities', 'activities.ways', 'interactions.character', 'interactions.targets.*', 'reactions.character', 'reactions.targets.*', 'memories', 'keepsakes', 'people', 'outings.places', 'outings.places.finds', 'birds.kinds')
 IN_FRONT = ('reactions.character', 'reactions.targets.*')
-BY_WORDS = ('lines', 'skip', 'protected', 'activities', 'at', 'roomState', 'requires', 'after', 'uses', 'parts', 'season', 'weather', 'mood', 'seat', 'lie', 'stand', 'can', 'near')
+BY_WORDS = ('lines', 'skip', 'protected', 'activities', 'at', 'roomState', 'requires', 'after', 'uses', 'parts', 'about', 'anniversary', 'season', 'weather', 'mood', 'seat', 'lie', 'stand', 'can', 'near')
+# lists of words only here: the same names are tables elsewhere (reactions.leave)
+WORDS_AT = ('outings.home', 'outings.places.leave', 'outings.places.finds.back', 'outings.places.stories', 'birds.kinds.notice', 'parcels.knock', 'parcels.guess', 'parcels.open', 'keepsakes.parcel.open')
 
 
 def signed(k):
@@ -36,7 +38,7 @@ def rule(path, entries):
         return None, False, None
     if key == 'clip':
         return (lambda x: x, False, None) if all(isinstance(x, str) for x in entries) else (None, True, None)
-    if key in BY_WORDS:
+    if key in BY_WORDS or at in WORDS_AT:
         return lambda x: x if isinstance(x, str) else got(x, 'text'), False, 'text'
     return None
 

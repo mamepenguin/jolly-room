@@ -4,14 +4,16 @@ import * as THREE from 'three';
 import { LIGHT_PARS } from './glsl.js';
 import { keep } from './keep.js';
 import { SKIN_PARS } from './materials.js';
+import { SWAY_PARS } from './sway.js';
 
 
 const vertex = (pile) => /* glsl */`
 #define SKINNED
 ${LIGHT_PARS}
 ${SKIN_PARS}
+${SWAY_PARS}
 attribute vec4 _flow; attribute vec4 chance; attribute vec2 along;
-uniform float lengthScale, lie, pixel, fill, adapt, lift, wide, share, form; uniform vec3 drag, color, tipColor, shadeColor;
+uniform float lengthScale, lie, pixel, fill, adapt, lift, wide, share, form; uniform vec3 color, tipColor, shadeColor;
 ${pile}
 varying vec3 vLit; varying float vCover;
 void main() {
@@ -29,7 +31,7 @@ void main() {
   len *= mix(0.4, 0.90 + 0.26 * chance.z * chance.z, max(out1, front));
   float h = mix(0.30, 1.0, along.x);
   vec3 stray = (chance.xyz - 0.5) * 0.9;
-  vec3 bend = mat3(M) * _flow.xyz * 1.5 * lie + drag + stray - n * dot(stray, n);
+  vec3 bend = mat3(M) * _flow.xyz * 1.5 * lie + swayed(position, n) + stray - n * dot(stray, n);
   float k = 1.0 / sqrt(1.0 + dot(bend, bend) * 0.45);
   vec3 w = root + (n * h * mix(1.0, k, h) + bend * h * h * 0.72 * k) * len;
   vec3 T = normalize(n * mix(1.0, k, h) + bend * 1.44 * h * k);
@@ -96,7 +98,7 @@ function planted(mesh, count) {
  * @param {string} pile  GLSL of pressed() and faceRim()
  */
 export function growStrands(mesh, F, uniforms, tier, pile) {
-  const phone = tier.name === 'phone', STEPS = phone ? 3 : 4, all = F.strands ?? 32000, outline = Math.min(all, 32000) * (phone ? 0.6 : 1), count = Math.round(phone ? Math.max(all * 0.3, outline) : all);
+  const phone = tier.name === 'phone', STEPS = phone ? 3 : 4, all = F.strands ?? 32000, outline = Math.min(all, 32000) * (phone ? 0.6 : 1), count = Math.round(phone ? Math.max(Math.min(all * 0.5, 30000), outline) : all);
   // what of the hairs may stand on the outline, so that it is as dense however many there are
   const few = (n) => Math.min(1, outline / n);
   const g = new THREE.InstancedBufferGeometry();

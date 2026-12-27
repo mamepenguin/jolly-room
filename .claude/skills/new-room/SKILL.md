@@ -1,9 +1,11 @@
 ---
 name: new-room
-description: このプロジェクトを、別のキャラクター（Jolly の亜種・色違い・自分の子）や別の部屋に作り替える手順。キャラの体型・耳・しっぽ・服・毛・小物、部屋の形・間取り・家具・背景・光、テクスチャ、行動やセリフのどれか 1 つでも変えるとき、「自分のキャラの部屋にしたい」「模様替えしたい」「家具を足したい・動かしたい」「この子で作って」と言われたとき、GLB の作り直しや光の焼き直しが要るか迷ったときは、必ずこのスキルから始める。
+description: パソコンの AI エージェント（Claude Code など）が、このプロジェクトを、別のキャラクター（Jolly の亜種・色違い・自分の子）や別の部屋に作り替える手順。キャラの体型・耳・しっぽ・服・毛・小物、部屋の形・間取り・家具・背景・光、テクスチャ、行動やセリフのどれか 1 つでも変えるとき、「自分のキャラの部屋にしたい」「模様替えしたい」「家具を足したい・動かしたい」「この子で作って」と言われたとき、GLB の作り直しや光の焼き直しが要るか迷ったときは、必ずこのスキルから始める。
 ---
 
 # 別のキャラクター・別の部屋に作り替える
+
+**Blender と GPU のあるパソコンで、だれかの部屋を作る人のための手順。** あなたがその部屋に住む本人（Muse など）なら、ここではなく `SETUP.md` に従う。
 
 動く仕組み（`app/js/`）はそのままで、**パック**（JSON と GLB）を差し替えて別の部屋にする。
 GLB とテクスチャは手でモデリングせず、すべて `assets/studio/` の Python が作る。だから変えるのは数値とコードで、Blender の画面を開く必要はない。
@@ -13,6 +15,7 @@ GLB とテクスチャは手でモデリングせず、すべて `assets/studio/
 | 変えたいもの | 触る場所 | 作り直し | 難しさ | 写せる見本 |
 |---|---|---|---|---|
 | 毛・頬の色、家具と壁の色・質感 | キャラと部屋の `pack.json`（`fur` `face` `"materials"`） | なし（家具は照り返しの色だけ古いまま残る） | 低 | `characters/mint` `rooms/mint` |
+| 椅子・本棚・机・ベッドを、用意してある別の物に替える | `scripts/furnish.py`（[references/room.md](references/room.md) の「家具を選ぶ」） | なし（光も形も用意してある） | 低 | `app/packs/furniture/diorama` |
 | 名前、画面の言葉 | `instances/<id>.json` | なし | 低 | `instances/mint.json` |
 | 個性（歩くテンポ、しぐさ、性格） | `behaviors/<id>-day` の `motion` `idle` `day`（[references/behavior.md](references/behavior.md) の「個性」） | なし | 低 | 同じ節の例 |
 | 起きる時刻、好み、口調 | `behaviors/<id>-day` | なし | 低 | `behaviors/late-riser` |
@@ -82,6 +85,7 @@ npm i && npx playwright install chromium                          # 最初の 1 
 python3 scripts/start_instance.py duck --name あひる          # 部屋はそのまま、キャラだけ
 python3 scripts/start_instance.py duck --name あひる --paint   # 部屋の色と質感だけ自分のもの。形と光は元の部屋を継ぐので Blender は要らない（rooms/duck/pack.json の "materials"）
 python3 scripts/start_instance.py duck --name あひる --room   # 部屋の形から自分のもの。部屋の名前を分けるなら --room pond。見本の部屋に住むなら --room loft
+python3 scripts/pick_room.py duck --name あひる '[jolly-room room=diorama chair=wood]'   # 部屋の形と家具を選んで、まとめて作る。選べる物は引数なしで出る
 python3 scripts/serve.py                                         # http://127.0.0.1:8795/?instance=duck
 ```
 
@@ -130,7 +134,6 @@ node scripts/check_instance.mjs $U duck                  # 全部の空・時刻
 node tests/studio_ui.mjs $U/index.html duck              # 全部の行動と全部の歩く道で、体が家具を突き抜けないか。1〜2 分
 node tests/studio_pack.mjs duck                          # 部屋パック（部屋を変えたとき）
 uv run --with numpy --with pillow --with scipy python3 scripts/room_plan.py duck plan.png   # 上から見た図面と、体が通れない道（部屋か体つきを変えたとき）
-sh scripts/check_all.sh $U                              # 全部のインスタンスで、上の検査を全部。配る前に
 ```
 
 検査は「壊れていないこと」だけを見る。「似ていること」「きれいなこと」は撮った絵を見て決める。少なくとも次を撮る。

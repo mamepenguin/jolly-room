@@ -1,11 +1,12 @@
 """Builds, bakes and exports a room.
 
     blender -b --factory-startup -P studio.py -- build  diorama
-    blender -b --factory-startup -P studio.py -- bake   diorama [--spp 128] [--layers sky,lamps] [--probes]
+    blender -b --factory-startup -P studio.py -- bake   diorama [--spp 128] [--layers sky,lamps] [--probes] [--set none|chair=wood]
     blender -b --factory-startup -P studio.py -- export diorama
     blender -b --factory-startup -P studio.py -- look   diorama --out x.png [--cam x,y,z --at x,y,z --fov 30] [--layer lamps]
 """
 import argparse
+import hashlib
 import importlib
 import json
 import math
@@ -33,6 +34,22 @@ def paths(room):
     return out, os.path.join(APP, 'packs', 'rooms', room)
 
 
+SLOT_EDGE = 6                                 # texels, so that what grows out of one place in the atlas does not reach the next
+
+
+def pack_charts(builders, at, edge=0):
+    """Lays the charts of the builders into one part of the atlas (left, low, wide, high): {builder: (positions, texels a metre)}."""
+    x, y, w, h = at
+    sizes = [s for b in builders if b.lm > 0 for s in b.sizes]
+    pos, dens = lm.pack(sizes, w - 2 * edge, 1, h - 2 * edge)
+    pos = pos + (x + edge, y + edge)
+    out, i = {}, 0
+    for b in builders:
+        n = len(b.sizes) if b.lm > 0 else 0
+        out[b] = pos[i:i + n], dens; i += n
+    return out
+
+
 def build(room, a):
     R = importlib.import_module(f'rooms.{room}.room')
     out, pack = paths(room)
@@ -41,13 +58,19 @@ def build(room, a):
     builders, lamps = R.pieces()
     log('modelled', len(builders))
     obs = [b.build(mats) for b in builders]
-    sizes, where = [], []
-    for b, ob in zip(builders, obs):
-        where.append(len(sizes)); sizes += b.sizes if b.lm > 0 else []
-    pos, dens = lm.pack(sizes, R.ATLAS, 1)
-    log(f'{len(sizes)} charts, {dens:.0f} texels a metre, {1000 / dens:.1f} mm a texel')
+    slots, low = getattr(R, 'SLOTS', {}), getattr(R, 'ROOM_FROM', 0)
+    rest = [b for b in builders if not b.props.get('slot')]
+    places = pack_charts(rest, (0, low, R.ATLAS, R.ATLAS - low))
+    log(f'the room at {places[rest[0]][1]:.0f} texels a metre')
+    sets = {}
+    for b in builders:
+        if b.props.get('slot') and b.lm > 0:
+            sets.setdefault((b.props['slot'], b.props['piece']), []).append(b)
+    for (slot, piece), bs in sets.items():
+        places |= pack_charts(bs, slots[slot]['at'], SLOT_EDGE)
+        log(f'{slot}={piece} at {places[bs[0]][1]:.0f} texels a metre')
     tris = 0
-    for b, ob, w in zip(builders, obs, where):
+    for b, ob in zip(builders, obs):
         me = ob.data
         me.calc_loop_triangles(); tris += len(me.loop_triangles)
         uvl = me.uv_layers['LM'].data
@@ -55,7 +78,8 @@ def build(room, a):
         if b.lm > 0:
             isl = np.empty(len(me.polygons), np.int32); me.attributes['lm_island'].data.foreach_get('value', isl)
             cnt = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', cnt)
-            uv = (uv * dens + pos[np.repeat(isl, cnt) + w]) / R.ATLAS
+            pos, dens = places[b]
+            uv = (uv * dens + pos[np.repeat(isl, cnt)]) / R.ATLAS
         else:
             uv = uv * 0
         uvl.foreach_set('uv', uv.astype(np.float32).ravel())
@@ -220,6 +244,26 @@ def denoise(a, tmp):
     return out
 
 
+def chosen(R, text):
+    """The piece in each place: '' for those the room comes with, 'none', or 'chair=wood,shelf=iron' for these and no other."""
+    slots = getattr(R, 'SLOTS', {})
+    if not text:
+        return {k: next(iter(s['pieces'])) for k, s in slots.items()}
+    got = dict(p.split('=') for p in text.split(',')) if text != 'none' else {}
+    for k, piece in got.items():
+        s = slots.get(k, {'pieces': ()})
+        if piece not in s['pieces'] and piece not in s.get('shades', ()):
+            raise SystemExit(f'{k}={piece}: no such piece of furniture')
+    return got
+
+
+def set_dir(out, text):
+    """Where the bakes of a choice of furniture are kept, apart from those of the room as it comes."""
+    d = os.path.join(out, 'sets', text) if text else out
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
 def bake(room, a):
     R = importlib.import_module(f'rooms.{room}.room')
     out, pack = paths(room)
@@ -229,10 +273,17 @@ def bake(room, a):
     names = a.layers.split(',') if a.layers else list(L)
     json.dump(list(L), open(os.path.join(out, 'layers.json'), 'w', encoding='utf-8'))
     cycles(a.spp)
+    out = set_dir(out, a.set)
+    keep = chosen(R, a.set)
+    for o in [o for o in bpy.data.objects if o.get('slot') and keep.get(o['slot']) != o['piece']]:
+        bpy.data.objects.remove(o)
     room_obs = [o for o in bpy.data.objects if o.type == 'MESH']
+    marks = {'layout': layout([o for o in room_obs if not o.get('slot')], L, R.PROBES), 'spp': a.spp,
+             'pieces': {f'{k}={p}': layout(obs) for (k, p), obs in by_piece(room_obs).items()}}
     lit = [o for o in room_obs if o.get('lm', 1) > 0]
+    shades = [o for o in room_obs if o.get('slot') and o not in lit]
     for o in room_obs:
-        if o not in lit:
+        if o not in lit and o not in shades:
             o.hide_render = True
     tog = {o.name: o for o in lit if o.name in R.TOGGLES}
     static = merged([o for o in lit if o.name not in tog], 'STATIC')
@@ -281,7 +332,9 @@ def bake(room, a):
         for o in shown:
             o.hide_render = False
         maps, balls = [], []
-        for part in l.get('parts', [l]):
+        # the sun itself and what it throws back are kept apart: the browser has to know which is which
+        parts = [{**l, 'only': ['DIRECT']}, {**l, 'only': ['INDIRECT']}] if l.get('sun') else l.get('parts', [l])
+        for part in parts:
             only = part.get('only', ('DIRECT', 'INDIRECT'))
             set_layer(part)
             if not a.probes:
@@ -290,18 +343,24 @@ def bake(room, a):
             balls.append(probe_light(name, only, spp))
         if maps:
             mask = maps[0][..., 0] >= 0
-            total = 0
+            total, done = 0, []
             for px in maps:                  # apart, so that a soft bounce does not blur the shadows of the direct light
                 px = fill(px, mask, 4)
                 if not a.raw:
                     px = fill(denoise(px, os.path.join(out, 'dn.exr')), mask, 6)
                 total = total + px
+                done.append(px)
+            if l.get('sun'):
+                np.save(os.path.join(out, f'lm_{name}_sun.npy'), done[0].mean(-1).astype(np.float16))
             np.save(os.path.join(out, f'lm_{name}.npy'), total.astype(np.float16))
         np.save(os.path.join(out, f'pr_{name}.npy'), sum(balls).astype(np.float32))
+        if l.get('sun'):
+            np.save(os.path.join(out, f'pr_{name}_sun.npy'), balls[0].astype(np.float32))
+        note_marks(out, name, marks)
         for o in shown:
             o.hide_render = True
         log('baked', name)
-    valid = probe_valid(R.PROBES, static)
+    valid = np.logical_and.reduce([probe_valid(R.PROBES, o) for o in [static, *shades]])
     np.save(os.path.join(out, 'pr_valid.npy'), valid)
 
 
@@ -345,15 +404,17 @@ def probe_mesh(P):
 def probe_valid(P, static):
     """A probe inside furniture or in a wall sees mostly the backs of faces."""
     from mathutils.bvhtree import BVHTree
-    t = BVHTree.FromObject(static, bpy.context.evaluated_depsgraph_get())
+    t = BVHTree.FromObject(static, bpy.context.evaluated_depsgraph_get())    # in the object's own coordinates
+    into = static.matrix_basis.inverted()
+    turn = into.to_3x3()
     dirs = [Vector((x, y, z)).normalized() for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if (x, y, z) != (0, 0, 0)]
     out = []
     for p in probe_points(P):
-        back = 0
+        p, back = into @ Vector(p), 0
         for d in dirs:
-            loc, n, i, dist = t.ray_cast(Vector(p), d + Vector((0.013, 0.007, 0.003)))
-            back += loc is not None and n.dot(d) > 0 and dist < 1.2
-        near = t.find_nearest(Vector(p))
+            loc, n, i, dist = t.ray_cast(p, turn @ (d + Vector((0.013, 0.007, 0.003))))
+            back += loc is not None and n.dot(turn @ d) > 0 and dist < 1.2
+        near = t.find_nearest(p)
         out.append(back < 9 and near[3] > 0.012)
     return np.array(out)
 
@@ -362,20 +423,157 @@ def export_glb(room, a):
     R = importlib.import_module(f'rooms.{room}.room')
     out, pack = paths(room)
     bpy.ops.wm.open_mainfile(filepath=os.path.join(out, 'room.blend'))
-    spec = table(pack)
+    spec, slots, first = table(pack), getattr(R, 'SLOTS', {}), chosen(R, '')
+
+    def put(g, o, name, parent=None):
+        prims = export.primitives(o.data, lambda m: spec[m].get('vertexColor'))
+        mi, c, s = g.mesh(name, prims, o.get('lm', 1) > 0)
+        ex = {'default_visible': bool(o['default_visible'])} if 'default_visible' in o else None
+        n = g.node(name, extras=ex, parent=parent, translation=[o.location.x, o.location.z, -o.location.y], rotation=export.quat(o.rotation_euler.z))
+        g.node(f'{name}_Mesh', parent=n, mesh=mi, translation=c, scale=[s, s, s])
+    obs = [o for o in bpy.data.objects if o.type == 'MESH']
     g = export.Glb()
     root = g.node('Room_Root')
-    for o in [o for o in bpy.data.objects if o.type == 'MESH']:
-        prims = export.primitives(o.data, lambda m: spec[m].get('vertexColor'))
-        mi, c, s = g.mesh(o.name, prims, o.get('lm', 1) > 0)
-        ex = {'default_visible': bool(o['default_visible'])} if 'default_visible' in o else None
-        n = g.node(o.name, extras=ex, parent=root, translation=[o.location.x, o.location.z, -o.location.y], rotation=export.quat(o.rotation_euler.z))
-        g.node(f'{o.name}_Mesh', parent=n, mesh=mi, translation=c, scale=[s, s, s])
+    for o in obs:
+        slot = o.get('slot')
+        if not slot or first[slot] == o['piece']:
+            put(g, o, o['node'] if slot else o.name, root)
+    if slots:
+        mark = layout([o for o in obs if not o.get('slot')], R.layers(json.loads(bpy.context.scene['lamps'])), R.PROBES)
+        g.j['asset']['extras'] = {'furniture': room, 'layout': mark}
+        export_furniture(room, R, spec, obs, mark, put)
     for name, (x, y, z, yaw) in R.ANCHORS.items():
         g.node(name, parent=root, translation=[x, z, -y], rotation=export.quat(math.radians(yaw)))
     p = os.path.join(pack, 'room.glb')
     g.save(p)
     log('wrote', p, os.path.getsize(p) // 1024, 'KB')
+
+
+def note_marks(out, name, marks):
+    """Beside the light of a layer, which shapes it was baked on: pack_furniture.py takes no light of other shapes."""
+    p = os.path.join(out, 'marks.json')
+    old = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+    json.dump({**old, name: marks}, open(p, 'w', encoding='utf-8'), indent=1)
+
+
+def layout(obs, *lit_by):
+    """A name for the shapes, where they stand and where their charts lie, and for the lights on them. Furniture whose light
+    was baked for another layout does not fit the room."""
+    h = hashlib.sha256(json.dumps(lit_by, sort_keys=True).encode())
+    for o in sorted(obs, key=lambda o: o.name):
+        u = np.empty(len(o.data.loops) * 2, np.float32); o.data.uv_layers['LM'].data.foreach_get('uv', u)
+        v = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v)
+        h.update(o.name.encode()); h.update(np.round(u * 65535).astype(np.uint16).tobytes())
+        h.update(np.round(np.concatenate([v, o.location, o.rotation_euler]) * 1e4).astype(np.int32).tobytes())
+    return h.hexdigest()[:12]
+
+
+def by_piece(obs):
+    """{(slot, piece): its objects}"""
+    out = {}
+    for o in obs:
+        if o.get('slot'):
+            out.setdefault((o['slot'], o['piece']), []).append(o)
+    return out
+
+
+def flat_map(o, size, plan=True):
+    """What takes (x, y, 1) of the world to texels of the atlas, for the one chart of a thing seen from above."""
+    me = o.data
+    on = np.ones(len(me.polygons), np.int32)
+    if plan:
+        me.attributes['lm_plan'].data.foreach_get('value', on)
+    n = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', n)
+    on = np.repeat(on, n) > 0
+    vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi)
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co)
+    uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['LM'].data.foreach_get('uv', uv)
+    m = np.array(o.matrix_basis)
+    at = np.concatenate([co.reshape(-1, 3), np.ones((len(co) // 3, 1))], 1)[vi[on]] @ m.T
+    at = np.concatenate([at[:, :2], np.ones((len(at), 1))], 1)
+    px = uv.reshape(-1, 2)[on] * size
+    to, *_ = np.linalg.lstsq(at, px, rcond=None)
+    if (off := np.abs(at @ to - px).max()) > 0.05:
+        raise SystemExit(f'{o.name}: its chart is not the ground seen from above ({off:.2f} texels off)')
+    return to.T, px
+
+
+def lies_on(o, floor, size):
+    """For a rug: the texels of its chart (left, low, wide, high), and what takes (x, y, 1) there to the floor's below."""
+    rug, px = flat_map(o, size)
+    ground, _ = flat_map(floor, size, False)
+    lo, hi = np.floor(px.min(0)) - 2, np.ceil(px.max(0)) + 2
+    to = ground @ np.linalg.inv(np.vstack([rug, (0, 0, 1)]))
+    return {'at': [int(v) for v in (*lo, *(hi - lo))], 'to': [[round(float(v), 6) for v in r] for r in to]}
+
+
+def texels(parts, at, size, coarse=4):
+    """Where in the room the texels of a piece's part of the atlas lie and which way they look, at a coarser grain: positions in
+    millimetres, normals of 127, and which are drawn at all. A rug's are left out: they are told by lies_on."""
+    x, y, w, h = (v // coarse for v in at)
+    pos, nor, hits = np.zeros((h, w, 3)), np.zeros((h, w, 3)), np.zeros((h, w))
+    rnd = np.random.default_rng(1)
+    for o in parts:
+        me = o.data
+        me.calc_loop_triangles()
+        tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', tri); tri = tri.reshape(-1, 3)
+        if 'lm_plan' in me.attributes:
+            of, plan = np.empty(len(tri), np.int32), np.empty(len(me.polygons), np.int32)
+            me.loop_triangles.foreach_get('polygon_index', of); me.attributes['lm_plan'].data.foreach_get('value', plan)
+            tri = tri[plan[of] == 0]
+        vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi)
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co)
+        no = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', no)
+        uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['LM'].data.foreach_get('uv', uv)
+        m = np.array(o.matrix_basis)
+        co, no = co.reshape(-1, 3)[vi] @ m[:3, :3].T + m[:3, 3], no.reshape(-1, 3) @ m[:3, :3].T
+        uv = uv.reshape(-1, 2) * size / coarse - (x, y)
+        a = uv[tri]
+        e, f = a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]
+        # points strewn over every triangle, so many that no texel of it is missed
+        each = np.repeat(np.arange(len(tri)), np.ceil(np.abs(e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]) * 3).astype(int) + 1)
+        r = rnd.random((len(each), 2)); over = r.sum(1) > 1; r[over] = 1 - r[over]
+        b = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)
+        mix = lambda v: np.einsum('ij,ijk->ik', b, v[tri[each]])
+        px = np.floor(mix(uv)).astype(int)
+        ok = (px >= 0).all(1) & (px[:, 0] < w) & (px[:, 1] < h)
+        to = px[ok, 1], px[ok, 0]
+        np.add.at(pos, to, mix(co)[ok]); np.add.at(nor, to, mix(no)[ok]); np.add.at(hits, to, 1)
+    on = hits > 0
+    nor = nor / np.maximum(np.linalg.norm(nor, axis=-1, keepdims=True), 1e-6)
+    return {'on': on, 'at': np.round(pos[on] / hits[on, None] * 1000).astype(np.int16), 'looks': np.round(nor[on] * 127).astype(np.int8)}
+
+
+def export_furniture(room, R, spec, obs, mark, put):
+    """Every piece as a GLB of its own, under the names of its place, and what pack_furniture.py has to know of them."""
+    top = os.path.join(APP, 'packs', 'furniture', room)
+    slots = {k: {'nodes': s['nodes'], 'at': s['at'], 'default': next(iter(s['pieces'])), 'pieces': {}} for k, s in R.SLOTS.items()}
+    floor = next((o for o in obs if o.name == 'Floor'), None)
+    for (k, p), parts in by_piece(obs).items():
+        if p in R.SLOTS[k].get('shades', {}):
+            slots[k]['pieces'][p] = {'layout': layout(parts), 'materials': [], 'shade': True}
+            continue
+        d = os.path.join(top, f'{k}-{p}')
+        os.makedirs(d, exist_ok=True)
+        g = export.Glb()
+        for o in parts:
+            put(g, o, o['node'])
+        g.save(os.path.join(d, 'shape.glb'))
+        np.savez_compressed(os.path.join(d, 'texels.npz'), **texels(parts, R.SLOTS[k]['at'], R.ATLAS))
+        touch = R.SLOTS[k].get('touch', {}).get(p)
+        rug = next((o for o in parts if 'lm_plan' in o.data.attributes), None)
+        slots[k]['pieces'][p] = {'layout': layout(parts), 'materials': list(dict.fromkeys(m.name for o in parts for m in o.data.materials)),
+                                 **({'touch': touch} if touch else {}), **({'lies': lies_on(rug, floor, R.ATLAS)} if rug else {})}
+    for k, s in R.SLOTS.items():
+        slots[k]['pieces'] = {p: slots[k]['pieces'][p] for p in (*s['pieces'], *s.get('shades', ()))}
+        if s.get('empty'):
+            slots[k]['pieces']['none'] = {'materials': [], 'empty': True}
+        for p, says in s.get('says', {}).items():
+            slots[k]['pieces'][p]['says'] = says
+    used = {m for s in slots.values() for p in s['pieces'].values() for m in p['materials']}
+    L = R.layers(json.loads(bpy.context.scene['lamps']))
+    json.dump({'layout': mark, 'atlas': R.ATLAS, 'roomFrom': R.ROOM_FROM, 'layers': list(L), 'suns': [n for n, l in L.items() if l.get('sun')], 'probes': R.PROBES['n'], 'probesFrom': R.PROBES['lo'], 'probesTo': R.PROBES['hi'],
+               'materials': {n: m for n, m in spec.items() if n in used}, 'slots': slots}, open(os.path.join(top, 'shapes.json'), 'w', encoding='utf-8'), indent=1)
 
 
 def look(room, a):
@@ -385,8 +583,9 @@ def look(room, a):
     bpy.ops.wm.open_mainfile(filepath=os.path.join(out, 'room.blend'))
     sc = bpy.context.scene
     cycles(a.spp)
+    keep = chosen(R, a.set)
     for o in bpy.data.objects:
-        if o.type == 'MESH' and (not o.get('default_visible', True) and o.name not in a.show.split(',') or o.name in a.hide.split(',')):
+        if o.type == 'MESH' and (o.get('slot') and keep.get(o['slot']) != o['piece'] or not o.get('default_visible', True) and o.name not in a.show.split(',') or o.name in a.hide.split(',')):
             o.hide_render = True
     L = R.layers(json.loads(sc['lamps']))
     if a.layer:
@@ -424,7 +623,7 @@ def look(room, a):
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('cmd'); p.add_argument('room')
-    p.add_argument('--spp', type=int, default=64); p.add_argument('--layers', default=''); p.add_argument('--probes', action='store_true'); p.add_argument('--raw', action='store_true')
+    p.add_argument('--spp', type=int, default=64); p.add_argument('--layers', default=''); p.add_argument('--probes', action='store_true'); p.add_argument('--raw', action='store_true'); p.add_argument('--set', default='')
     p.add_argument('--out', default='/tmp/look.png'); p.add_argument('--cam', default='-6.0,-9.6,7.2'); p.add_argument('--at', default='0.05,-0.1,0.75')
     p.add_argument('--fov', type=float, default=33); p.add_argument('--res', default='1400x1000'); p.add_argument('--layer', default=''); p.add_argument('--show', default=''); p.add_argument('--hide', default=''); p.add_argument('--backfaces', action='store_true')
     a = p.parse_args(sys.argv[sys.argv.index('--') + 1:])

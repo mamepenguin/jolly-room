@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clearSpot } from './cardspot.js';
 
 // Taps on the scene and the line bubble. A tap is one pointer that goes down and up within a few
 // pixels and a short time; anything longer is left to the camera controls, which see every event
@@ -21,6 +22,10 @@ export function listenTaps(dom, onTap) {
   dom.addEventListener('pointerup', end);
   dom.addEventListener('pointercancel', (e) => down.delete(e.pointerId));
 }
+
+/** Whether a tap at (x, y) is on a rectangle of the window, or as near its middle as a finger needs. */
+export const touches = ({ left, top, right, bottom }, x, y, least = 24) =>
+  Math.abs(x - (left + right) / 2) <= Math.max(least, (right - left) / 2) && Math.abs(y - (top + bottom) / 2) <= Math.max(least, (bottom - top) / 2);
 
 /**
  * Calls onPet() when the user gently rubs back and forth horizontally over the character
@@ -127,9 +132,13 @@ export function makeHitTest({ camera, characterGroup, bodyBox, roomRoot, targets
   return test;
 }
 
-/** The bubble: shows a line above a world point that `at()` gives, for `seconds`. */
-export function makeBubble(el, camera) {
-  let at = null, until = 0;
+/**
+ * The bubble: shows a line above a world point that `at()` gives, for `seconds`.
+ * taken(anew): the rectangles of the window it is not to be under; anew: measure them again, do not recall.
+ * besides(): those it is not to land on either when it has to move, where there is room for that.
+ */
+export function makeBubble(el, camera, taken = () => [], besides = () => []) {
+  let at = null, until = 0, held = null;
   const v = new THREE.Vector3();
   return {
     show(text, atFn, seconds, now) {
@@ -137,17 +146,24 @@ export function makeBubble(el, camera) {
       el.classList.add('on');
       at = atFn;
       until = now + seconds;
+      held = null;
+      // placed at once: what is laid beside it in the same turn has to know where it is
+      this.update(now, true);
     },
     hide() { el.classList.remove('on'); at = null; },
     get text() { return at ? el.textContent : null; },
-    update(now) {
+    update(now, anew = false) {
       if (!at) return;
       if (now > until) { this.hide(); return; }
       at(v).project(camera);
+      // a point behind the camera projects mirrored: it is turned back, and sent to the edge it is over or under
+      if (v.z > 1) v.set(-v.x, v.y > 0 ? -1e3 : 1e3, v.z);
       const w = el.offsetWidth, h = el.offsetHeight;
       const x = Math.min(window.innerWidth - w / 2 - 8, Math.max(w / 2 + 8, (v.x + 1) / 2 * window.innerWidth));
       const y = Math.max(h + 8, (1 - v.y) / 2 * window.innerHeight - 12);
-      el.style.transform = `translate(${Math.round(x - w / 2)}px, ${Math.round(y - h)}px)`;
+      const placed = clearSpot([x - w / 2, y - h], { w, h }, taken(anew), { width: window.innerWidth, height: window.innerHeight }, held, besides());
+      held = placed.held;
+      el.style.transform = `translate(${Math.round(placed.spot[0])}px, ${Math.round(placed.spot[1])}px)`;
     },
   };
 }

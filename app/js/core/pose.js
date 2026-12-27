@@ -96,9 +96,9 @@ export function anchorTransform(character, scale, anchor, poseName) {
   return { quaternion: q.clone(), position: p.clone().sub(seat.clone().multiplyScalar(scale).applyQuaternion(q)) };
 }
 
-/** Sets the pose's legs and eyes and records it for the rig, without placing the group. */
-export function setPoseParts(character, poseName) {
-  const pose = character.pack.poses[poseName];
+/** Sets the pose's legs and eyes and records it for the rig, without placing the group; `awake`: the eyes open in any pose. */
+export function setPoseParts(character, poseName, awake = false) {
+  const own = character.pack.poses[poseName], pose = awake ? { ...own, eyesClosed: false } : own;
   setLegs(character, pose.legPitch);
   setEyesClosed(character, pose.eyesClosed);
   character.poseState = { kind: pose.kind, legPitch: pose.legPitch, eyesClosed: pose.eyesClosed, rest: pose.rest };

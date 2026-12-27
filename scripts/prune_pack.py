@@ -161,6 +161,8 @@ def prune(p, nodes, layers):
     if 'snowCover' in p:
         for k in ('show', 'hide'):
             only(p['snowCover'], k, 'snowCover')
+    if p.get('ground'):
+        only(p['ground'], 'hide', 'ground')
     for i, c in enumerate(p.get('cutaway', [])):
         only(c, 'nodes', f'cutaway[{i}]')
     for k, n in list(p.get('layerNeeds', {}).items()):

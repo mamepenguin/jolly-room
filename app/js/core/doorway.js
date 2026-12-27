@@ -1,0 +1,127 @@
+// Out through the door of the room and in again, as moves of the walk (locomotion.js): it pushes the leaf
+// open, goes out, turns round and shuts it after itself; coming in it opens it, turns round on the sill and
+// pulls it shut, stepping back into the room; with something large before the belly, which the leaf would go
+// through, it comes right in and shuts it with its back. The leaf (room.door, studio/door.js) hangs on the right as
+// seen from the room and opens outwards, so it is the left hand's: the right one may be holding something.
+//
+// behaviour pack "motion.walk.door": { speed m/s, reach: rad of arm.lift with the hand at the leaf,
+//   fold: [lift, out] rad of both arms between the posts }
+
+const OUT = { porch: 1.62, stoop: 1 };   // m beyond the leaf: where it turns round, and as near as the shut leaf lets it be
+const OPEN = 1.75, AJAR = 0.42;          // rad: open, and as far as it is pushed to from the stoop
+const PULLED = 0.78;                     // rad: as far as it is drawn before stepping back
+const ARM = 0.73;                        // m from the middle of the body to the edge of the leaf in the hand
+const STAGE = { reach: 1.15, unreach: 0.6, grab: 0.4, click: 0.5, open: 0.55, hook: 0.8, pull: 1.7, shut: 0.85, nudge: 1.1 };   // s
+const SPARE = 0.1;                       // m on either side of the trunk between the posts
+/** m from the leaf: as far in as one with something large comes before shutting it. */
+export const INSIDE = 0.4;
+const BEFORE = { aside: 0.12, near: 0.45, far: 0.9 };   // m: where a place to stand is before the door
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const sm = (a, b, t) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+
+/**
+ * null where nobody can go through: the room has no door that opens, the pack no "walk.door", or the trunk (m wide) does not fit.
+ * @param floor  ([x, z]) → a point of the floor
+ * @param walk, turn  the walker's own segments: walk(corners, ), turn(fromYaw, toYaw)
+ */
+export function makeDoorway({ door, walking, width, floor, walk, turn }) {
+  const D = walking.door;
+  if (!door || !D || door.opening.x1 - door.opening.x0 < width + 2 * SPARE) return null;
+  const { x0, x1, z: face } = door.opening, mid = (x0 + x1) / 2, leaf = x1 - x0;
+  const wait = (stage, more = {}) => ({ type: 'wait', stage, dur: STAGE[stage], ...more });
+  const go = (stage, a, b, more = {}) => {
+    const w = walk([floor([mid, a]), floor([mid, b])]);
+    return { ...w, stage, rate: D.speed / walking.speed, ...more };
+  };
+  // the feet go round a little slower than the way is walked, or they would be snatched up
+  const about = (stage, a, b, more = {}) => ({ ...turn(a, b), stage, rate: 0.9 * D.speed / walking.speed, ...more });
+  // between the posts: 1 from just before the sill to a little into the room
+  const between = (z) => sm(-1, -0.62, z) * (1 - sm(0.5, 0.85, z));
+
+  return {
+    /** Whether a place to stand is the one before the door. */
+    before: ([x, z]) => Math.abs(x - mid) < BEFORE.aside && z - face > BEFORE.near && z - face < BEFORE.far,
+    /** From before the door, at `z`, facing it: out, and the door shut. */
+    out: (z) => [
+      wait('reach'), go('leave', z, face - OUT.porch), about('leave', Math.PI, 0, { outside: true }),
+      wait('grab'), go('close', face - OUT.porch, face - OUT.stoop, { rate: 0.84 * D.speed / walking.speed }), wait('click', { last: true }),
+    ],
+    /** Thought better of with the hand at the door: it shuts again. */
+    back: () => [wait('unreach', { last: true })],
+    /** From outside to before the door, at `z`, facing it; `left`: 'open' with the door open still, 'near' with it just shut from the stoop; `laden`: something large is held in front. */
+    in: (z, left = null, laden = false) => {
+      const pull = go('pull', face, z, { backward: true });
+      return [
+        ...(left === 'near' ? [go('back', face - OUT.stoop, face - OUT.porch, { backward: true })] : []),
+        ...(left === 'open' ? [] : [wait('open', { put: { at: floor([mid, face - OUT.porch]), yaw: 0 } })]),
+        ...(laden ? [go('in', face - OUT.porch, Math.min(z, face + INSIDE)), wait('nudge', { last: true })] : [go('in', face - OUT.porch, face), about('in', 0, Math.PI),
+        wait('hook'), { ...pull, rate: pull.dur / STAGE.pull }, wait('shut', { last: true })]),
+      ];
+    },
+    /**
+     * How things are `t` s into a stage, for one at `z`: { angle: rad of the leaf, hand: 0-1 at the leaf, fold: 0-1, out, pitch }.
+     * was: the same of the frame before; from: of the last frame of the stage before
+     */
+    at(stage, t, z, was, from) {
+      const d = z - face, now = { angle: was.angle, hand: 0, fold: 0, out: 0, pitch: 0 };
+      if (stage === 'reach') {
+        now.hand = sm(0, 0.6, t); now.pitch = 0.06 * now.hand;
+        now.angle = OPEN * sm(0.75, 1.7, t);
+      } else if (stage === 'unreach') {
+        now.hand = from.hand * (1 - sm(0.3, 0.6, t)); now.pitch = 0.06 * now.hand;
+        now.angle = from.angle * (1 - sm(0, 0.4, t));
+      } else if (stage === 'leave') {
+        now.hand = 1 - sm(0.25, 0.8, t);
+        now.fold = Math.max(sm(0.1, 0.7, t) * (d > 0.4 ? 1 : 0), between(d));
+        now.angle = OPEN * sm(0.75, 1.7, t + STAGE.reach);
+      } else if (stage === 'grab') {
+        now.hand = sm(0, 0.38, t); now.pitch = 0.08 * now.hand;
+      } else if (stage === 'close') {
+        const f = clamp((-d - OUT.stoop) / (OUT.porch - OUT.stoop));
+        now.hand = 0.75 + 0.25 * f; now.out = -0.25 * (1 - f); now.pitch = 0.08;
+        now.angle = Math.min(was.angle, AJAR + (OPEN - AJAR) * f ** 1.4);
+      } else if (stage === 'click') {
+        const left = 1 - sm(0, 0.3, t);
+        now.hand = 0.75 * left; now.out = -0.25 * left; now.pitch = 0.08 * left;
+        now.angle = from.angle * (1 - sm(0, 0.38, t));
+      } else if (stage === 'open') {
+        now.hand = 1 - sm(0.5, 1, t);
+        now.angle = OPEN * sm(0, 0.95, t);
+      } else if (stage === 'in') {
+        now.hand = from.hand * (1 - sm(0, 0.45, t)); now.fold = between(d);
+        now.angle = Math.max(was.angle, OPEN * sm(0, 0.95, t + STAGE.open));
+      } else if (stage === 'hook') {
+        now.hand = sm(0, 0.45, t); now.fold = from.fold * (1 - sm(0, 0.4, t)); now.pitch = 0.16 * now.hand;
+        now.angle = from.angle - (from.angle - PULLED) * sm(0.25, 0.8, t);
+      } else if (stage === 'pull') {
+        const k = clamp(d / 0.62);
+        now.hand = 1; now.out = 0.02; now.pitch = 0.16 * (1 - k);
+        now.angle = Math.min(was.angle, Math.max(0.05, Math.asin(clamp((ARM - d - 0.06 * k) / leaf))));
+      } else if (stage === 'nudge') {
+        now.fold = from.fold * (1 - sm(0, 0.4, t));
+        now.pitch = -0.13 * sm(0.1, 0.4, t) * (1 - sm(0.55, 1, t));
+        now.angle = from.angle * (1 - sm(0.3, 0.8, t));
+      } else if (stage === 'shut') {
+        now.hand = 1 - sm(0.25, 0.8, t); now.out = 0.02 * now.hand;
+        now.angle = from.angle * (1 - sm(0, 0.15, t));
+      }
+      return now;
+    },
+    /** Lays it on the channels: arms: [left, right] lift channels. */
+    pose(now, ch, arms) {
+      const add = (c, v) => { ch[c] = (ch[c] ?? 0) + v; };
+      const [left, right] = arms.map((lift) => ({ lift, out: lift.replace('.lift', '.out') }));
+      const swing = (a, w) => { if (a.lift in ch) ch[a.lift] *= 1 - w; };
+      swing(left, Math.max(now.hand, now.fold)); swing(right, now.fold);
+      add(left.lift, D.reach * now.hand * (1 - now.fold) + D.fold[0] * now.fold);
+      add(right.lift, D.fold[0] * now.fold);
+      add(left.out, D.fold[1] * now.fold + now.out);
+      add(right.out, D.fold[1] * now.fold);
+      add('body.pitch', now.pitch);
+    },
+  };
+}
+
+/** Nobody at the door. */
+export const SHUT = { angle: 0, hand: 0, fold: 0, out: 0, pitch: 0 };

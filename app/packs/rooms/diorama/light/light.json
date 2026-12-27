@@ -2,101 +2,97 @@
  "layers": {
   "sky": {
    "file": "sky.webp",
-   "scale": 1.14832,
+   "scale": 1.14775,
    "mean": [
-    0.30715,
-    0.28216,
-    0.26455
+    0.31468,
+    0.28971,
+    0.27081
    ]
   },
   "morning": {
    "file": "morning.webp",
-   "scale": 1.12249,
+   "scale": 1.14719,
    "mean": [
-    0.10587,
-    0.09781,
-    0.09233
-   ]
+    0.11556,
+    0.10814,
+    0.10206
+   ],
+   "sun": "morning_sun.webp"
   },
   "forenoon": {
    "file": "forenoon.webp",
-   "scale": 1.1135,
+   "scale": 1.13147,
    "mean": [
-    0.14694,
-    0.13526,
-    0.12709
-   ]
+    0.14889,
+    0.13722,
+    0.1281
+   ],
+   "sun": "forenoon_sun.webp"
   },
   "noon": {
    "file": "noon.webp",
    "scale": 1.19268,
    "mean": [
-    0.19844,
-    0.17947,
-    0.16778
-   ]
+    0.19801,
+    0.17837,
+    0.1652
+   ],
+   "sun": "noon_sun.webp"
   },
   "afternoon": {
    "file": "afternoon.webp",
-   "scale": 1.2522,
+   "scale": 1.25557,
    "mean": [
-    0.25402,
-    0.22766,
-    0.20903
-   ]
+    0.25927,
+    0.23201,
+    0.21224
+   ],
+   "sun": "afternoon_sun.webp"
   },
   "evening": {
    "file": "evening.webp",
-   "scale": 1.32744,
+   "scale": 1.33306,
    "mean": [
-    0.20962,
-    0.18802,
-    0.17157
-   ]
+    0.21883,
+    0.19679,
+    0.17927
+   ],
+   "sun": "evening_sun.webp"
   },
   "lamps": {
    "file": "lamps.webp",
-   "scale": 2.85479,
+   "scale": 3.50166,
    "mean": [
-    0.0487,
-    0.04106,
-    0.03472
+    0.05222,
+    0.0435,
+    0.03611
    ]
   },
   "soft": {
    "file": "soft.webp",
-   "scale": 0.64182,
+   "scale": 0.68506,
    "mean": [
-    0.07044,
-    0.06274,
-    0.05835
+    0.07445,
+    0.0661,
+    0.06101
    ]
   },
   "fairy": {
    "file": "fairy.webp",
-   "scale": 1.13484,
+   "scale": 1.14775,
    "mean": [
-    0.04824,
-    0.03577,
-    0.02497
-   ]
-  },
-  "tree": {
-   "file": "tree.webp",
-   "scale": 1.57676,
-   "mean": [
-    0.04931,
-    0.03429,
-    0.02845
+    0.05125,
+    0.03838,
+    0.02664
    ]
   },
   "monitor": {
    "file": "monitor.webp",
-   "scale": 1.23647,
+   "scale": 1.34316,
    "mean": [
-    0.01607,
-    0.01518,
-    0.01461
+    0.01857,
+    0.01762,
+    0.01693
    ]
   }
  },
@@ -127,7 +123,6 @@
    "lamps",
    "soft",
    "fairy",
-   "tree",
    "monitor"
   ]
  }

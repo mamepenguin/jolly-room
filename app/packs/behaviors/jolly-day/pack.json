@@ -15,11 +15,14 @@
   },
   "micro": { "blink": { "every": [3, 6.5], "length": 0.26 }, "gaze": { "every": [1.8, 4.5], "viewer": 0.4 }, "sway": { "roll": 0.015 } },
   "walk": { "speed": 0.46, "stepRate": 3, "legSwing": 0.46, "armSwing": 0.42, "roll": 0.055, "twist": 0.1, "bounce": 0.014, "sink": 0.008, "lift": 0.06,
+   "steps": { "angle": 0.42, "time": 0.3 },
+   "door": { "speed": 0.74 },
    "run": { "speed": 0.85, "stepRate": 4, "legSwing": 0.62, "armSwing": 0.75, "roll": 0.045, "twist": 0.12, "bounce": 0.045, "sink": 0.012, "ease": 0.6, "lift": 0.09, "lean": 0.12, "min": 1,
     "odds": [
      { "when": { "activities": ["breakfast"], "needs": { "hunger": [0.7, 1] } }, "chance": 0.5 },
      { "when": { "activities": ["window"], "mood": ["curious"] }, "chance": 0.3 }
     ] } }
  },
+ "reactions": { "targets": { "hobby": { "clip": "point", "lines": ["夜は星を見るんだ", { "text": "今日は星が見えるかな", "when": { "hours": [18, 24] } }] } } },
  "day": { "choices": { "window": { "base": 0.45 }, "fishing": { "base": 0.25 } } }
 }

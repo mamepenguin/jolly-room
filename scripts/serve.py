@@ -39,8 +39,13 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    # pages opened side by side ask for more at once than the 5 that may wait by default; the rest time out
+    request_queue_size = 128
+
+
 if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8795
     folder = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
     print(f'http://127.0.0.1:{port}/')
-    ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Handler, directory=folder)).serve_forever()
+    Server(('127.0.0.1', port), functools.partial(Handler, directory=folder)).serve_forever()

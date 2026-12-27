@@ -15,7 +15,7 @@
    "id": "snow",
    "date": "2026-02-08",
    "place": "お庭",
-   "text": "朝おきたら、島がまっ白だった。足あとをつけるのがもったいなくて、しばらく見てた。",
+   "text": "朝おきたら、庭がまっ白だった。足あとをつけるのがもったいなくて、しばらく見てた。",
    "photo": "photos/snow.jpg",
    "fits": { "weather": ["snow"] },
    "lines": ["まっ白な朝、しーんとしてたなぁ", { "text": "あの日の雪も、こんなふうだった", "when": { "weather": ["snow"] } }],
@@ -34,7 +34,7 @@
   {
    "id": "daisies",
    "date": "2026-05-17",
-   "place": "島のふち",
+   "place": "庭のふち",
    "text": "芝のあいだに、小さな白い花がたくさん咲いた。",
    "photo": "photos/daisies.jpg",
    "fits": { "season": ["spring", "summer"] },
@@ -48,6 +48,7 @@
    "text": "一日じゅう雨。窓の音を聞きながら、ノートをたくさん書いた。",
    "photo": "photos/rain.jpg",
    "fits": { "weather": ["rain"] },
+   "about": ["desk"],
    "lines": ["雨の日のノート、すらすら書けたんだ", { "text": "この雨の音、あの日とおなじだね", "when": { "weather": ["rain"] } }],
    "moves": ["nod"]
   },
@@ -58,6 +59,7 @@
    "text": "星をいくつまで数えられるか、ためしてみた。百までいって、ねむくなった。",
    "photo": "photos/stars.jpg",
    "fits": { "hours": [18, 24] },
+   "about": ["hobby"],
    "lines": ["星、百までかぞえたんだよ", { "text": "今夜は、いくつ見えるかな", "when": { "hours": [18, 24], "weather": ["sunny"] } }],
    "moves": ["shade", ["shade", "point"]]
   },
@@ -118,7 +120,7 @@
    "text": "ツリーのかざりつけをした。さいごに、てっぺんの星をのせた。",
    "photo": "photos/tree.jpg",
    "fits": { "dates": ["12-01", "12-25"] },
-   "lines": ["てっぺんの星、せのびしてのせたんだ", { "text": "ツリーのあかり、ずっと見ていられるね", "when": { "dates": ["12-01", "12-25"] } }],
+   "lines": ["てっぺんの星、せのびしてのせたんだ", "ツリーのあかり、ずっと見ていられたね"],
    "moves": ["stretch", ["stretch", "smile"]]
   }
  ],
@@ -131,7 +133,8 @@
    "when": { "season": ["winter"] },
    "text": "雪の日の思い出に。ふると、中で雪がまう。",
    "lines": ["ふると、きらきらするよ", "中にも、小さな家があるんだ"],
-   "moves": ["shiver"]
+   "moves": ["shiver"],
+   "parcel": { "from": "おばあちゃん", "open": ["わあ、雪がふってる！"] }
   },
   {
    "id": "petal",

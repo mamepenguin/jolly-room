@@ -15,7 +15,11 @@
 | `… names "…", not one of the baked layers …` | `layers()` から消したレイヤーが残っている。同じく `prune_pack.py` |
 | `texture set "…" is not in textures.json` | `prep.py` を通していない |
 | `day.choices use "weather"; the instance has no climate` | `climate` は消さず、季節と天気を 1 つだけにする（light-and-sky.md） |
-| `memory pack …: room pack … has no "photos"` | ボードの無い部屋。インスタンスの `packs.memory` を消す |
+| `memory pack …: room pack … has no "photos"` | ボードの無い部屋に、写真のある思い出がある。`photo` を消すか、インスタンスの `packs.memory` を消す |
+| `… nobody of "people" is {…}` | 文に書いた `{名前}` が、思い出パックの `people` に無い。`id` の綴りを直すか、`people` に足す。名前でなければ `{ }` を外す |
+| `… {years} is filled in only in …` `{days} …` | `{years}` `{days}` は `anniversary` の中だけ。`{years}` は文だけの項目だけ。外すか、`anniversary` に移す |
+| `… .since is "YYYY-MM-DD" …` | 人に `anniversary` を書いたら、始まりの日 `since` が要る |
+| `note: … .about names "…"` で「思い出を聞く」が出ない | 部屋の `targets` に無い名前か、触ると札の出る `photos` `keepsakes`。`targets` の名前に直す |
 | `material … is not in materials.json`（Blender） | 形のコードが使う材質を、部屋の `materials.json` か、部屋・キャラの `pack.json` の `"materials"` に足す |
 | `motion.errands.photos: no place of room pack … offers memories` | 思い出のボードも置き物の棚も無い部屋。`behavior_pack.py <id>-day without photos`（`dust` なら `clean` が無い） |
 | `… names fishing, not in the behaviour pack`、`… names unknown buff` | 活動を手で消して、名前がどこかに残っている。戻して `behavior_pack.py … without` でやり直す。`character pack …` `memory pack …` `instance:` で始まるなら、そのファイルの一覧から名前を消す（`without` が `see to it:` で場所を書き出している） |

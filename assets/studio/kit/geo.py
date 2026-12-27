@@ -16,6 +16,7 @@ from kit.lm import charts
 
 class Chunk:
     sheet = False                        # its uv, in metres, does for the light map as well: one chart, no seams
+    plan = None                          # (left, low, right, high) of the one chart it shares with others, seen from above
 
     def __init__(self, verts, faces, uvs, smooth=True):
         self.v = [Vector(p) for p in verts]
@@ -280,6 +281,19 @@ def ellipsoid(rx, ry, rz, seg=20, rings=12):
     return lathe(p, seg).xf(Matrix.Diagonal((rx, ry, rz, 1)))
 
 
+def boxmap(chunk, k=1.0):
+    """The chunk with its picture laid on from the six sides in metres: cloth and pile keep their grain on a ball,
+    where a turned shape would draw it together at the poles."""
+    uv = []
+    for f in chunk.f:
+        p = [chunk.v[i] for i in f]
+        n = (p[2] - p[0]).cross(p[-1] - p[1])
+        drop = max(range(3), key=lambda i: abs(n[i]))
+        a, b = [i for i in range(3) if i != drop]
+        uv.append([(q[a] * k, q[b] * k) for q in p])
+    return Chunk(chunk.v, chunk.f, uv, chunk.smooth)
+
+
 def rock(r, seed, sub=3, rough=0.25, squash=(1, 1, 0.7)):
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
@@ -325,16 +339,35 @@ class Builder:
             self.items.append((c, mat, color or (1, 1, 1), flat, lm))
         return self
 
+    def lay(self, parts):
+        """Adds [(chunk, material)] of something that lies flat, a rug say, with one chart for all of it: the ground seen from above.
+        Its light map is then the floor's, moved and turned, and takes the shades that fall on the floor there."""
+        v = [p for c, _ in parts for p in c.v]
+        plan = (min(p.x for p in v), min(p.y for p in v), max(p.x for p in v), max(p.y for p in v))
+        for c, mat in parts:
+            c = Chunk(c.v, c.f, c.uv, c.smooth); c.plan = plan
+            self.add(c, mat)
+        return self
+
     def build(self, mats, weighted=True, sharp=40):
         """Makes the Blender object: UVMap, Color, and the light-map charts as face/corner attributes."""
         slots, v, f, uvs, mi, cols, sm, lmuv, lmis = [], [], [], [], [], [], [], [], []
-        self.sizes = []
+        self.sizes, plans, planned = [], {}, []
         for c, mat, color, flat, lm in self.items:
             if mat not in slots:
                 slots.append(mat)
             base = len(v)
             v.extend(c.v)
-            q, isl, sizes = charts(c.v, c.f, lm * self.lm, c.uv if c.sheet else None)
+            if c.plan:
+                x0, y0, x1, y1 = c.plan
+                g, turned = math.sqrt(lm * self.lm), y1 - y0 > x1 - x0
+                at = [((p.y - y0) * g, (p.x - x0) * g) if turned else ((p.x - x0) * g, (p.y - y0) * g) for p in c.v]
+                q = [[at[i] for i in face] for face in c.f]
+                sizes = [] if c.plan in plans else [tuple(sorted(((x1 - x0) * g, (y1 - y0) * g), reverse=True))]
+                isl = [plans.setdefault(c.plan, len(self.sizes)) - len(self.sizes)] * len(c.f)
+            else:
+                q, isl, sizes = charts(c.v, c.f, lm * self.lm, c.uv if c.sheet else None)
+            planned += [bool(c.plan)] * len(c.f)
             for k, (face, t) in enumerate(zip(c.f, c.uv)):
                 f.append([base + i for i in face]); uvs.extend(t); mi.append(slots.index(mat))
                 cols.extend([color(c.v[i]) for i in face] if callable(color) else [color] * len(face)); sm.append(c.smooth and not flat)
@@ -353,6 +386,8 @@ class Builder:
         lu = me.uv_layers.new(name='LM')
         lu.data.foreach_set('uv', np.array(lmuv, dtype=np.float32).ravel())
         me.attributes.new('lm_island', 'INT', 'FACE').data.foreach_set('value', lmis)
+        if any(planned):
+            me.attributes.new('lm_plan', 'INT', 'FACE').data.foreach_set('value', [int(x) for x in planned])
         me.uv_layers.active = me.uv_layers['UVMap']
         me.update()
         ob = bpy.data.objects.new(self.name, me)
@@ -481,6 +516,10 @@ def extrude(outline, depth, bevel=0.0, seg=2):
     r = bmesh.ops.extrude_face_region(bm, geom=[f])
     nv = [g for g in r['geom'] if isinstance(g, bmesh.types.BMVert)]
     bmesh.ops.translate(bm, verts=nv, vec=(0, depth, 0))
+    # the sides come in another order each time; the light-map charts are cut and laid in the order of the faces
+    bm.verts.index_update()
+    for seq in (bm.faces, bm.edges):
+        seq.sort(key=lambda e: sum((k + 1) * v.index for k, v in enumerate(sorted(e.verts, key=lambda v: v.index))) + 1e6 * min(v.index for v in e.verts))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     if bevel:
         es = [e for e in bm.edges if len(e.link_faces) == 2 and any(len(q.verts) > 4 for q in e.link_faces) and e.calc_face_angle(0) > 0.6]

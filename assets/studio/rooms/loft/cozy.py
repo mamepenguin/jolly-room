@@ -35,7 +35,7 @@ def fringe(b, pts, out, length, mat, seed=1, gap=0.026):
 
 # where the wearer sits, in the plan of the room (x, z of the browser's axes) and the way it faces; the
 # blanket's own middle is AHEAD of that and UP over the seat
-SEAT = dict(at=(-1.69, -0.79), yaw=20, ahead=0.05, up=0.5)
+SEAT = dict(at=(-1.81, -0.79), yaw=20, ahead=0.05, up=0.5)
 
 
 def _wearer(skin):

@@ -54,7 +54,8 @@ export function propChannels(behavior, roomProps, roles) {
 
 /**
  * @param {{ behavior, character, rig, roomProps, scale: number }} ctx  roomProps from the room module's loadRoom()
- * @returns {{ apply(ch: Record<string, number>): void, bind(map: object): void, bound(): object, reach(): Record<string, number> }}
+ * @returns {{ apply(ch: Record<string, number>): void, bind(map: object): void, give(slot: string, prop: object): void,
+ *   setDown(slot: string): void, bound(): object, reach(): Record<string, number> }}
  */
 export function makeProps({ behavior, character, rig, roomProps }) {
   const H = character.pack.rig.hands ?? {};
@@ -121,6 +122,7 @@ export function makeProps({ behavior, character, rig, roomProps }) {
     /** Which room prop each slot holds now: { slot: room prop id }; a slot not named holds none. */
     bind(map = {}) {
       for (const u of used) {
+        if (u.given) continue;
         const next = map[u.name] ? roomProps[map[u.name]] : null;
         if (u.prop && u.prop !== next) {
           u.prop.object.position.copy(u.prop.rest.position);
@@ -131,6 +133,25 @@ export function makeProps({ behavior, character, rig, roomProps }) {
         u.prop = next;
         u.id = next ? map[u.name] : null;
       }
+    },
+    /**
+     * Puts into a slot a prop that is none of the room's, shaped like one of them ({ object, rest, grip, clear, parts }),
+     * until setDown(); bind() leaves the slot alone meanwhile. Where it is put down is its "rest", which may be changed
+     * while the hand has it.
+     */
+    give(slot, prop) {
+      const u = used.find((x) => x.name === slot);
+      if (!u) throw new Error(`slot "${slot}" is not in motion.props`);
+      u.prop = prop; u.id = slot; u.given = true;
+    },
+    /** Leaves what a slot was given at its "rest" and empties the slot. */
+    setDown(slot) {
+      const u = used.find((x) => x.name === slot);
+      if (!u?.given) return;
+      u.prop.object.position.copy(u.prop.rest.position);
+      u.prop.object.quaternion.copy(u.prop.rest.quaternion);
+      for (const set of Object.values(u.prop.parts)) set(0);
+      u.prop = null; u.id = null; u.given = false;
     },
     /** Where each hand of the character is now, and the middle of the first two: { key: [x, y, z], both } (measuring reaches). */
     handsNow() {

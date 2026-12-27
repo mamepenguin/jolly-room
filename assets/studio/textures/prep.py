@@ -668,7 +668,90 @@ def prints(name='print'):
     emit(name, np.clip(a * (1 + 0.03 * canvas)[..., None], 0, 1).astype(np.float32), normal_of(canvas * 0.10, 1.0), np.full((n, n), 0.72), 1)
 
 
+def marble():
+    """White stone with grey veins that run aslant, branch and fade; one polished slab without joints."""
+    n = 1024
+    yy, xx = np.mgrid[0:n, 0:n]
+
+    def cloud(seed, *widths):
+        """Noise that joins at the edges, as wide as `widths` (down, across) says, each finer one half as strong."""
+        out = np.zeros((n, n), np.float32)
+        for i, w in enumerate(widths):
+            f = ndi.gaussian_filter(np.random.default_rng(seed + i).standard_normal((n, n)).astype(np.float32), w, mode='wrap')
+            out += f / f.std() * 0.5 ** i
+        return out / out.std()
+
+    def veins(seed, wide, thin, bend):
+        f = cloud(seed, wide, (wide[0] / 2.6, wide[1] / 2.6), (wide[0] / 7, wide[1] / 7))
+        f = f[(yy + xx) % n, xx]
+        f = ndi.map_coordinates(f, [(yy + cloud(seed + 20, 34, 12, 5) * bend) % n, (xx + cloud(seed + 30, 34, 12, 5) * bend) % n], order=1, mode='grid-wrap')
+        gy, gx = np.gradient(f)
+        # as wide everywhere, whatever the slope of the field
+        return np.exp(-(np.abs(f) / (np.hypot(gx, gy) + 2e-3) / thin) ** 1.1)
+    strong = np.clip(0.42 + 0.42 * cloud(91, 80, 40), 0, 1)
+    v = np.clip(veins(41, (46, 210), 3.4, 9) * strong + 0.50 * veins(141, (26, 120), 1.7, 7) * np.clip(strong[::-1], 0, 1), 0, 1)
+    haze = np.clip(ndi.gaussian_filter(v, 15, mode='wrap') * 1.8, 0, 1)
+    tone = cloud(191, 70, 30, 12)
+    l = 0.80 * (1 + 0.018 * tone) * (1 - 0.50 * v) * (1 - 0.34 * haze)
+    col = np.clip(np.stack([l, l, l * (1 + 0.03 * haze)], -1), 0, 1).astype(np.float32)
+    emit('marble', col, normal_of(tone * 0.03, 1.0), np.full((n, n), 0.30, np.float32), 2.4, q=90)
+
+
+def tile():
+    """Square glazed tiles of 20 cm with a narrow joint, each a little out of true."""
+    n, k = 1024, 4
+    c = n // k
+    yy, xx = np.mgrid[0:n, 0:n]
+    near = np.minimum(np.minimum(yy % c, c - 1 - yy % c), np.minimum(xx % c, c - 1 - xx % c)) + 0.5
+    body = np.clip((near - 3.5) / 1.5, 0, 1)
+    tone = np.repeat(np.repeat(rng.normal(1, 0.018, (k, k)), c, 0), c, 1)
+    tilt = [np.repeat(np.repeat(rng.normal(0, 0.010, (k, k)), c, 0), c, 1) for _ in 'xy']
+    l = (0.78 * tone * body + 0.42 * (1 - body)) * (1 + 0.03 * (tile_noise(n, 6, 51, 4) - 0.5))
+    nm = normal_of(5.0 * np.clip((near - 3) / 7, 0, 1) ** 0.5 + 1.2 * tile_noise(n, 10, 52, 2), 0.9)
+    nm[..., 0] += tilt[0] * body; nm[..., 1] += tilt[1] * body
+    emit('tile', np.repeat(l[..., None], 3, -1).astype(np.float32), nm, (0.22 * body + 0.85 * (1 - body)).astype(np.float32), 0.8, q=90)
+
+
+def weave(name, marks):
+    """Cloth of thick hand-spun yarn, 64 threads to 20 cm; `marks` are resist-dyed figures along the threads."""
+    n, k = 1024, 64
+    c = n // k
+    yy, xx = np.mgrid[0:n, 0:n]
+    r = np.random.default_rng(77)
+
+    def threads(across, along):
+        i = across // c
+        slub = ndi.gaussian_filter(r.standard_normal((k, n)).astype(np.float32), (0, 34), mode='wrap')
+        slub = np.clip(slub / slub.std(), -2.2, 2.2)[i, along]
+        tone = r.normal(1, 0.10, k)[i] * (1 + 0.07 * slub)
+        w = 0.80 + 0.10 * slub
+        d = np.abs((across % c + 0.5) / c - 0.5) * 2 / w
+        return np.sqrt(np.clip(1 - d * d, 0, 1)), tone
+    up, tu = threads(xx, yy)
+    over, to = threads(yy, xx)
+    check = (xx // c + yy // c) % 2
+    a = up * (0.62 + 0.38 * np.cos(np.pi * ((yy % c + 0.5) / c - 0.5)) * np.where(check == 0, 1, -1))
+    b = over * (0.62 + 0.38 * np.cos(np.pi * ((xx % c + 0.5) / c - 0.5)) * np.where(check == 1, 1, -1))
+    top = a > b
+    h = np.maximum(a, b)
+    ply = 0.05 * np.sin((np.where(top, yy + xx, xx - yy)) * 2 * np.pi / 8)
+    l = (0.34 + 0.66 * h ** 0.8) * np.where(top, tu, to) + ply * h
+    if marks:
+        m = np.zeros((k, k), np.float32)
+        for cx, cy, arm in ((16, 16, 9), (48, 48, 9), (48, 16, 3), (16, 48, 3)):
+            m[cy - 1:cy + 2, cx - arm:cx + arm + 1] = 1
+            m[cy - arm:cy + arm + 1, cx - 1:cx + 2] = 1
+        # each thread was dyed before it was woven, so that the figure's ends do not line up
+        slip = r.integers(-7, 8, k), r.integers(-7, 8, k)
+        ink = np.where(top, m[((yy + slip[0][xx // c]) % n) // c, xx // c], m[yy // c, ((xx + slip[1][yy // c]) % n) // c])
+        l = l * (0.20 + 0.80 * ndi.gaussian_filter(ink, 1.6, mode='wrap'))
+    fuzz = r.normal(0, 0.035, (n, n))
+    l = np.clip(l * 0.80 * (1 + fuzz), 0, 1)
+    emit(name, np.repeat(l[..., None], 3, -1).astype(np.float32), normal_of(ndi.gaussian_filter(h, 0.8, mode='wrap') * 5.5 + ply * 3, 0.9), np.full((n, n), 0.95, np.float32), 0.2, q=88)
+
+
 SETS = {
+    'tsumugi': lambda: weave('tsumugi', False), 'kasuri': lambda: weave('kasuri', True),
     'fir': fir, 'leaf': leaves, 'sprig': sprigs, 'print': prints,
     'floor_oak': planks,
     'oak': lambda: scan('oak', 'plywood', 0.9, 1024, flat=0.7, contrast=1.05, rough=(0.2, 0.75)),
@@ -686,7 +769,9 @@ SETS = {
     'bark': lambda: scan('bark', 'pine_bark', 0.6, 512),
     'hessian': lambda: scan('hessian', 'hessian_230', 0.2, 512),
     'leather': lambda: scan('leather', 'brown_leather', 0.5, 1024, gray=1, contrast=1.25, rough=(0.25, 0.7)),
-    'herring': herring,
+    'herring': herring, 'marble': marble, 'tile': tile,
+    'concrete': lambda: scan('concrete', 'concrete_wall_008', 2.7, 1024, gray=0.85, flat=0.6, rough=(0.35, 0.9)),
+    'tatami': lambda: scan('tatami', 'tatami_mat', 1.8, 1024, flat=0.6, contrast=1.15, rough=(0.45, 0.95), q=90),
     'wallpaper': wallpaper, 'paint': paint, 'ceramic': ceramic, 'terracotta': terracotta, 'knit': knit, 'handknit': lambda: knit('handknit', 16, 21, 0.152, 1.0), 'rib': rib, 'quilt': quilt,
     'wicker': wicker, 'cork': cork, 'soil': soil, 'books': books,
 }

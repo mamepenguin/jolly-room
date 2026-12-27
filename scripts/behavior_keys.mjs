@@ -24,7 +24,7 @@ export const KEYS = {
   idle: { type: any, amplitude: any, speed: any },
   interactions: { asleep: { mumble: ITEM, wake: ITEM }, character: ITEM, targets: each(ITEM) },
   memories: {
-    fit: any, gestures: any, tap: { clip: any, skip: any },
+    fit: any, old: any, keep: any, gestures: any, tap: { clip: any, skip: any }, ask: { label: any, clip: any },
     talk: { activities: any, every: any, chance: any, quiet: any }, visit: { errand: any, activities: any, every: any, chance: any },
   },
   moods: {
@@ -40,7 +40,19 @@ export const KEYS = {
     micro: { blink: { every: any, length: any, double: any }, gaze: { every: any, x: any, y: any, viewer: any }, sway: { roll: any, yaw: any, period: any, yawPeriod: any }, twitch: { every: any, amount: any, length: any } },
     follow: { free: any, head: any, spine: any, lag: any },
     flow: { over: any, next: any, settle: { head: any, spine: any, legs: any } },
-    walk: { speed: any, stepRate: any, ease: any, turnRate: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, run: { speed: any, stepRate: any, ease: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, lean: any, min: any, odds: any }, hop: { time: any, height: any, sink: any, settle: any }, join: { lead: any, turnRate: any, slide: any, lean: any, headTurn: any } },
+    walk: { speed: any, stepRate: any, ease: any, turnRate: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, steps: { angle: any, time: any, lift: any }, door: { speed: any, reach: any, fold: any }, quilt: { reach: any, step: any, seat: any, back: any }, run: { speed: any, stepRate: any, ease: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, lean: any, min: any, odds: any }, hop: { time: any, height: any, sink: any, settle: any }, join: { lead: any, turnRate: any, slide: any, lean: any, headTurn: any } },
+  },
+  outings: {
+    activity: any, hours: any, minutes: any, short: { when: any, minutes: any }, empty: any, home: LINES, carry: { slot: any, clip: any, far: any, show: any },
+    places: { id: any, label: any, going: any, leave: LINES, stories: LINES, finds: { id: any, shape: any, name: any, weight: any, when: any, text: any, back: LINES, lines: LINES } },
+  },
+  birds: {
+    errand: any, hours: any, when: any, visits: any, minutes: any, watch: any, bye: any, call: { after: any, clip: any, lines: LINES },
+    kinds: { id: any, shape: any, weight: any, when: any, notice: LINES, lines: LINES },
+  },
+  parcels: {
+    activity: any, hours: any, after: any, wait: any, knock: LINES, guess: LINES, open: LINES,
+    carry: { box: any, bring: any, tuck: any, loop: any, open: any, pack: any, slot: any, clip: any, far: any, show: any },
   },
   reactions: { character: REACTION, targets: each(REACTION), arrive: each(SAID), leave: each(SAID), actions: each(SAID), bubbleSeconds: any },
   roles: any,

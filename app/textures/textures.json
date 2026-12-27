@@ -62,6 +62,17 @@
   "normal": true,
   "size": 0.9
  },
+ "concrete": {
+  "alpha": false,
+  "half": true,
+  "mean": [
+   0.2421,
+   0.2377,
+   0.2265
+  ],
+  "normal": true,
+  "size": 2.7
+ },
  "cork": {
   "alpha": false,
   "mean": [
@@ -136,6 +147,17 @@
   "normal": true,
   "size": 0.22
  },
+ "kasuri": {
+  "alpha": false,
+  "half": true,
+  "mean": [
+   0.1564,
+   0.1564,
+   0.1564
+  ],
+  "normal": true,
+  "size": 0.2
+ },
  "knit": {
   "alpha": false,
   "half": true,
@@ -179,6 +201,17 @@
   ],
   "normal": true,
   "size": 0.32
+ },
+ "marble": {
+  "alpha": false,
+  "half": true,
+  "mean": [
+   0.7334,
+   0.7334,
+   0.7362
+  ],
+  "normal": true,
+  "size": 2.4
  },
  "moss": {
   "alpha": false,
@@ -299,6 +332,17 @@
   "normal": true,
   "size": 1
  },
+ "tatami": {
+  "alpha": false,
+  "half": true,
+  "mean": [
+   0.28,
+   0.2287,
+   0.1205
+  ],
+  "normal": true,
+  "size": 1.8
+ },
  "terracotta": {
   "alpha": false,
   "mean": [
@@ -318,6 +362,28 @@
   ],
   "normal": true,
   "size": 0.3
+ },
+ "tile": {
+  "alpha": false,
+  "half": true,
+  "mean": [
+   0.7585,
+   0.7585,
+   0.7585
+  ],
+  "normal": true,
+  "size": 0.8
+ },
+ "tsumugi": {
+  "alpha": false,
+  "half": true,
+  "mean": [
+   0.617,
+   0.617,
+   0.617
+  ],
+  "normal": true,
+  "size": 0.2
  },
  "velvet": {
   "alpha": false,

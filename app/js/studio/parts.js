@@ -17,7 +17,7 @@ export function makeParts({ scene, sky, postfx, pace }) {
     ['毛の層なし', meshes((o) => o.material.name === 'Fur')],
     ['細い毛なし', meshes((o) => o.material.name === 'Strands')],
     ['部屋の起毛なし', meshes((o) => /_Shell$/.test(o.material.name ?? ''))],
-    ['雲の計算なし', (off) => { sky.render = off ? () => {} : drawSky; }],
+    sky.away ? ['部屋の周りなし', sky.away] : ['雲の計算なし', (off) => { sky.render = off ? () => {} : drawSky; }],
     ['輪郭の処理 4→2', (off) => postfx.setSamples(off ? 2 : null)],
     ['輪郭の処理なし', (off) => postfx.setSamples(off ? 0 : null)],
     ['光のにじみなし', (off) => { postfx.plain = off; }],

@@ -5,6 +5,7 @@ import { HASH, LIGHT_PARS } from './glsl.js';
 import { keep } from './keep.js';
 import { SKIN_PARS } from './materials.js';
 import { growStrands } from './strands.js';
+import { SWAY_PARS } from './sway.js';
 
 const TILE = 0.10;                                                   // metres one hair texture covers
 
@@ -81,8 +82,9 @@ const VERTEX = /* glsl */`
 #define SKINNED
 ${LIGHT_PARS}
 ${SKIN_PARS}
+${SWAY_PARS}
 attribute vec4 _flow;
-uniform float layers, lengthScale, lie; uniform vec3 drag;
+uniform float layers, lengthScale, lie;
 ${PILE}
 varying float vRim;
 varying vec3 vW, vN, vT; varying vec2 vUv0; varying vec3 vC0, vC1, vC2, vC3, vC4, vC5; varying vec2 vH;
@@ -101,7 +103,7 @@ void main() {
   float gap = touchGap(w);
   len *= mix(0.40, 1.0, smoothstep(0.0, 0.036, gap)); vAo *= touchShade(gap);
   // a hair leaves the skin upright and bends over the way the pile lies, never longer than it is
-  vec3 bend = f + drag;
+  vec3 bend = f + swayed(position, n);
   float k = 1.0 / sqrt(1.0 + dot(bend, bend) * 0.45);
   w += (n * h * mix(1.0, k, h) + bend * h * h * 0.72 * k) * len;
   vT = normalize(n * (1.0 - 0.4 * h) + bend * 1.44 * h);
@@ -214,11 +216,11 @@ void main() {
  *   lockLong: how many times longer than wide a lock is; tuft: how far the locks stand out as heaps, 0 not at all; streak: how strongly the hair's own colour varies in streaks }
  */
 export function growFur(mesh, F, shared, tier) {
-  const most = Math.round((F.layers ?? 30) * (tier.name === 'phone' ? 0.45 : 1));
+  const most = Math.min(F.layers ?? 30, tier.pile ?? Infinity);
   const u = {
     ...shared, plan: { value: hairPlan(512, F.hairs ?? 34, F.locks ?? 11, F.lockLong) },
     color: { value: lin(F.color) }, tipColor: { value: lin(F.tip) }, shadeColor: { value: lin(F.shade) },
-    layers: { value: most }, lengthScale: { value: F.length ?? 1 }, lie: { value: F.lie ?? 1 }, drag: { value: new THREE.Vector3() }, press: { value: Array.from({ length: PRESS }, () => new THREE.Vector4()) }, pressTo: { value: Array.from({ length: PRESS }, () => new THREE.Vector3()) },
+    layers: { value: most }, lengthScale: { value: F.length ?? 1 }, lie: { value: F.lie ?? 1 }, press: { value: Array.from({ length: PRESS }, () => new THREE.Vector4()) }, pressTo: { value: Array.from({ length: PRESS }, () => new THREE.Vector3()) },
     lock: { value: F.lock ?? 0.05 }, shine: { value: F.shine ?? 1 }, density: { value: F.density ?? 1 }, form: { value: F.form ?? 0.45 }, hairs: { value: F.hairs ?? 34 },
   };
   const g = new THREE.InstancedBufferGeometry();

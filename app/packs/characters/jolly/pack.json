@@ -18,22 +18,23 @@
   "color": "#f1d4b3",
   "tip": "#feebd5",
   "shade": "#d9c1a8",
-  "layers": 36,
-  "length": 1.12,
-  "lie": 1.2,
-  "lock": 0.16,
+  "layers": 24,
+  "length": 1.3,
+  "lie": 0.7,
+  "lock": 0.1,
   "locks": 13,
-  "lockLong": 3,
-  "tuft": 0.6,
-  "streak": 0.45,
-  "shine": 0.8,
+  "lockLong": 1.6,
+  "tuft": 0.35,
+  "streak": 0.2,
+  "shine": 0.45,
+  "sheeny": 0.5,
   "density": 1,
   "hairs": 34,
   "pressedBy": {
    "Headphones": [[0.371, 0.375, 0.006, 0.112], [-0.371, 0.375, 0.006, 0.112]],
    "Sunglasses": [[0.28, 0.427, 0.28, 0.024, 0.35, 0.427, 0.135], [-0.28, 0.427, 0.28, 0.024, -0.35, 0.427, 0.135]]
   },
-  "strands": 100000
+  "strands": 60000
  },
  "face": { "y": 0.376, "hx": 0.292, "hy": 0.205, "narrow": 0.12, "blushAt": [0.154, 0.322, 0.078], "blush": "#ffc4c6" },
  "occluders": [

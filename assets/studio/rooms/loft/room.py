@@ -4,7 +4,7 @@ from . import bedding, cozy, decor, kitchen, seasons, town, furniture as F, shel
 ATLAS = 2048
 
 ANCHORS = {   # name: (x, y, z, yaw) in Blender axes
-    'Room_Bed': (-2.045, 1.32, 0.54, 90), 'Room_Seat_Desk': (2.04, 1.27, 0.50, 90), 'Room_Seat_Table': (0.82, -0.45, 0.40, 0),
+    'Room_Bed': (-2.165, 1.32, 0.54, 90), 'Room_Seat_Desk': (2.04, 1.27, 0.50, 90), 'Room_Seat_Table': (0.82, -0.45, 0.40, 0),
     'Room_Frame_Min': (-3.35, -2.10, -0.30, 0), 'Room_Frame_Max': (3.35, 2.15, 2.55, 0),
 }
 
@@ -17,7 +17,7 @@ def pieces():
          F.bed(), F.bed_sheet('Prop_Sheet_Day', True), F.bed_sheet('Prop_Sheet_Sleep', False, bedding.back), F.floor_lamp(), F.armchair(), F.table(), F.rug(), F.pouf(),
          F.desk(), F.desk_top(), F.screen(), F.office_chair_base(), F.office_chair(),
          F.slippers('Prop_Slippers_Day', [(1.72, -0.82, -14, 1), (1.89, -0.89, -4, -1)], True),
-         F.slippers('Prop_Slippers_Sleep', [(-1.50, 0.46, 0, 1), (-1.32, 0.44, 6, -1)], False),
+         F.slippers('Prop_Slippers_Sleep', [(-1.62, 0.46, 0, 1), (-1.44, 0.44, 6, -1)], False),
          F.clock(), F.clock_face(), F.painting(), F.calendar(), F.calendar_page(), F.corkboard(), F.meal(),
          decor.sill_plants(), decor.corner_plant(), decor.wreath(), decor.tree(lamps),
          bedding.duvet_day(), bedding.duvet_sleep(), bedding.throw(), cozy.blanket_worn(), cozy.notebook(), *seasons.pieces()]
@@ -28,7 +28,7 @@ def pieces():
 
 FLOOR_LAMP = (-0.83, -1.72, 1.40)
 SCONCE = (-2.75, 1.88, 1.47)
-UNDER_SHELF = [(x, 1.90, 1.21) for x in (0.30, 0.65, 1.00)]
+UNDER_SHELF = [(x, 1.90, 1.21) for x in (0.51, 0.86, 1.21)]
 
 
 def layers(lamps):
@@ -47,7 +47,7 @@ def layers(lamps):
         'evening': dict(sun=(202, 18)),
         # the direct light of a bulb from a small point, what the room throws back from a large one: no blots on the walls
         'lamps': dict(parts=[dict(points=[(FLOOR_LAMP, 30, 0.035), (SCONCE, 9, 0.075)] + shelf, only=['DIRECT']),
-                             dict(points=[(FLOOR_LAMP, 15, 0.20), (SCONCE, 5, 0.14), ((0.65, 1.70, 1.10), 5, 0.12)])]),
+                             dict(points=[(FLOOR_LAMP, 15, 0.20), (SCONCE, 5, 0.14), ((0.86, 1.70, 1.10), 5, 0.12)])]),
         # no lamp of the room: a wide soft light from above, which keeps the evening legible
         'soft': dict(area=((-0.3, -1.0, 3.4), (2.6, 0.9), None, 80)),
         'tree': dict(parts=[dict(points=lit, only=['DIRECT']), dict(points=off, only=['INDIRECT'])], spp=2, show=['Xmas_Tree', 'Door_Wreath']),

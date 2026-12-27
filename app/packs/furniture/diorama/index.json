@@ -1,0 +1,2309 @@
+{
+ "layout": "372813c16083",
+ "atlas": 2048,
+ "roomFrom": 640,
+ "layers": [
+  "sky",
+  "morning",
+  "forenoon",
+  "noon",
+  "afternoon",
+  "evening",
+  "lamps",
+  "soft",
+  "fairy",
+  "monitor"
+ ],
+ "suns": [
+  "morning",
+  "forenoon",
+  "noon",
+  "afternoon",
+  "evening"
+ ],
+ "probes": [
+  12,
+  14,
+  7
+ ],
+ "probesFrom": [
+  -2.55,
+  -3.05,
+  0.06
+ ],
+ "probesTo": [
+  2.22,
+  2.72,
+  2.36
+ ],
+ "materials": {
+  "wood_oak": {
+   "map": "oak",
+   "color": "#b87c48",
+   "rough": 0.68,
+   "normal": 0.7
+  },
+  "wood_table": {
+   "map": "cherry",
+   "color": "#ab7a4c",
+   "rough": 0.58,
+   "normal": 0.6
+  },
+  "wood_dark": {
+   "map": "oak",
+   "color": "#6b442a",
+   "rough": 0.62,
+   "normal": 0.8
+  },
+  "paint_white": {
+   "map": "paint",
+   "color": "#ece6da",
+   "rough": 0.85,
+   "normal": 0.25
+  },
+  "velvet_green": {
+   "soft": true,
+   "map": "velvet",
+   "color": "#3f7048",
+   "rough": 0.9,
+   "sheen": 0.55
+  },
+  "linen_sage": {
+   "map": "linen",
+   "color": "#b8b397",
+   "rough": 1.0,
+   "sheen": 0.2
+  },
+  "linen_curtain": {
+   "map": "linen",
+   "color": "#dcc6a2",
+   "rough": 1.0,
+   "sheen": 0.15,
+   "translucent": 0.45,
+   "twoSided": true
+  },
+  "duvet_light": {
+   "soft": true,
+   "map": "quilt",
+   "color": "#c3d2e6",
+   "rough": 1.0,
+   "sheen": 0.25,
+   "twoSided": true,
+   "normal": 0.8
+  },
+  "chair_blue": {
+   "map": "chairwool",
+   "color": "#2f5cae",
+   "rough": 1.0,
+   "sheen": 0.35,
+   "size": 0.18
+  },
+  "knit_pouf": {
+   "map": "knit",
+   "color": "#cdb8a0",
+   "size": 0.62,
+   "rough": 1.0,
+   "sheen": 0.3,
+   "normal": 1.3
+  },
+  "felt_red": {
+   "map": "terry",
+   "color": "#a8262b",
+   "rough": 1.0,
+   "sheen": 0.4
+  },
+  "slipper": {
+   "map": "terry",
+   "color": "#3d66a8",
+   "rough": 1.0,
+   "sheen": 0.3
+  },
+  "wicker": {
+   "map": "wicker",
+   "color": "#b98a55",
+   "rough": 0.9
+  },
+  "cork": {
+   "map": "cork",
+   "color": "#c9975f",
+   "rough": 1.0
+  },
+  "crate": {
+   "map": "oak",
+   "color": "#6a4a34",
+   "rough": 0.9,
+   "normal": 1.2
+  },
+  "paper": {
+   "map": "paint",
+   "color": "#f2ede2",
+   "rough": 1.0,
+   "vertexColor": true
+  },
+  "book": {
+   "map": "books",
+   "color": "#ffffff",
+   "rough": 0.9,
+   "vertexColor": true,
+   "raw": true,
+   "foil": true
+  },
+  "gift": {
+   "map": "linen",
+   "color": "#ffffff",
+   "rough": 0.6,
+   "vertexColor": true,
+   "normal": 0.35
+  },
+  "ceramic": {
+   "map": "ceramic",
+   "color": "#f2eee6",
+   "rough": 0.7,
+   "vertexColor": true
+  },
+  "drink": {
+   "color": "#6b3d22",
+   "rough": 0.12
+  },
+  "food": {
+   "map": "ceramic",
+   "color": "#ffffff",
+   "rough": 0.7,
+   "vertexColor": true,
+   "size": 0.09
+  },
+  "terracotta": {
+   "map": "terracotta",
+   "color": "#b5653f",
+   "rough": 1.0
+  },
+  "soil": {
+   "map": "soil",
+   "color": "#3d2b20",
+   "rough": 1.0
+  },
+  "leaf": {
+   "map": "leaf",
+   "color": "#5f9140",
+   "rough": 0.75,
+   "translucent": 0.35,
+   "twoSided": true,
+   "vertexColor": true,
+   "uvTexture": true
+  },
+  "stem": {
+   "color": "#5e7d38",
+   "rough": 0.6
+  },
+  "bark": {
+   "map": "bark",
+   "color": "#5d4330",
+   "rough": 1.0
+  },
+  "brass": {
+   "color": "#c79a48",
+   "rough": 0.3,
+   "metal": 1.0
+  },
+  "steel": {
+   "color": "#9aa0a8",
+   "rough": 0.35,
+   "metal": 1.0
+  },
+  "plastic_black": {
+   "color": "#1b1c20",
+   "rough": 0.42
+  },
+  "plastic_dark": {
+   "color": "#2a2f3a",
+   "rough": 0.5
+  },
+  "plastic_white": {
+   "color": "#e9e7e2",
+   "rough": 0.42,
+   "vertexColor": true
+  },
+  "lacquer_blue": {
+   "color": "#1b3f8c",
+   "rough": 0.42,
+   "coat": true
+  },
+  "leather": {
+   "map": "leather",
+   "color": "#39312e",
+   "rough": 0.5,
+   "size": 0.5,
+   "spec": 0.45
+  },
+  "stone": {
+   "map": "rock",
+   "color": "#8f8d8a",
+   "rough": 1.0,
+   "normal": 1.2,
+   "size": 0.8
+  },
+  "glass": {
+   "color": "#dfe9f5",
+   "rough": 0.05,
+   "glass": true
+  },
+  "blade": {
+   "color": "#5c8a30",
+   "rough": 0.7,
+   "translucent": 0.35,
+   "twoSided": true,
+   "vertexColor": true
+  },
+  "hessian": {
+   "map": "hessian",
+   "color": "#8a6d4a",
+   "rough": 1.0
+  },
+  "plush": {
+   "map": "terry",
+   "color": "#b98a4e",
+   "rough": 1.0,
+   "sheen": 0.5,
+   "shell": "plush"
+  },
+  "plush_light": {
+   "map": "terry",
+   "color": "#ecdcc0",
+   "rough": 1.0,
+   "sheen": 0.5,
+   "shell": "plush",
+   "shellLength": 0.008
+  },
+  "zabuton": {
+   "map": "kasuri",
+   "color": "#3b5078",
+   "rough": 1.0,
+   "sheen": 0.2,
+   "normal": 1.3
+  },
+  "zabuton_plain": {
+   "map": "tsumugi",
+   "color": "#cdbd9c",
+   "rough": 1.0,
+   "sheen": 0.2,
+   "normal": 1.3
+  },
+  "zabuton_warm": {
+   "map": "tsumugi",
+   "color": "#a85a45",
+   "rough": 1.0,
+   "sheen": 0.2,
+   "normal": 1.3
+  },
+  "slab": {
+   "map": "marble",
+   "size": 1.3,
+   "color": "#ebe8e3",
+   "rough": 0.7,
+   "spec": 1.0
+  },
+  "rug": {
+   "map": "boucle",
+   "color": "#e7c7bc",
+   "rough": 1.0,
+   "shell": "shag"
+  },
+  "rug_ring": {
+   "map": "boucle",
+   "color": "#cf6e77",
+   "rough": 1.0,
+   "shell": "shag"
+  },
+  "rug_edge": {
+   "map": "boucle",
+   "color": "#eeddce",
+   "rough": 1.0,
+   "shell": "shag"
+  },
+  "tin": {
+   "color": "#b9b04a",
+   "rough": 0.35,
+   "metal": 0.6
+  },
+  "lens": {
+   "color": "#141a2c",
+   "rough": 0.04,
+   "coat": true
+  },
+  "throw_yarn": {
+   "color": "#e8d8bb",
+   "rough": 1.0,
+   "sheen": 0.5
+  },
+  "ink": {
+   "color": "#2f3a5c",
+   "rough": 0.6
+  },
+  "pencil": {
+   "color": "#e2a32c",
+   "rough": 0.4
+  },
+  "velvet_mustard": {
+   "soft": true,
+   "map": "velvet",
+   "color": "#b5802f",
+   "rough": 0.9,
+   "sheen": 0.55
+  },
+  "velvet_teal": {
+   "soft": true,
+   "map": "velvet",
+   "color": "#37686f",
+   "rough": 0.9,
+   "sheen": 0.55
+  },
+  "boucle_cream": {
+   "map": "knit",
+   "color": "#efe6d6",
+   "size": 0.1,
+   "rough": 1.0,
+   "sheen": 0.35,
+   "normal": 1.1
+  },
+  "linen_rose": {
+   "map": "linen",
+   "color": "#c98a7e",
+   "rough": 1.0,
+   "sheen": 0.2
+  },
+  "iron_black": {
+   "color": "#26262a",
+   "rough": 0.45
+  },
+  "iron_white": {
+   "color": "#f1ede4",
+   "rough": 0.4
+  },
+  "paint_blue": {
+   "map": "paint",
+   "color": "#9fb9bd",
+   "rough": 0.85,
+   "normal": 0.25
+  }
+ },
+ "slots": {
+  "chair": {
+   "nodes": [
+    "Armchair"
+   ],
+   "at": [
+    0,
+    0,
+    608,
+    400
+   ],
+   "default": "green",
+   "pieces": {
+    "green": {
+     "layout": "6b35048dc1a6",
+     "materials": [
+      "velvet_green",
+      "wood_dark",
+      "linen_sage"
+     ],
+     "touch": [
+      {
+       "at": [
+        -1.235,
+        0.48,
+        -0.67
+       ],
+       "half": [
+        0.1,
+        0.06,
+        0.41
+       ],
+       "round": 0.05
+      },
+      {
+       "at": [
+        -0.265,
+        0.48,
+        -0.67
+       ],
+       "half": [
+        0.1,
+        0.06,
+        0.41
+       ],
+       "round": 0.05
+      }
+     ],
+     "scale": {
+      "sky": 1.07617,
+      "morning_sun": 1.00293,
+      "morning": 0.19664,
+      "forenoon_sun": 1.09277,
+      "forenoon": 0.3685,
+      "noon_sun": 1.15039,
+      "noon": 0.43714,
+      "afternoon_sun": 1.17285,
+      "afternoon": 0.36246,
+      "evening_sun": 1.11523,
+      "evening": 0.32877,
+      "lamps": 0.2218,
+      "soft": 0.52393,
+      "fairy": 0.23345,
+      "monitor": 0.14263
+     }
+    },
+    "wood": {
+     "layout": "1558ed834a53",
+     "materials": [
+      "wood_table",
+      "velvet_mustard"
+     ],
+     "touch": [
+      {
+       "at": [
+        -1.225,
+        0.535,
+        -0.655
+       ],
+       "half": [
+        0.043,
+        0.018,
+        0.43
+       ],
+       "round": 0.015
+      },
+      {
+       "at": [
+        -0.275,
+        0.535,
+        -0.655
+       ],
+       "half": [
+        0.043,
+        0.018,
+        0.43
+       ],
+       "round": 0.015
+      }
+     ],
+     "scale": {
+      "sky": 0.98047,
+      "morning_sun": 1.10059,
+      "morning": 0.21633,
+      "forenoon_sun": 1.09668,
+      "forenoon": 0.35685,
+      "noon_sun": 1.22168,
+      "noon": 0.42554,
+      "afternoon_sun": 1.28223,
+      "afternoon": 0.36555,
+      "evening_sun": 1.16016,
+      "evening": 0.33326,
+      "lamps": 0.20032,
+      "soft": 0.4707,
+      "fairy": 0.22461,
+      "monitor": 0.13652
+     }
+    },
+    "round": {
+     "layout": "870cc9752f63",
+     "materials": [
+      "boucle_cream",
+      "linen_rose",
+      "wood_dark"
+     ],
+     "touch": [
+      {
+       "at": [
+        -1.2,
+        0.49,
+        -0.61
+       ],
+       "half": [
+        0.065,
+        0.06,
+        0.26
+       ],
+       "round": 0.05
+      },
+      {
+       "at": [
+        -0.3,
+        0.49,
+        -0.61
+       ],
+       "half": [
+        0.065,
+        0.06,
+        0.26
+       ],
+       "round": 0.05
+      }
+     ],
+     "scale": {
+      "sky": 0.97314,
+      "morning_sun": 1.13965,
+      "morning": 0.61038,
+      "forenoon_sun": 1.14746,
+      "forenoon": 0.76097,
+      "noon_sun": 1.20508,
+      "noon": 0.74233,
+      "afternoon_sun": 1.08301,
+      "afternoon": 0.70343,
+      "evening_sun": 1.06055,
+      "evening": 0.52671,
+      "lamps": 0.19911,
+      "soft": 0.51855,
+      "fairy": 0.23853,
+      "monitor": 0.14375
+     }
+    },
+    "steel": {
+     "layout": "21a1da8fd35b",
+     "materials": [
+      "steel",
+      "leather"
+     ],
+     "touch": [
+      {
+       "at": [
+        -1.215,
+        0.535,
+        -0.64
+       ],
+       "half": [
+        0.026,
+        0.014,
+        0.25
+       ],
+       "round": 0.01
+      },
+      {
+       "at": [
+        -0.285,
+        0.535,
+        -0.64
+       ],
+       "half": [
+        0.026,
+        0.014,
+        0.25
+       ],
+       "round": 0.01
+      }
+     ],
+     "scale": {
+      "sky": 0.95703,
+      "morning_sun": 0.99951,
+      "morning": 0.1999,
+      "forenoon_sun": 1.12109,
+      "forenoon": 0.36075,
+      "noon_sun": 1.10547,
+      "noon": 0.4269,
+      "afternoon_sun": 1.16895,
+      "afternoon": 0.3678,
+      "evening_sun": 1.4043,
+      "evening": 0.3313,
+      "lamps": 0.19258,
+      "soft": 0.47681,
+      "fairy": 0.22798,
+      "monitor": 0.12999
+     }
+    },
+    "rattan": {
+     "layout": "3caf8902d5cd",
+     "materials": [
+      "wicker",
+      "linen_sage",
+      "velvet_mustard"
+     ],
+     "touch": [
+      {
+       "at": [
+        -1.2349999999999999,
+        0.55,
+        -0.62
+       ],
+       "half": [
+        0.026,
+        0.03,
+        0.2
+       ],
+       "round": 0.025
+      },
+      {
+       "at": [
+        -0.265,
+        0.55,
+        -0.62
+       ],
+       "half": [
+        0.026,
+        0.03,
+        0.2
+       ],
+       "round": 0.025
+      }
+     ],
+     "scale": {
+      "sky": 1.05859,
+      "morning_sun": 1.18066,
+      "morning": 0.22493,
+      "forenoon_sun": 1.2207,
+      "forenoon": 0.36836,
+      "noon_sun": 1.17285,
+      "noon": 0.42944,
+      "afternoon_sun": 1.28223,
+      "afternoon": 0.38362,
+      "evening_sun": 1.27344,
+      "evening": 0.32793,
+      "lamps": 0.19743,
+      "soft": 0.46899,
+      "fairy": 0.22811,
+      "monitor": 0.13413
+     }
+    },
+    "wing": {
+     "layout": "8970d7c4c15e",
+     "materials": [
+      "velvet_teal",
+      "wood_dark",
+      "linen_rose"
+     ],
+     "touch": [
+      {
+       "at": [
+        -1.17,
+        0.4825,
+        -0.675
+       ],
+       "half": [
+        0.0675,
+        0.0475,
+        0.35
+       ],
+       "round": 0.044
+      },
+      {
+       "at": [
+        -0.33,
+        0.4825,
+        -0.675
+       ],
+       "half": [
+        0.0675,
+        0.0475,
+        0.35
+       ],
+       "round": 0.044
+      }
+     ],
+     "scale": {
+      "sky": 0.99902,
+      "morning_sun": 1.13281,
+      "morning": 0.1926,
+      "forenoon_sun": 1.51172,
+      "forenoon": 0.35713,
+      "noon_sun": 1.11328,
+      "noon": 0.43628,
+      "afternoon_sun": 1.18066,
+      "afternoon": 0.37678,
+      "evening_sun": 1.18555,
+      "evening": 0.34337,
+      "lamps": 0.21552,
+      "soft": 0.51688,
+      "fairy": 0.24785,
+      "monitor": 0.13624
+     }
+    }
+   }
+  },
+  "shelf": {
+   "nodes": [
+    "Bookshelf"
+   ],
+   "at": [
+    608,
+    0,
+    688,
+    400
+   ],
+   "default": "oak",
+   "pieces": {
+    "oak": {
+     "layout": "e93cd1dcdd68",
+     "materials": [
+      "wood_oak",
+      "book",
+      "paper",
+      "ceramic",
+      "wood_table",
+      "brass"
+     ],
+     "scale": {
+      "sky": 0.83611,
+      "morning_sun": 1.07715,
+      "morning": 0.45933,
+      "forenoon_sun": 1.08105,
+      "forenoon": 0.43574,
+      "noon_sun": 1.57812,
+      "noon": 0.48066,
+      "afternoon_sun": 1.36816,
+      "afternoon": 0.39895,
+      "evening_sun": 1.54395,
+      "evening": 0.34309,
+      "lamps": 2.12256,
+      "soft": 0.23149,
+      "fairy": 0.30154,
+      "monitor": 0.04851
+     }
+    },
+    "white": {
+     "layout": "c3e967dc3e9f",
+     "materials": [
+      "paint_white",
+      "paint_blue",
+      "brass",
+      "book",
+      "paper",
+      "ceramic"
+     ],
+     "scale": {
+      "sky": 0.8698,
+      "morning_sun": 1.15625,
+      "morning": 0.45442,
+      "forenoon_sun": 1.0752,
+      "forenoon": 0.54468,
+      "noon_sun": 1.16699,
+      "noon": 0.58295,
+      "afternoon_sun": 1.46973,
+      "afternoon": 0.49302,
+      "evening_sun": 1.38184,
+      "evening": 0.39234,
+      "lamps": 2.46846,
+      "soft": 0.23837,
+      "fairy": 0.33907,
+      "monitor": 0.04878
+     }
+    },
+    "iron": {
+     "layout": "1f54d8c34faf",
+     "materials": [
+      "iron_black",
+      "wood_dark",
+      "book",
+      "paper",
+      "ceramic",
+      "wicker",
+      "linen_sage"
+     ],
+     "scale": {
+      "sky": 0.82151,
+      "morning_sun": 1.13379,
+      "morning": 0.35749,
+      "forenoon_sun": 1.22559,
+      "forenoon": 0.36274,
+      "noon_sun": 1.13184,
+      "noon": 0.42844,
+      "afternoon_sun": 1.2207,
+      "afternoon": 0.38436,
+      "evening_sun": 1.1748,
+      "evening": 0.32654,
+      "lamps": 1.67478,
+      "soft": 0.23022,
+      "fairy": 0.26546,
+      "monitor": 0.04748
+     }
+    },
+    "flat": {
+     "layout": "016356e9b922",
+     "materials": [
+      "plastic_dark",
+      "paint_white",
+      "book",
+      "paper",
+      "ceramic",
+      "steel"
+     ],
+     "scale": {
+      "sky": 0.84341,
+      "morning_sun": 1.02441,
+      "morning": 0.60701,
+      "forenoon_sun": 1.04883,
+      "forenoon": 0.53794,
+      "noon_sun": 1.08984,
+      "noon": 0.61092,
+      "afternoon_sun": 1.09668,
+      "afternoon": 0.52643,
+      "evening_sun": 1.31055,
+      "evening": 0.41749,
+      "lamps": 2.25171,
+      "soft": 0.2343,
+      "fairy": 0.33944,
+      "monitor": 0.04864
+     }
+    },
+    "cube": {
+     "layout": "651039d7e25c",
+     "materials": [
+      "wood_oak",
+      "velvet_mustard",
+      "paint_blue",
+      "linen_rose",
+      "book",
+      "paper",
+      "wicker",
+      "ceramic",
+      "wood_table",
+      "brass",
+      "plastic_black",
+      "wood_dark",
+      "terracotta"
+     ],
+     "scale": {
+      "sky": 0.78711,
+      "morning_sun": 1.06738,
+      "morning": 0.3996,
+      "forenoon_sun": 1.11719,
+      "forenoon": 0.44006,
+      "noon_sun": 1.06934,
+      "noon": 0.50238,
+      "afternoon_sun": 1.17383,
+      "afternoon": 0.38829,
+      "evening_sun": 1.35059,
+      "evening": 0.34,
+      "lamps": 2.00801,
+      "soft": 0.21643,
+      "fairy": 0.30968,
+      "monitor": 0.04706
+     }
+    },
+    "tansu": {
+     "layout": "3c91192b385a",
+     "materials": [
+      "wood_dark",
+      "wood_table",
+      "iron_black",
+      "book",
+      "paper",
+      "ceramic",
+      "plastic_dark",
+      "wicker",
+      "gift"
+     ],
+     "scale": {
+      "sky": 0.83386,
+      "morning_sun": 1.16211,
+      "morning": 0.35993,
+      "forenoon_sun": 1.13574,
+      "forenoon": 0.39531,
+      "noon_sun": 1.16895,
+      "noon": 0.44555,
+      "afternoon_sun": 1.10547,
+      "afternoon": 0.38408,
+      "evening_sun": 1.34473,
+      "evening": 0.33916,
+      "lamps": 2.1001,
+      "soft": 0.22896,
+      "fairy": 0.29929,
+      "monitor": 0.04657
+     }
+    }
+   }
+  },
+  "corner": {
+   "nodes": [
+    "Corner"
+   ],
+   "at": [
+    1296,
+    0,
+    400,
+    400
+   ],
+   "default": "plant",
+   "pieces": {
+    "plant": {
+     "layout": "e4a32ce2d0a3",
+     "materials": [
+      "wicker",
+      "soil",
+      "bark",
+      "stem",
+      "leaf"
+     ],
+     "says": {
+      "targetsLabel.corner": "\u5927\u304d\u306a\u9262\u690d\u3048"
+     },
+     "scale": {
+      "sky": 0.89731,
+      "morning_sun": 1.29883,
+      "morning": 0.33909,
+      "forenoon_sun": 1.18555,
+      "forenoon": 0.4149,
+      "noon_sun": 1.10254,
+      "noon": 0.46875,
+      "afternoon_sun": 1.21582,
+      "afternoon": 0.39645,
+      "evening_sun": 1.23242,
+      "evening": 0.31276,
+      "lamps": 0.12606,
+      "soft": 0.36134,
+      "fairy": 0.18165,
+      "monitor": 0.07258
+     }
+    },
+    "tent": {
+     "layout": "2462ab724146",
+     "materials": [
+      "wood_table",
+      "linen_curtain",
+      "velvet_mustard",
+      "hessian",
+      "boucle_cream",
+      "velvet_teal",
+      "linen_rose"
+     ],
+     "says": {
+      "targetsLabel.corner": "\u30c6\u30f3\u30c8"
+     },
+     "scale": {
+      "sky": 0.89214,
+      "morning_sun": 1.14551,
+      "morning": 0.39952,
+      "forenoon_sun": 1.01855,
+      "forenoon": 0.41525,
+      "noon_sun": 1.0332,
+      "noon": 0.49919,
+      "afternoon_sun": 1.06348,
+      "afternoon": 0.38184,
+      "evening_sun": 1.10645,
+      "evening": 0.38599,
+      "lamps": 0.09974,
+      "soft": 0.38184,
+      "fairy": 0.19703,
+      "monitor": 0.06893
+     }
+    },
+    "clock": {
+     "layout": "f457d434827a",
+     "materials": [
+      "wood_dark",
+      "wood_table",
+      "glass",
+      "brass",
+      "ceramic",
+      "plastic_dark",
+      "terracotta",
+      "soil",
+      "stem",
+      "leaf"
+     ],
+     "says": {
+      "targetsLabel.corner": "\u67f1\u6642\u8a08"
+     },
+     "scale": {
+      "sky": 0.98096,
+      "morning_sun": 1.16211,
+      "morning": 0.23851,
+      "forenoon_sun": 1.14746,
+      "forenoon": 0.38575,
+      "noon_sun": 1.08398,
+      "noon": 0.46161,
+      "afternoon_sun": 1.17285,
+      "afternoon": 0.33607,
+      "evening_sun": 1.14453,
+      "evening": 0.26757,
+      "lamps": 0.11649,
+      "soft": 0.41665,
+      "fairy": 0.21422,
+      "monitor": 0.07791
+     }
+    },
+    "none": {
+     "materials": [],
+     "empty": true,
+     "says": {
+      "targetsLabel.corner": "\u90e8\u5c4b\u306e\u89d2"
+     }
+    }
+   }
+  },
+  "table": {
+   "nodes": [
+    "Table",
+    "Rug"
+   ],
+   "at": [
+    1696,
+    0,
+    352,
+    400
+   ],
+   "default": "round",
+   "pieces": {
+    "round": {
+     "layout": "dad388388024",
+     "materials": [
+      "rug",
+      "rug_ring",
+      "rug_edge",
+      "wood_table",
+      "tin",
+      "plastic_black"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.75,
+        0.53,
+        0.45
+       ],
+       "half": [
+        0.5,
+        0.034,
+        0.5
+       ],
+       "round": 0.5
+      }
+     ],
+     "lies": {
+      "at": [
+       1701,
+       5,
+       232,
+       232
+      ],
+      "to": [
+       [
+        -1.208097,
+        -0.0,
+        2545.697112
+       ],
+       [
+        0.0,
+        -1.208097,
+        1130.655938
+       ]
+      ]
+     },
+     "scale": {
+      "sky": 1.08984,
+      "morning_sun": 1.17285,
+      "morning": 0.28287,
+      "forenoon_sun": 1.30566,
+      "forenoon": 0.46157,
+      "noon_sun": 1.07324,
+      "noon": 0.57668,
+      "afternoon_sun": 1.20312,
+      "afternoon": 0.39404,
+      "evening_sun": 1.09375,
+      "evening": 0.33018,
+      "lamps": 0.10416,
+      "soft": 0.76816,
+      "fairy": 0.20383,
+      "monitor": 0.21619
+     }
+    },
+    "square": {
+     "layout": "da4d30fceed7",
+     "materials": [
+      "rug_edge",
+      "rug_ring",
+      "rug",
+      "throw_yarn",
+      "wood_oak"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.75,
+        0.53,
+        0.45
+       ],
+       "half": [
+        0.42,
+        0.034,
+        0.42
+       ],
+       "round": 0.012
+      }
+     ],
+     "lies": {
+      "at": [
+       1701,
+       5,
+       238,
+       195
+      ],
+      "to": [
+       [
+        0.0,
+        -1.089136,
+        478.832676
+       ],
+       [
+        -1.089136,
+        -0.0,
+        2967.132659
+       ]
+      ]
+     },
+     "scale": {
+      "sky": 1.05664,
+      "morning_sun": 1.09473,
+      "morning": 0.34534,
+      "forenoon_sun": 0.96826,
+      "forenoon": 0.5249,
+      "noon_sun": 1.15137,
+      "noon": 0.58005,
+      "afternoon_sun": 0.99854,
+      "afternoon": 0.50004,
+      "evening_sun": 1.24121,
+      "evening": 0.34365,
+      "lamps": 0.09504,
+      "soft": 0.67383,
+      "fairy": 0.19445,
+      "monitor": 0.22107
+     }
+    },
+    "drum": {
+     "layout": "2b57212f1857",
+     "materials": [
+      "rug",
+      "rug_ring",
+      "slab",
+      "wood_dark"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.75,
+        0.53,
+        0.45
+       ],
+       "half": [
+        0.5,
+        0.034,
+        0.5
+       ],
+       "round": 0.5
+      }
+     ],
+     "lies": {
+      "at": [
+       1701,
+       5,
+       229,
+       189
+      ],
+      "to": [
+       [
+        -0.0,
+        -1.163957,
+        482.769112
+       ],
+       [
+        -1.163957,
+        -0.0,
+        3097.965358
+       ]
+      ]
+     },
+     "scale": {
+      "sky": 0.97217,
+      "morning_sun": 1.20312,
+      "morning": 0.2722,
+      "forenoon_sun": 1.09375,
+      "forenoon": 0.40918,
+      "noon_sun": 1.26855,
+      "noon": 0.53564,
+      "afternoon_sun": 1.04297,
+      "afternoon": 0.3728,
+      "evening_sun": 1.14551,
+      "evening": 0.33439,
+      "lamps": 0.09953,
+      "soft": 0.67773,
+      "fairy": 0.22559,
+      "monitor": 0.20622
+     }
+    },
+    "stump": {
+     "layout": "270bca961b9b",
+     "materials": [
+      "rug",
+      "rug_edge",
+      "rug_ring",
+      "wood_table",
+      "bark",
+      "wood_dark"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.75,
+        0.53,
+        0.45
+       ],
+       "half": [
+        0.49,
+        0.034,
+        0.49
+       ],
+       "round": 0.49
+      }
+     ],
+     "lies": {
+      "at": [
+       1701,
+       5,
+       276,
+       203
+      ],
+      "to": [
+       [
+        -0.146794,
+        -1.044493,
+        748.299807
+       ],
+       [
+        -1.044493,
+        0.146794,
+        2889.588033
+       ]
+      ]
+     },
+     "scale": {
+      "sky": 1.0127,
+      "morning_sun": 1.32422,
+      "morning": 0.25999,
+      "forenoon_sun": 1.13672,
+      "forenoon": 0.40601,
+      "noon_sun": 1.24805,
+      "noon": 0.53613,
+      "afternoon_sun": 1.08496,
+      "afternoon": 0.36792,
+      "evening_sun": 1.0791,
+      "evening": 0.3147,
+      "lamps": 0.10858,
+      "soft": 0.71484,
+      "fairy": 0.20917,
+      "monitor": 0.21226
+     }
+    }
+   }
+  },
+  "desk": {
+   "nodes": [
+    "Desk"
+   ],
+   "at": [
+    0,
+    400,
+    512,
+    240
+   ],
+   "default": "white",
+   "pieces": {
+    "white": {
+     "layout": "abeafc3bae34",
+     "materials": [
+      "paint_white",
+      "plastic_dark",
+      "steel",
+      "brass"
+     ],
+     "scale": {
+      "sky": 0.84033,
+      "morning_sun": 0.81787,
+      "morning": 0.09315,
+      "forenoon_sun": 0.75684,
+      "forenoon": 0.12187,
+      "noon_sun": 0.87793,
+      "noon": 0.20573,
+      "afternoon_sun": 0.98096,
+      "afternoon": 0.65361,
+      "evening_sun": 1.21777,
+      "evening": 0.7168,
+      "lamps": 0.05773,
+      "soft": 0.36892,
+      "fairy": 0.1627,
+      "monitor": 2.80859
+     }
+    },
+    "trestle": {
+     "layout": "792de38efe53",
+     "materials": [
+      "wood_oak",
+      "paint_white",
+      "brass",
+      "plastic_white"
+     ],
+     "scale": {
+      "sky": 0.87256,
+      "morning_sun": 0.94434,
+      "morning": 0.06833,
+      "forenoon_sun": 0.75098,
+      "forenoon": 0.09398,
+      "noon_sun": 1.00293,
+      "noon": 0.19068,
+      "afternoon_sun": 1.05957,
+      "afternoon": 0.44922,
+      "evening_sun": 1.26562,
+      "evening": 0.48762,
+      "lamps": 0.0589,
+      "soft": 0.35498,
+      "fairy": 0.15835,
+      "monitor": 2.79688
+     }
+    },
+    "walnut": {
+     "layout": "b11b073ff8a8",
+     "materials": [
+      "wood_dark",
+      "brass"
+     ],
+     "scale": {
+      "sky": 0.8833,
+      "morning_sun": 0.93408,
+      "morning": 0.07307,
+      "forenoon_sun": 0.82275,
+      "forenoon": 0.10683,
+      "noon_sun": 0.92578,
+      "noon": 0.20847,
+      "afternoon_sun": 0.96875,
+      "afternoon": 0.42058,
+      "evening_sun": 1.17871,
+      "evening": 0.52525,
+      "lamps": 0.05777,
+      "soft": 0.34546,
+      "fairy": 0.15652,
+      "monitor": 2.82227
+     }
+    },
+    "slab": {
+     "layout": "b6c2ed546efd",
+     "materials": [
+      "paint_white",
+      "plastic_dark"
+     ],
+     "scale": {
+      "sky": 0.90771,
+      "morning_sun": 0.81543,
+      "morning": 0.09133,
+      "forenoon_sun": 0.92432,
+      "forenoon": 0.10738,
+      "noon_sun": 0.95898,
+      "noon": 0.18685,
+      "afternoon_sun": 1.03516,
+      "afternoon": 0.45933,
+      "evening_sun": 1.08008,
+      "evening": 0.54916,
+      "lamps": 0.06182,
+      "soft": 0.33972,
+      "fairy": 0.16747,
+      "monitor": 2.81445
+     }
+    },
+    "pipe": {
+     "layout": "2f15fc903623",
+     "materials": [
+      "wood_table",
+      "iron_black",
+      "crate",
+      "paper"
+     ],
+     "scale": {
+      "sky": 0.8916,
+      "morning_sun": 0.93213,
+      "morning": 0.07085,
+      "forenoon_sun": 0.84473,
+      "forenoon": 0.10117,
+      "noon_sun": 1.03711,
+      "noon": 0.19824,
+      "afternoon_sun": 1.25586,
+      "afternoon": 0.44806,
+      "evening_sun": 1.28711,
+      "evening": 0.50222,
+      "lamps": 0.06261,
+      "soft": 0.34058,
+      "fairy": 0.16467,
+      "monitor": 2.80078
+     }
+    },
+    "round": {
+     "layout": "af03028775eb",
+     "materials": [
+      "wood_oak",
+      "paint_blue",
+      "velvet_mustard"
+     ],
+     "scale": {
+      "sky": 0.89795,
+      "morning_sun": 0.79102,
+      "morning": 0.06749,
+      "forenoon_sun": 0.06519,
+      "forenoon": 0.09588,
+      "noon_sun": 0.94238,
+      "noon": 0.21026,
+      "afternoon_sun": 1.01367,
+      "afternoon": 0.46157,
+      "evening_sun": 1.12695,
+      "evening": 0.53241,
+      "lamps": 0.05822,
+      "soft": 0.38379,
+      "fairy": 0.15414,
+      "monitor": 2.79883
+     }
+    }
+   }
+  },
+  "bed": {
+   "nodes": [
+    "Bed"
+   ],
+   "at": [
+    512,
+    400,
+    672,
+    240
+   ],
+   "default": "oak",
+   "pieces": {
+    "oak": {
+     "layout": "f490558881e7",
+     "materials": [
+      "wood_oak"
+     ],
+     "scale": {
+      "sky": 0.85889,
+      "morning_sun": 0.61621,
+      "morning": 0.10894,
+      "forenoon_sun": 0.87109,
+      "forenoon": 0.24881,
+      "noon_sun": 1.14844,
+      "noon": 0.53344,
+      "afternoon_sun": 1.02051,
+      "afternoon": 0.73588,
+      "evening_sun": 1.06348,
+      "evening": 0.7322,
+      "lamps": 1.18032,
+      "soft": 0.269,
+      "fairy": 0.31726,
+      "monitor": 0.11764
+     }
+    },
+    "iron": {
+     "layout": "9e17e5a9d321",
+     "materials": [
+      "iron_white",
+      "wood_oak",
+      "brass"
+     ],
+     "scale": {
+      "sky": 0.92969,
+      "morning_sun": 0.61621,
+      "morning": 0.11062,
+      "forenoon_sun": 1.00684,
+      "forenoon": 0.32175,
+      "noon_sun": 1.29395,
+      "noon": 0.71875,
+      "afternoon_sun": 1.26758,
+      "afternoon": 0.86138,
+      "evening_sun": 1.33008,
+      "evening": 0.77715,
+      "lamps": 0.85464,
+      "soft": 0.2988,
+      "fairy": 0.37329,
+      "monitor": 0.11287
+     }
+    },
+    "padded": {
+     "layout": "4e1102a6f65f",
+     "materials": [
+      "velvet_teal",
+      "wood_oak",
+      "wood_dark"
+     ],
+     "scale": {
+      "sky": 0.89551,
+      "morning_sun": 0.61377,
+      "morning": 0.1123,
+      "forenoon_sun": 0.87158,
+      "forenoon": 0.20068,
+      "noon_sun": 1.06641,
+      "noon": 0.44954,
+      "afternoon_sun": 1.12109,
+      "afternoon": 0.7527,
+      "evening_sun": 1.06543,
+      "evening": 0.75749,
+      "lamps": 1.11125,
+      "soft": 0.27894,
+      "fairy": 0.32146,
+      "monitor": 0.10999
+     }
+    },
+    "box": {
+     "layout": "2c73a1ccb93b",
+     "materials": [
+      "wood_dark",
+      "wood_oak",
+      "linen_sage",
+      "plastic_dark"
+     ],
+     "scale": {
+      "sky": 0.86963,
+      "morning_sun": 0.61621,
+      "morning": 0.11174,
+      "forenoon_sun": 0.87158,
+      "forenoon": 0.20908,
+      "noon_sun": 0.99463,
+      "noon": 0.51172,
+      "afternoon_sun": 0.98193,
+      "afternoon": 0.67162,
+      "evening_sun": 1.07129,
+      "evening": 0.64403,
+      "lamps": 1.1792,
+      "soft": 0.25339,
+      "fairy": 0.2868,
+      "monitor": 0.11125
+     }
+    },
+    "canopy": {
+     "layout": "8af030fa603f",
+     "materials": [
+      "wood_oak",
+      "linen_curtain",
+      "velvet_mustard"
+     ],
+     "scale": {
+      "sky": 0.96143,
+      "morning_sun": 1.05273,
+      "morning": 0.15524,
+      "forenoon_sun": 0.95117,
+      "forenoon": 0.34449,
+      "noon_sun": 1.00488,
+      "noon": 0.54736,
+      "afternoon_sun": 0.93945,
+      "afternoon": 0.79342,
+      "evening_sun": 1.06543,
+      "evening": 0.82432,
+      "lamps": 0.79118,
+      "soft": 0.27838,
+      "fairy": 0.73896,
+      "monitor": 0.11994
+     }
+    },
+    "rattan": {
+     "layout": "12967e894bdc",
+     "materials": [
+      "wood_table",
+      "wood_oak",
+      "wicker"
+     ],
+     "scale": {
+      "sky": 0.86084,
+      "morning_sun": 0.61572,
+      "morning": 0.11006,
+      "forenoon_sun": 1.02832,
+      "forenoon": 0.20538,
+      "noon_sun": 1.10938,
+      "noon": 0.51896,
+      "afternoon_sun": 1.12891,
+      "afternoon": 0.76155,
+      "evening_sun": 1.15137,
+      "evening": 0.74756,
+      "lamps": 0.72352,
+      "soft": 0.26462,
+      "fairy": 0.34692,
+      "monitor": 0.10964
+     }
+    }
+   }
+  },
+  "pouf": {
+   "nodes": [
+    "Pouf"
+   ],
+   "at": [
+    1184,
+    400,
+    288,
+    240
+   ],
+   "default": "knit",
+   "pieces": {
+    "knit": {
+     "layout": "854420a82f82",
+     "materials": [
+      "knit_pouf"
+     ],
+     "says": {
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     },
+     "scale": {
+      "sky": 1.02734,
+      "morning_sun": 1.00391,
+      "morning": 0.39307,
+      "forenoon_sun": 1.00488,
+      "forenoon": 0.56743,
+      "noon_sun": 1.02539,
+      "noon": 0.57959,
+      "afternoon_sun": 1.00195,
+      "afternoon": 0.50373,
+      "evening_sun": 1.00293,
+      "evening": 0.38692,
+      "lamps": 0.05057,
+      "soft": 0.66877,
+      "fairy": 0.14712,
+      "monitor": 0.12439
+     }
+    },
+    "zabuton": {
+     "layout": "6bba19571643",
+     "materials": [
+      "zabuton_plain",
+      "throw_yarn",
+      "zabuton",
+      "zabuton_warm"
+     ],
+     "says": {
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     },
+     "scale": {
+      "sky": 1.13035,
+      "morning_sun": 1.07715,
+      "morning": 0.33248,
+      "forenoon_sun": 0.99756,
+      "forenoon": 0.44498,
+      "noon_sun": 1.30371,
+      "noon": 0.47757,
+      "afternoon_sun": 1.34863,
+      "afternoon": 0.46488,
+      "evening_sun": 1.40625,
+      "evening": 0.35657,
+      "lamps": 0.05131,
+      "soft": 0.68113,
+      "fairy": 0.14515,
+      "monitor": 0.13076
+     }
+    },
+    "none": {
+     "materials": [],
+     "empty": true,
+     "says": {
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     }
+    }
+   }
+  },
+  "hobby": {
+   "nodes": [
+    "Hobby"
+   ],
+   "at": [
+    1472,
+    400,
+    576,
+    240
+   ],
+   "default": "telescope",
+   "pieces": {
+    "telescope": {
+     "layout": "b88c5d2fe275",
+     "materials": [
+      "wood_dark",
+      "lacquer_blue",
+      "steel",
+      "brass",
+      "lens",
+      "plastic_black"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u671b\u9060\u93e1",
+      "roles.places.hobby": {
+       "name": "\u671b\u9060\u93e1",
+       "stand": [
+        "peek",
+        "stars"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       },
+       "arms": {
+        "telescope": {
+         "armL.lift": 1.93,
+         "armL.out": -0.67,
+         "elbowL.bend": 0.21,
+         "elbowL.in": -0.08,
+         "armR.lift": 0.77,
+         "armR.out": -0.4,
+         "elbowR.bend": 0.0,
+         "elbowR.in": 0.43,
+         "eyes.wink": -1
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.04004,
+      "morning_sun": 1.36719,
+      "morning": 0.19373,
+      "forenoon_sun": 1.1377,
+      "forenoon": 0.32877,
+      "noon_sun": 1.08887,
+      "noon": 0.38678,
+      "afternoon_sun": 1.08594,
+      "afternoon": 0.3035,
+      "evening_sun": 1.16309,
+      "evening": 0.23317,
+      "lamps": 0.04394,
+      "soft": 0.90012,
+      "fairy": 0.13336,
+      "monitor": 0.10915
+     }
+    },
+    "globe": {
+     "layout": "060832de1e1f",
+     "materials": [
+      "wood_table",
+      "plastic_white",
+      "brass"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u5730\u7403\u5100",
+      "roles.places.hobby": {
+       "name": "\u5730\u7403\u5100",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.00977,
+      "morning_sun": 1.28516,
+      "morning": 0.31907,
+      "forenoon_sun": 1.19043,
+      "forenoon": 0.41557,
+      "noon_sun": 1.23535,
+      "noon": 0.44613,
+      "afternoon_sun": 1.16504,
+      "afternoon": 0.33467,
+      "evening_sun": 1.25781,
+      "evening": 0.26335,
+      "lamps": 0.05344,
+      "soft": 0.72852,
+      "fairy": 0.12761,
+      "monitor": 0.09729
+     }
+    },
+    "easel": {
+     "layout": "602d65d246f5",
+     "materials": [
+      "wood_oak",
+      "velvet_mustard",
+      "plastic_white",
+      "linen_sage",
+      "ceramic",
+      "tin",
+      "pencil"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30a4\u30fc\u30bc\u30eb",
+      "roles.places.hobby": {
+       "name": "\u30a4\u30fc\u30bc\u30eb",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.12866,
+      "morning_sun": 1.2832,
+      "morning": 0.23907,
+      "forenoon_sun": 1.30664,
+      "forenoon": 0.37734,
+      "noon_sun": 1.18652,
+      "noon": 0.43434,
+      "afternoon_sun": 1.15234,
+      "afternoon": 0.31519,
+      "evening_sun": 1.15234,
+      "evening": 0.22522,
+      "lamps": 0.04208,
+      "soft": 0.75469,
+      "fairy": 0.12538,
+      "monitor": 0.10571
+     }
+    },
+    "sewing": {
+     "layout": "7e8448ff4c46",
+     "materials": [
+      "wood_table",
+      "brass",
+      "iron_black",
+      "wood_dark",
+      "steel",
+      "throw_yarn",
+      "duvet_light",
+      "velvet_mustard",
+      "velvet_teal",
+      "felt_red",
+      "pencil"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30df\u30b7\u30f3",
+      "roles.places.hobby": {
+       "name": "\u30df\u30b7\u30f3",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.11125,
+      "morning_sun": 1.17969,
+      "morning": 0.2371,
+      "forenoon_sun": 1.18359,
+      "forenoon": 0.39475,
+      "noon_sun": 1.54395,
+      "noon": 0.45866,
+      "afternoon_sun": 1.23535,
+      "afternoon": 0.30771,
+      "evening_sun": 1.48242,
+      "evening": 0.23752,
+      "lamps": 0.04983,
+      "soft": 0.6921,
+      "fairy": 0.12957,
+      "monitor": 0.10248
+     }
+    },
+    "workbench": {
+     "layout": "b80082cd467b",
+     "materials": [
+      "wood_oak",
+      "wood_table",
+      "lacquer_blue",
+      "steel",
+      "wood_dark",
+      "chair_blue",
+      "plastic_dark",
+      "linen_curtain"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u4f5c\u696d\u53f0",
+      "roles.places.hobby": {
+       "name": "\u4f5c\u696d\u53f0",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.04297,
+      "morning_sun": 1.05859,
+      "morning": 0.28132,
+      "forenoon_sun": 1.07227,
+      "forenoon": 0.40569,
+      "noon_sun": 1.14648,
+      "noon": 0.46044,
+      "afternoon_sun": 1.06445,
+      "afternoon": 0.32147,
+      "evening_sun": 1.18945,
+      "evening": 0.23191,
+      "lamps": 0.03712,
+      "soft": 0.67607,
+      "fairy": 0.11406,
+      "monitor": 0.10205
+     }
+    },
+    "record": {
+     "layout": "93c3efd312ee",
+     "materials": [
+      "wood_dark",
+      "wood_table",
+      "paper",
+      "steel",
+      "plastic_black",
+      "felt_red",
+      "brass"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30ec\u30b3\u30fc\u30c9\u30d7\u30ec\u30fc\u30e4\u30fc",
+      "roles.places.hobby": {
+       "name": "\u30ec\u30b3\u30fc\u30c9\u30d7\u30ec\u30fc\u30e4\u30fc",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.06353,
+      "morning_sun": 1.19434,
+      "morning": 0.26714,
+      "forenoon_sun": 1.17285,
+      "forenoon": 0.38071,
+      "noon_sun": 1.12305,
+      "noon": 0.43746,
+      "afternoon_sun": 1.17285,
+      "afternoon": 0.32113,
+      "evening_sun": 1.21484,
+      "evening": 0.21338,
+      "lamps": 0.03978,
+      "soft": 0.66934,
+      "fairy": 0.12238,
+      "monitor": 0.10171
+     }
+    },
+    "piano": {
+     "layout": "975dc9e89f1c",
+     "materials": [
+      "wood_oak",
+      "paint_white",
+      "felt_red",
+      "plastic_white",
+      "plastic_black",
+      "velvet_mustard",
+      "plastic_dark",
+      "paper",
+      "ink",
+      "steel"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30d4\u30a2\u30ce",
+      "roles.places.hobby": {
+       "name": "\u30d4\u30a2\u30ce",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.16797,
+      "morning_sun": 1.11816,
+      "morning": 0.40317,
+      "forenoon_sun": 1.13281,
+      "forenoon": 0.46817,
+      "noon_sun": 1.24902,
+      "noon": 0.54374,
+      "afternoon_sun": 1.12598,
+      "afternoon": 0.37159,
+      "evening_sun": 1.17285,
+      "evening": 0.28046,
+      "lamps": 0.04904,
+      "soft": 0.73616,
+      "fairy": 0.12704,
+      "monitor": 0.10192
+     }
+    },
+    "aquarium": {
+     "layout": "484181a6a498",
+     "materials": [
+      "wood_oak",
+      "wood_dark",
+      "brass",
+      "plastic_black",
+      "glass",
+      "food",
+      "stone",
+      "terracotta",
+      "blade",
+      "plastic_white"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u6c34\u69fd",
+      "roles.places.hobby": {
+       "name": "\u6c34\u69fd",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.14158,
+      "morning_sun": 1.17383,
+      "morning": 0.3386,
+      "forenoon_sun": 1.14062,
+      "forenoon": 0.49976,
+      "noon_sun": 1.1875,
+      "noon": 0.59278,
+      "afternoon_sun": 1.20215,
+      "afternoon": 0.39238,
+      "evening_sun": 1.20215,
+      "evening": 0.24047,
+      "lamps": 0.05068,
+      "soft": 0.72942,
+      "fairy": 0.13659,
+      "monitor": 0.10248
+     }
+    },
+    "coffee": {
+     "layout": "e0c974c25317",
+     "materials": [
+      "wood_oak",
+      "plastic_dark",
+      "brass",
+      "lacquer_blue",
+      "steel",
+      "plastic_black",
+      "wood_dark",
+      "plastic_white",
+      "ceramic",
+      "wood_table",
+      "drink",
+      "glass",
+      "cork",
+      "hessian",
+      "linen_curtain",
+      "crate",
+      "slipper"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30b3\u30fc\u30d2\u30fc\u306e\u53f0",
+      "roles.places.hobby": {
+       "name": "\u30b3\u30fc\u30d2\u30fc\u306e\u53f0",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.0791,
+      "morning_sun": 1.19531,
+      "morning": 0.25802,
+      "forenoon_sun": 1.29883,
+      "forenoon": 0.39587,
+      "noon_sun": 1.23828,
+      "noon": 0.46775,
+      "afternoon_sun": 1.31836,
+      "afternoon": 0.32025,
+      "evening_sun": 1.27246,
+      "evening": 0.21394,
+      "lamps": 0.04461,
+      "soft": 0.78052,
+      "fairy": 0.11588,
+      "monitor": 0.10557
+     }
+    },
+    "plush": {
+     "layout": "b507e7513865",
+     "materials": [
+      "plush",
+      "plush_light",
+      "plastic_black",
+      "wood_dark",
+      "zabuton_plain",
+      "felt_red"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u5927\u304d\u306a\u306c\u3044\u3050\u308b\u307f",
+      "roles.places.hobby": {
+       "name": "\u5927\u304d\u306a\u306c\u3044\u3050\u308b\u307f",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 1.13428,
+      "morning_sun": 1.34473,
+      "morning": 0.38464,
+      "forenoon_sun": 1.31543,
+      "forenoon": 0.49108,
+      "noon_sun": 1.3125,
+      "noon": 0.50411,
+      "afternoon_sun": 1.40918,
+      "afternoon": 0.44725,
+      "evening_sun": 1.35938,
+      "evening": 0.38452,
+      "lamps": 0.03934,
+      "soft": 0.72437,
+      "fairy": 0.11957,
+      "monitor": 0.09161
+     }
+    },
+    "thin": {
+     "layout": "5c2f76ca4b64",
+     "materials": [],
+     "shade": true,
+     "says": {
+      "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
+      "roles.places.hobby": {
+       "name": "\u8da3\u5473\u306e\u5834\u6240",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "wide": {
+     "layout": "d6df70631ac6",
+     "materials": [],
+     "shade": true,
+     "says": {
+      "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
+      "roles.places.hobby": {
+       "name": "\u8da3\u5473\u306e\u5834\u6240",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "long": {
+     "layout": "4b34c1f178fa",
+     "materials": [],
+     "shade": true,
+     "says": {
+      "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
+      "roles.places.hobby": {
+       "name": "\u8da3\u5473\u306e\u5834\u6240",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "none": {
+     "materials": [],
+     "empty": true,
+     "says": {
+      "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
+      "roles.places.hobby": null
+     }
+    }
+   }
+  }
+ },
+ "bare": {
+  "sky": 1.14944,
+  "morning": 0.40879,
+  "morning_sun": 1.55176,
+  "forenoon": 0.43027,
+  "forenoon_sun": 1.48535,
+  "noon": 0.51604,
+  "noon_sun": 1.42871,
+  "afternoon": 0.69236,
+  "afternoon_sun": 1.46875,
+  "evening": 0.68702,
+  "evening_sun": 1.66602,
+  "lamps": 4.41807,
+  "soft": 0.56321,
+  "fairy": 1.27129,
+  "monitor": 0.9894
+ }
+}

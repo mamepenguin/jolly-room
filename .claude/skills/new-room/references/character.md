@@ -63,7 +63,7 @@ blender -b --factory-startup -P figure_look.py -- ../../app/packs/characters/duc
 
 **`y` `hx` `hy` `narrow` と頬は、パックの `face` にも同じ値を書く**（`{ "y", "hx", "hy", "narrow", "blushAt": [x, y, 半径], "blush": "#色" }`）。毛がここを避けて生え、頬もここに塗られる。片方だけ変えると、毛が顔に掛かるか、縁に隙間ができる。
 
-目と口は `kit/face.py` が作る。長いまつげ、ジト目、牙などはここに形を足す。目をつぶる動きは目の部品 `Eye_L` `Eye_R` を縦に縮めて作るので、目の名前は変えない。
+目と口は `kit/face.py` が作る。長いまつげ、ジト目、牙などは、`kit/face.py` を変えずに、`extras`（下の「いつも付いている物」）で自分の `figures/<id>.py` に形を足す（まばたきには付いてこない）。目をつぶる動きは目の部品 `Eye_L` `Eye_R` を縦に縮めて作るので、目の名前は変えない。
 
 ## 服
 
@@ -150,7 +150,7 @@ def toes(fig):
 - 材質（`toe`）は、キャラの `pack.json` の `"materials": { "toe": { "color": "#e8a03c", "rough": 0.6 } }` に足す（キーの意味は textures.md）
 - 顔に付ける物の奥行きは `face.surface(fig, x, y)`、毛の体に付ける物は `fig.skin_z(x, y)`。毛の長さ（約 3 cm）だけ手前に出さないと、毛に埋もれる
 
-**着けたり外したりする物**（メガネ、帽子）は `s['accessories'] = ['Glasses']` に書く。`kit/gear.py` に細い丸眼鏡 `Glasses`（`s['glasses'] = (左右の位置, 輪の半径)` で大きさを変える）、`Sunglasses`、`Headphones` がある。新しい物は、そこに小文字の関数を足して頭文字を大文字で書く（`tube()` が針金や縁に使える）。いつ着けるかはパックの `accessories`（`{"Glasses": {}}` で常時）。
+**着けたり外したりする物**（メガネ、帽子）は `s['accessories'] = ['Glasses']` に書く。`kit/gear.py` に細い丸眼鏡 `Glasses`（`s['glasses'] = (左右の位置, 輪の半径)` で大きさを変える）、`Sunglasses`、`Headphones` がある。新しい物をいつも付けるなら、上の `extras` で作る。着け外しするなら、`kit/gear.py` に小文字の関数を足して頭文字を大文字で書く（`tube()` が針金や縁に使える）。そこはキットの部品なので、次の更新は `changed by hand` で止まる。いつ着けるかはパックの `accessories`（`{"Glasses": {}}` で常時）。
 使わない小物は、`spec` から外すだけでなくパックでも `"Sunglasses": null` にする。片方だけだと `no accessory Acc_Sunglasses` で止まる。
 毛を押さえる物は `fur.pressedBy` に、着けたときの位置を球か棒で書く（`assets/studio/README.md`）。
 

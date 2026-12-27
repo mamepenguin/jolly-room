@@ -20,7 +20,7 @@ def _turned(points, n=6):
 
 # ---- bed ----------------------------------------------------------------------------------------
 
-BED = dict(x=-2.00, y=1.32, w=1.30, l=2.06, yaw=90)     # head towards -x, the open side to the front
+BED = dict(x=-2.12, y=1.32, w=1.30, l=2.06, yaw=90)     # head towards -x, the open side to the front
 
 
 def bed_sheet(name, visible, lying=None):
@@ -396,7 +396,7 @@ def calendar_page():
 
 
 def corkboard():
-    b = Builder('Corkboard', (1.85, HY - 0.014, 1.62), lm=1.0)
+    b = Builder('Corkboard', (2.00, HY - 0.014, 1.62), lm=1.0)
     w, h = 0.98, 0.56
     b.add(quad((-w / 2, -0.004, -h / 2), (w / 2, -0.004, -h / 2), (w / 2, -0.004, h / 2), (-w / 2, -0.004, h / 2)), 'cork')
     for z in (-h / 2, h / 2):

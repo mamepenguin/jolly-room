@@ -7,9 +7,10 @@ import * as THREE from 'three';
  *
  * @param {THREE.PerspectiveCamera} camera  fov and aspect are read, not changed
  * @param {THREE.Box3} box
- * @param {{azimuthDeg:number, elevationDeg:number, top:number, bottom:number, side:number, centre?:boolean}} o
+ * @param {{azimuthDeg:number, elevationDeg:number, top:number, bottom:number, side:number, centre?:boolean, nearest?:number}} o
  *   top/bottom/side are the screen fractions covered by UI on each edge; centre: look past the middle of the
- *   box, to where it leaves as much room on the left as on the right (its near corner reaches further out)
+ *   box, to where it leaves as much room on the left as on the right (its near corner reaches further out);
+ *   nearest: m the camera is not to come closer than
  */
 export function fitBox(camera, box, o) {
   const middle = box.getCenter(new THREE.Vector3()), target = middle.clone();
@@ -52,7 +53,7 @@ export function fitBox(camera, box, o) {
   const fits = (e) => e.maxX - e.minX <= 2 * xLimit && Math.max(-e.minX, e.maxX) <= xLimit + 0.02
     && e.maxY - e.minY <= yTop - yBottom;
 
-  let lo = 0.5, hi = 200;
+  let lo = o.nearest ?? 0.5, hi = 200;
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
     if (fits(extent(mid))) hi = mid; else lo = mid;

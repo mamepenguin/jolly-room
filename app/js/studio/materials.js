@@ -171,6 +171,9 @@ ${HASH}
 varying vec3 vW, vN; varying vec2 vUv0; varying vec3 vC0, vC1, vC2, vC3, vC4, vC5;
 #ifdef BAKED
 varying vec2 vLm; uniform sampler2D tLight;
+#ifdef BARED
+uniform float bare;
+#endif
 #endif
 #ifdef VCOLOR
 varying vec3 vCol;
@@ -341,6 +344,11 @@ void main() {
   E = max(E, en * 0.62 * occl.x * (gl_FrontFacing ? max(abs(cutSide.x), abs(cutSide.y)) : 1.0));
   #endif
   float so = clamp(lum(lm.rgb) / max(lum(eg), 1e-4), 0.0, 1.15);
+  #ifdef BARED
+  E = mix(E, en * occl.x * occl.y, bare); so = mix(so, 1.0, bare); lm.a *= 1.0 - bare;
+  // what lay under another part of it was baked black, and is seen as soon as that part moves
+  E = max(E, en * occl.x * occl.y * 0.6 * min(1.0, bare * 12.0));
+  #endif
 #else
   vec3 E = en * occl.x * occl.y;
   float so = 1.0;
@@ -521,6 +529,7 @@ void main() {
 const SHELL_KINDS = {
   grass: { layers: 14, length: 0.052, cells: 95, defines: { GRASS: 1, TURF: 1 } },
   shag: { layers: 12, length: 0.026, cells: 82, defines: {} },
+  plush: { layers: 10, length: 0.011, cells: 230, defines: {} },
 };
 
 export class MaterialLibrary {
@@ -563,6 +572,17 @@ export class MaterialLibrary {
     m.name = name;
     this.made.set(key, m);
     return m;
+  }
+
+  /** The baked material `name` with a way out of its baked light: at `bare` 1 the probes light it. */
+  bared(name, bare, shaded = false) {
+    const key = `${name}|bared|${shaded}`;
+    if (!this.made.has(key)) {
+      const m = this.surface({ ...this.spec[name], vertexColor: shaded || this.spec[name].vertexColor }, true, { defines: { BARED: 1 }, uniforms: { bare } });
+      m.name = name;
+      this.made.set(key, m);
+    }
+    return this.made.get(key);
   }
 
   /** A surface from a spec of materials.json's kind; also for props made in code. */

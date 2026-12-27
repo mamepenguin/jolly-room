@@ -1,5 +1,7 @@
-// Procedural Web Audio ambient bed and subtle reaction sounds (zero external assets).
+// Procedural Web Audio ambient bed and subtle reaction sounds; only the knock is a recording.
 // Stays silent until toggled on from a user gesture so browser autoplay rules are respected.
+
+import { KNOCK_MP3 } from './knock.js';
 
 function createNoiseBuffer(ctx, seconds = 2) {
   const len = Math.floor(ctx.sampleRate * seconds);
@@ -15,9 +17,21 @@ function createNoiseBuffer(ctx, seconds = 2) {
   return buf;
 }
 
+// [from Hz, to Hz, s, loudness, wave, s from the start]
+const BIRD_CALLS = {
+  shimaenaga: [[6800, 6200, 0.07, 0.05, 'sine', 0], [6900, 6300, 0.07, 0.05, 'sine', 0.13], [5200, 4300, 0.16, 0.045, 'sine', 0.3]],
+  suzume: [[4200, 5600, 0.06, 0.07, 'triangle', 0], [5600, 3900, 0.09, 0.06, 'triangle', 0.06], [4200, 5400, 0.06, 0.06, 'triangle', 0.32], [5400, 3900, 0.09, 0.05, 'triangle', 0.38]],
+  mejiro: [[4300, 5100, 0.16, 0.05, 'sine', 0], [5100, 4200, 0.2, 0.05, 'sine', 0.2], [4600, 5500, 0.12, 0.05, 'sine', 0.46]],
+  tsubame: [0, 1, 2, 3, 4, 5].map((i) => [3600 + (i % 3) * 700, 4600 - (i % 2) * 900, 0.055, 0.05, 'triangle', i * 0.075]).concat([[2900, 2500, 0.28, 0.035, 'sawtooth', 0.48]]),
+  joubitaki: [[5400, 5200, 0.13, 0.05, 'sine', 0], [5400, 5200, 0.13, 0.05, 'sine', 0.36], [1500, 1100, 0.05, 0.07, 'triangle', 0.7], [1500, 1100, 0.05, 0.07, 'triangle', 0.82]],
+  karasu: [[620, 470, 0.32, 0.06, 'sawtooth', 0], [600, 450, 0.36, 0.055, 'sawtooth', 0.48]],
+  chougenbou: [0, 1, 2, 3, 4].map((i) => [2700, 3300, 0.085, 0.05, 'triangle', i * 0.15]),
+};
+
 export function makeAudio() {
   let ctx = null;
   let master = null;
+  let knock = null;
   let rainGain = null;
   let nightGain = null;
   let enabled = false;
@@ -37,6 +51,9 @@ export function makeAudio() {
     master = ctx.createGain();
     master.gain.value = 0;
     master.connect(ctx.destination);
+
+    knock = ctx.decodeAudioData(Uint8Array.from(atob(KNOCK_MP3), (c) => c.charCodeAt(0)).buffer)
+      .catch((e) => { console.warn('the knock cannot be played', e); return null; });
 
     const noiseBuf = createNoiseBuffer(ctx, 2.5);
 
@@ -119,6 +136,18 @@ export function makeAudio() {
     playPet() {
       tone(587.33, 587.33, 0.12, 0.09, 'sine', 0);
       tone(880.0, 880.0, 0.22, 0.08, 'sine', 0.08);
+    },
+    /** The call of a bird, by its shape. */
+    playBird(shape) { for (const n of BIRD_CALLS[shape] ?? []) tone(...n); },
+    /** Three light knocks on a wooden door. */
+    async playKnock() {
+      if (!enabled) return;
+      const buffer = await knock;
+      if (!enabled || !buffer) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(master);
+      src.start();
     },
     playClock() { tone(784, 784, 0.14, 0.09, 'sine'); },
   };

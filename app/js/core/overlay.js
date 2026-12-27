@@ -6,10 +6,13 @@ const isTable = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const signed = (k) => k.length > 1 && (k.endsWith('+') || k.endsWith('-'));
 const ORDER = (k) => (!signed(k) ? 0 : k.endsWith('-') ? 1 : 2);
 
-const BY_ID = ['activities', 'activities.ways', 'interactions.character', 'interactions.targets.*', 'reactions.character', 'reactions.targets.*', 'memories', 'keepsakes'];
+const BY_ID = ['activities', 'activities.ways', 'interactions.character', 'interactions.targets.*', 'reactions.character', 'reactions.targets.*', 'memories', 'keepsakes', 'people', 'outings.places', 'outings.places.finds', 'birds.kinds'];
 // the first entry that fits is the one used
 const IN_FRONT = ['reactions.character', 'reactions.targets.*'];
-const BY_WORDS = ['lines', 'skip', 'protected', 'activities', 'at', 'roomState', 'requires', 'after', 'uses', 'parts', 'season', 'weather', 'mood', 'seat', 'lie', 'stand', 'can', 'near'];
+const BY_WORDS = ['lines', 'skip', 'protected', 'activities', 'at', 'roomState', 'requires', 'after', 'uses', 'parts', 'about', 'anniversary', 'season', 'weather', 'mood', 'seat', 'lie', 'stand', 'can', 'near'];
+
+// lists of words only here: the same names are tables elsewhere (reactions.leave)
+const WORDS_AT = ['outings.home', 'outings.places.leave', 'outings.places.finds.back', 'outings.places.stories', 'birds.kinds.notice', 'parcels.knock', 'parcels.guess', 'parcels.open', 'keepsakes.parcel.open'];
 
 const isWords = (v) => typeof v === 'string' || typeof v?.text === 'string';
 
@@ -24,7 +27,7 @@ export function rule(path, entries) {
   if (key === 'label' || key === 'close') return { front: true };
   if (at === 'day.must' || key === 'prefer') return {};
   if (key === 'clip') return entries.every((x) => typeof x === 'string') ? { of: (x) => x } : { front: true };
-  if (BY_WORDS.includes(key)) return { of: (x) => (typeof x === 'string' ? x : x?.text), needs: 'text', words: isWords };
+  if (BY_WORDS.includes(key) || WORDS_AT.includes(at)) return { of: (x) => (typeof x === 'string' ? x : x?.text), needs: 'text', words: isWords };
   return null;
 }
 

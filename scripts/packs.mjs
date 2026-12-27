@@ -15,14 +15,14 @@ export function readPack(file) {
   return presetUnder(base, own, { ...overlay({ ...base, ...Object.fromEntries(files) }, own), ...shapeFiles(base, own, find) });
 }
 
-/** The first instance of APP that uses the pack: { name, instance }, or null. kind: character, room, behavior or memory. */
-export function userOf(app, kind, file) {
-  const dir = path.join(app, 'instances');
+/** The instances of APP that use the pack: [{ name, instance }]. kind: character, room, behavior or memory. */
+export function usersOf(app, kind, file) {
+  const dir = path.join(app, 'instances'), users = [];
   for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
     const instance = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), used = instance.packs?.[kind];
-    if (used && path.resolve(dir, used) === path.resolve(file)) return { name: f.slice(0, -5), instance };
+    if (used && path.resolve(dir, used) === path.resolve(file)) users.push({ name: f.slice(0, -5), instance });
   }
-  return null;
+  return users;
 }
 
 const TOKEN = /\/\/.*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`/g;

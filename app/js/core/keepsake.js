@@ -1,11 +1,13 @@
 // Logic for commemorative items (keepsakes). Pure: no Three.js; usable in Node for validation.
 // The memory pack may carry a "keepsakes" array alongside "memories":
 //   keepsakes: [{
-//     id, name, date: "YYYY-MM-DD", text, photo?, icon?, when?, lines: [...], moves?
+//     id, name, date: "YYYY-MM-DD", text, photo?, icon?, when?, lines: [...], moves?, parcel?
 //   }]
 // Either "photo" or "icon" must be present. "when" is an optional display condition.
+// "parcel": { from?, open? } brings it by parcel (parcel.js).
 
 import { holds, checkCondition } from './rules.js';
+import { checkParcel } from './parcel.js';
 
 /** Throws on keepsake data that would display incorrectly. */
 export function checkKeepsakeItems(pack, { ids, needs, gestures }) {
@@ -33,6 +35,7 @@ export function checkKeepsakeItems(pack, { ids, needs, gestures }) {
       if (typeof l?.text !== 'string' || !l.text) throw new Error(`${at}.lines[${j}] is a text or { text, when }`);
       checkCondition(l.when, `${at}.lines[${j}]`, ids, needs);
     });
+    checkParcel(k.parcel, `${at}.parcel`, { ids, needs });
     if (k.moves !== undefined) {
       if (!Array.isArray(k.moves) || !k.moves.length) throw new Error(`${at}.moves is a list`);
       k.moves.flat().forEach((g) => {
@@ -50,11 +53,11 @@ export function makeKeepsakeItems(pack) {
   return {
     /**
      * The keepsakes to show on a date, up to `slots` items. Items whose date is in the future,
-     * or whose `when` condition does not hold, are not shown.
+     * or whose `when` condition does not hold, are not shown; nor are those in `waiting`, still to come by parcel.
      */
-    shown(date, ctx, slots) {
+    shown(date, ctx, slots, waiting = []) {
       return order
-        .filter((k) => k.date <= date.key && (!k.when || holds(k.when, ctx)))
+        .filter((k) => k.date <= date.key && !waiting.includes(k) && (!k.when || holds(k.when, ctx)))
         .slice(0, slots);
     },
     /** A line for a tapped keepsake, avoiding the last one said if another is available. */

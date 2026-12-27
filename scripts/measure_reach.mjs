@@ -21,8 +21,8 @@ const out = {};
 const reaches = {};
 for (const inst of others) {
   const page = await browser.newPage({ viewport: { width: 430, height: 932 } });
-  await page.goto(`${url}?instance=${inst}&date=2026-12-18&at=12:00&seed=3`);
-  await page.waitForFunction(() => window.__museStatus === 'loaded', null, { timeout: 120000 });
+  await page.goto(`${url}?instance=${inst}&date=2026-12-18&at=12:00&seed=3&quality=phone`, { timeout: 240000 });
+  await page.waitForFunction(() => window.__museStatus === 'loaded', null, { timeout: 240000 });
   out[inst] = {};
   // any seat and any place to stand will do: the hand points are told from the place
   const found = await page.evaluate(async (inst) => {

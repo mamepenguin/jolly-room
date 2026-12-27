@@ -94,7 +94,7 @@ def charts(verts, faces, lm, sheet=None):
     return uv, isl, sizes
 
 
-def _try(sizes, order, scale, size, pad):
+def _try(sizes, order, scale, size, high, pad):
     """Skyline packing of rectangles (w >= h) in texels; returns positions or None."""
     sky = [[0, 0, size]]                       # x, y, width
     pos = np.zeros((len(sizes), 2))
@@ -109,7 +109,7 @@ def _try(sizes, order, scale, size, pad):
             y, j, left = 0, k, w
             while left > 0:
                 y = max(y, sky[j][1]); left -= sky[j][2] - (0 if j != k else 0); j += 1
-            if y + h > size:
+            if y + h > high:
                 continue
             if best is None or y + h < best[0] or (y + h == best[0] and sky[k][2] < best[3]):
                 best = (y + h, k, y, sky[k][2])
@@ -131,15 +131,16 @@ def _try(sizes, order, scale, size, pad):
     return pos
 
 
-def pack(sizes, size=2048, pad=2):
-    """Finds the largest texel density at which every chart fits; returns (positions, texels per metre)."""
+def pack(sizes, size=2048, pad=2, high=None):
+    """Finds the largest texel density at which every chart fits in size by high; returns (positions, texels per metre)."""
+    high = high or size
     order = sorted(range(len(sizes)), key=lambda i: (-sizes[i][1], -sizes[i][0]))
     a = sum(w * h for w, h in sizes)
-    lo, hi, got = 0, math.sqrt(size * size / a), None
+    lo, hi, got = 0, math.sqrt(size * high / a), None
     lo = hi * 0.35
     for _ in range(7):
         m = (lo + hi) / 2
-        p = _try(sizes, order, m, size, pad)
+        p = _try(sizes, order, m, size, high, pad)
         if p is None:
             hi = m
         else:

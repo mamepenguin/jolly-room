@@ -9,7 +9,7 @@ HX, HY, WALL, T = 3.2, 2.0, 2.50, 0.16
 NOTCH = (-1.0, -0.4)                  # the floor is missing left of x and in front of y
 EDGE = 0.24                           # how thick the floor is
 WIN = dict(y=-0.65, w=1.50, z0=0.95, z1=2.25)
-DOOR = dict(x=-0.50, w=0.70, h=1.95)
+DOOR = dict(x=-0.42, w=1.10, h=1.95)
 
 UP = (0, 0, 1)
 
@@ -115,7 +115,7 @@ def window_glass():
 
 
 def doormat():
-    return Builder('Doormat', lm=0.9).add(box(0.62, 0.36, 0.012, 0.005).at(DOOR['x'], HY - 0.24, 0.0), 'hessian')
+    return Builder('Doormat', lm=0.9).add(box(0.90, 0.40, 0.012, 0.005).at(DOOR['x'], HY - 0.24, 0.0), 'hessian')
 
 
 def curtains():

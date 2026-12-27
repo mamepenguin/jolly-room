@@ -53,8 +53,8 @@ try {
     check(`prune_pack ${room} as it was copied`, said.includes('nothing to take out'), said);
   }
   const nulls = (id) => Object.keys(read(day(id)).interactions?.targets ?? {}).sort().join(' ');
-  check('a day is silent about what the loft has not', nulls('guest') === 'bookshelf telescope', nulls('guest'));
-  check('and back home it is told what stays silent', /silent +.*telescope/.test(told.back), told.back);
+  check('a day is silent about what the loft has not', nulls('guest') === 'bookshelf hobby telescope', nulls('guest'));
+  check('and back home it is told what stays silent', /silent +.*hobby/.test(told.back), told.back);
   const kept = Object.keys(read(day('owned')).reactions.targets);
   check('what the owner wrote stays, beside what the loft has not', ['tree', 'bed', 'telescope'].every((k) => kept.includes(k)), kept);
   const room = (id) => read(path.join(at, 'app/instances', `${id}.json`)).packs.room.split('/').at(-2);

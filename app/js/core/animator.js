@@ -104,12 +104,13 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
     /**
      * Plays an action; `bend(t, values)` may change its sampled values (reach.js). With `keep`, a
      * clip that has "keep" stops there until release(). With `follow`, the action before it plays out
-     * to its own end underneath.
+     * to its own end underneath. With `kept`, one played with `keep` begins where it stops.
      */
-    play(name, onEnd, bend = null, { keep = false, follow = false } = {}) {
+    play(name, onEnd, bend = null, { keep = false, follow = false, kept = false } = {}) {
       fadeOut(follow);
       const clip = clipOf(name);
       action = { name, clip, t: 0, onEnd, bend, keep: (keep && clip.keep) || null, played: 0, released: false, moved: null };
+      if (kept && action.keep) action.t = action.played = action.keep[0];
     },
     /** Lets a kept action go on to its end; asked while it is still on the way, it does not stop. */
     release() { if (action?.keep) action.released = true; },
@@ -127,12 +128,12 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
       gesture = { name, clip, t: 0, skip, from: sampleClip(clip, 0), onEnd, slow };
     },
     dropGesture,
-    /** Starts a clip with "stow": t over the action, stopping there until unstow(); gestures go over it. */
-    stow(name) {
+    /** Starts a clip with "stow": t over the action, stopping there until unstow(); gestures go over it. `there`: it begins where it stops. */
+    stow(name, there = false) {
       const clip = clipOf(name), from = sampleClip(clip, 0), kept = action?.keep ? sampleClip(action.clip, action.keep[0]) : {};
       // where the clip begins off the pose the action is kept in: made up for by the time it stops, for that pose is one to walk in
       const off = Object.fromEntries(Object.entries(from).map(([ch, v]) => [ch, ch in kept ? v - kept[ch] : 0]));
-      stowed = { name, clip, t: 0, from, off, skip: () => false, released: false };
+      stowed = { name, clip, t: there ? clip.stow : 0, from, off, skip: () => false, released: false };
     },
     unstow() { if (stowed) stowed.released = true; },
     /** 'going' | 'in' | 'coming', or null when nothing is stowed. */

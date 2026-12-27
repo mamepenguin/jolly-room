@@ -66,7 +66,7 @@ def bush(b, x, y, z, r, h, seed, n=22, size=0.075, spread=0.13, cell=0, trail=0,
 
 
 def shelf_plants():
-    b = Builder('Shelf_Plants', (-0.62, 2.592, 1.592), lm=1.0)
+    b = Builder('Shelf_Plants', (-0.48, 2.592, 1.592), lm=1.0)
     bush(b, -0.39, -0.02, 0, 0.060, 0.100, 1, 26, 0.070, 0.105, 0, 5, 0.085)
     bush(b, 0.38, -0.01, 0, 0.066, 0.110, 2, 22, 0.098, 0.150, 1, 0, 0.13, color=None)
     return b

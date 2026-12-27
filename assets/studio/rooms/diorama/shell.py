@@ -12,7 +12,7 @@ HX, HY, WALL, T = 2.3, 2.8, 2.7, 0.16
 DADO = 0.82
 BASE_H = 0.27
 WIN = dict(y=0.10, w=1.30, z0=0.95, z1=2.25)
-DOOR = dict(x=-1.78, w=0.70, h=1.95)
+DOOR = dict(x=-1.61, w=1.10, h=1.95)
 
 
 UP = (0, 0, 1)
@@ -358,7 +358,7 @@ def curtains():
 
 
 def doormat():
-    return Builder('Doormat', lm=0.9).add(box(0.62, 0.36, 0.012, 0.005).at(DOOR['x'], HY - 0.002 - 0.24, 0.0), 'hessian')
+    return Builder('Doormat', lm=0.9).add(box(0.90, 0.40, 0.012, 0.005).at(DOOR['x'], HY - 0.002 - 0.24, 0.0), 'hessian')
 
 
 def footing():

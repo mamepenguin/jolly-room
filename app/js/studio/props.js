@@ -20,7 +20,7 @@ const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return f
  * The triangles of these meshes that reach into a box in the world, as meshes a ray meets exactly as it meets the whole ones there.
  * A ray tries every triangle of a mesh, and a room has hundreds of thousands of them.
  */
-function within(meshes, box) {
+export function within(meshes, box) {
   const local = new THREE.Box3(), inv = new THREE.Matrix4(), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], tri = new THREE.Box3();
   return meshes.flatMap((o) => {
     if (o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences?.length || Array.isArray(o.material)) return [o];
@@ -208,19 +208,41 @@ export const SHAPES = {
   },
 };
 
+// m: from this height on a thing may stand on something narrower than itself, and how much of its height counts as the foot
+const TALL = 0.15, FOOT = 0.03;
+
+/** The part of a tall thing that stands on the ground: { box, round } in its own axes; round: it has no corners, seen from above. */
+function footOf(o, whole) {
+  const box = new THREE.Box3(), at = [], m = new THREE.Matrix4(), back = o.matrixWorld.clone().invert();
+  o.traverseVisible((c) => {
+    if (!c.isMesh || c.userData.thin) return;
+    m.multiplyMatrices(back, c.matrixWorld);
+    const { position } = c.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(m);
+      if (v.y < whole.min.y + FOOT) { at.push(v); box.expandByPoint(v); }
+    }
+  });
+  const c = box.getCenter(new THREE.Vector3()), h = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  if (!(h.x > 0.005 && h.z > 0.005)) return { box: whole, round: false };
+  // the corner of a box reaches 2, the rim of a disc 1.41
+  return { box, round: at.every((v) => Math.abs(v.x - c.x) / h.x + Math.abs(v.z - c.z) / h.z < 1.5) };
+}
+
 /** The soft dark a thing at rest leaves on what it stands on; it goes as the thing is lifted. */
 function restShade(o) {
-  const box = ownBox(o);
-  const reach = 0.012 + Math.min(0.03, (box.max.y - box.min.y) * 0.35);
+  const whole = ownBox(o), high = whole.max.y - whole.min.y, tall = high > TALL;
+  const { box, round } = tall ? footOf(o, whole) : { box: whole, round: false };
+  const reach = 0.012 + (tall ? Math.min(0.09, 0.03 + (high - TALL) * 0.12) : Math.min(0.03, high * 0.35));
   const half = new THREE.Vector2((box.max.x - box.min.x) / 2, (box.max.z - box.min.z) / 2);
   const geo = new THREE.PlaneGeometry(2 * (half.x + reach), 2 * (half.y + reach)); geo.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    uniforms: { half_: { value: half }, reach: { value: reach }, gain: { value: 1 } },
+    uniforms: { half_: { value: half }, reach: { value: reach }, soft: { value: round ? 1 : 0.6 }, gain: { value: 1 } },
     vertexShader: 'varying vec2 q; void main() { q = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec2 half_; uniform float reach, gain; varying vec2 q;
+    fragmentShader: `uniform vec2 half_; uniform float reach, soft, gain; varying vec2 q;
       void main() {
-        float r = min(half_.x, half_.y) * 0.6; vec2 d = abs(q) - half_ + r;
+        float r = min(half_.x, half_.y) * soft; vec2 d = abs(q) - half_ + r;
         float s = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
         float k = 1.0 - smoothstep(-reach * 0.6, reach, s);
         gl_FragColor = vec4(0.0, 0.0, 0.0, 0.62 * k * k * gain);

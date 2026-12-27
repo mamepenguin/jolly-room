@@ -4,7 +4,7 @@ The shelf is the example of a piece of furniture written from nothing: one funct
 from kit.geo import Builder, box, ellipsoid, lathe, round_profile, smooth_path, tube
 from .shell import HY
 
-COUNTER = dict(x=0.65, w=1.30, d=0.58, h=0.86)
+COUNTER = dict(x=0.86, w=1.22, d=0.58, h=0.86)
 SHELF = dict(z=1.26, d=0.20)          # pack.json's keepsakes stand on it
 
 

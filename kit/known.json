@@ -4,6 +4,7 @@
 "19fb46af4bf4c4c82246d49bb5c233195f22beb3",
 "87553dc9dca8094e06225e2593fc98bb3ac6bdcd",
 "9680ccf4d752a93385460c09eb9390a231fcb27d",
+"9b9abafb89c8857a5e78635915f06b984b357291",
 "bad6bd4f5ad5adfc08f034a1dd02fb01c0510737",
 "cc4a67f9df332f07bc447cfdbcc5ca5022227b69"
 ],
@@ -19,6 +20,7 @@
 ".claude/skills/new-room/references/behavior.md": [
 "153ac5e52272996c6d94961fcb99fa94d5b75c2c",
 "17cc4db54616e9fa9b25032d4eb72c375fcd80c4",
+"2c86eb88f8d366c378d0e47fb8de421cb45a19b6",
 "2c98b754bc736e05a3d6e0074ed5df9c0efa7359",
 "7bd7048509628cbb1d6a60a2e9f08acce3bd7bb5",
 "ba1aac155d97ba16fd5a74cbe6ee53eb0c183eac",
@@ -29,16 +31,19 @@
 ".claude/skills/new-room/references/character.md": [
 "122d25ce30e97e8ba51a216dd728b9005b98dad1",
 "6657e342c8952c33ddf5cfb7c36283de93f16ee3",
+"799acec874c68cd2a68b988837b5eebbb3890858",
 "84c9d9bfb50ebb56ec3a14e9f6547e96828eef34",
 "9c5091d689829d8899421627dbb3192dd495e4cb",
 "9c74abd7d79251b5e00d5fca977773a41b953204",
 "da9d70841ce58109ed1b4673cfb7a44f99ab48bf"
 ],
 ".claude/skills/new-room/references/light-and-sky.md": [
+"477a8c6e9b0ee14e8ee922d106d3effcb98fa15d",
 "afd4855e9d5fa6651a1a2d06bb1339af5f3fc324"
 ],
 ".claude/skills/new-room/references/room.md": [
 "12c2bac8678bb01b9d0ab295eb7aa27c951aefdd",
+"1a71416ab8f330065ecdf1606861212790bd5724",
 "2251c60df1d57ee21a783dc97d5d8b018ba8ca66",
 "3803c877cbbd3e4fc4a8c470eb7b52b4f81a3096"
 ],
@@ -46,16 +51,19 @@
 "3088ee72c8c91606e139c78bcf6ba79d360341bb",
 "3dec04ff177258c2fc8ec088145f9f639f2fea70",
 "455b0458c4d9ac11ae98d5831101315c7fe62fba",
-"8882ddd0382c770ebb630b4153138ed70172e6a3"
+"8882ddd0382c770ebb630b4153138ed70172e6a3",
+"af6f6dedb01ee07a1c6bfcb6a7470efe528a34a0"
 ],
 ".claude/skills/new-room/references/troubleshooting.md": [
 "ad481c82134281b0589512e0d8ca0cf661ad5f14",
-"ae28b6a0d1e55860751f99b4061dcb7f59d986df"
+"ae28b6a0d1e55860751f99b4061dcb7f59d986df",
+"b9293eef129ccfcaa73b3373161f4d77ef88b247"
 ],
 "AGENTS.md": [
 "247adc10f3eda3608993a03efa51d8f53e10d433",
 "3556515b2010afe6425955532a8182eaf0b91424",
 "5eb6cd61069929d777a309308a8ee6ecaca9703a",
+"63be577fa56e47d32b0672f141de1741c62644d0",
 "e47e630cac4774c5aa3af5d92d0873e8c7b1ec7d"
 ],
 "ARCHITECTURE.md": [
@@ -65,6 +73,7 @@
 "5e4a0597ad22421552ecdc3c38ff78a33e987c67",
 "84cc88a44490433a2450bdd5cf8c6eb853621e0d",
 "afbdbf96dd05d4a96fbbeff85e288c27cd904a5e",
+"ec42ff3a8dec9a82a2e15e8746067f4f662002dd",
 "f5805db60094cb7db57674e3995b5e1da581e2b0"
 ],
 "CHANGES.md": [
@@ -82,6 +91,7 @@
 "8db2e957c6c72c20fb411003cad8ea87512c9a7f",
 "97f2682eb01e0685443118e74b992beb4cae5910",
 "a1743e940770be770c70daebef7a81bfaddd8b21",
+"b55204da3893b04f505f6f2f646a2f68d2b8448b",
 "bbdab3af9da7a040046bad8cbd1139f57569a665",
 "c55aab039d3b2ae2e76be60d033896ca549bcc76",
 "e30ee9e71186450afdcaffd53ce61d4318fc56c5",
@@ -90,6 +100,7 @@
 "f5bb897ae3398eec56b9b697bde3fcf5a56d16ad"
 ],
 "SETUP.md": [
+"23fcb6fbe2bbc733cfb07c6e423bb4ca9a1487a1",
 "5302d53646a7e0f93951d23e422ed58867f07f9c",
 "66989b5e0e7b110913da8d2b910ecae573490b67",
 "6ed8991d2fa6d4899811a4ed2e4f9a8a56c72a28",
@@ -104,38 +115,68 @@
 "3c7dcb2deaba6e170433b04d06b4bdcffa163ab2"
 ],
 "app/js/core/actions.js": [
-"c3fe018ba52d18febcd0b0d91126379d1fd3f21c"
+"c3fe018ba52d18febcd0b0d91126379d1fd3f21c",
+"f4d0969efcb22238bcc7f5032330a72cc0805370"
 ],
 "app/js/core/animator.js": [
 "020f8911bd4fae1e68bffbeb3178f7e67357eb56",
 "7b3998e85f7f6e251c0a0823c10465f9c7c434d3",
+"874a8b4df69196f5344f2a64239e8e36100a3da8",
 "c594b2f260246970611864be0c04da4887e4dcb2",
 "e0f76e0b83042e1da885b462a8168634a3ecb25c"
 ],
 "app/js/core/audio.js": [
-"35c7d63b8cf69d1eb01bb82f266e499fd4fe3407"
+"35c7d63b8cf69d1eb01bb82f266e499fd4fe3407",
+"b6e3d7a946fe0cdd5d905550fee7213bd4506107"
 ],
 "app/js/core/autonomy.js": [
 "68acd573a63520f58c7aa9b622713e36bc834cd5"
+],
+"app/js/core/bedding.js": [
+"facc22fb0ab2a1992918dd609f3d770359741291"
+],
+"app/js/core/birds.js": [
+"80c3b974cfa7dbb849c64100e3e4265df46f4d0f"
+],
+"app/js/core/birdwatch.js": [
+"ef22fe7ceb87ac55928a49060b63985d722fe619"
+],
+"app/js/core/bringing.js": [
+"ef0dbdde7262f1263e63796fa528d79a16cca5f9"
+],
+"app/js/core/cardspot.js": [
+"6b0908bff26c157c43e48767af7da4f1f1b9e2ff"
 ],
 "app/js/core/channels.js": [
 "117590d59b2d3462eea3c2b2e339c2acaea7992b"
 ],
 "app/js/core/clock.js": [
-"05366b135e2135994c7f0b8759ada0155a514694"
+"05366b135e2135994c7f0b8759ada0155a514694",
+"876c3987e5ef40169a0b5da2c07e83ca5c84f608"
 ],
 "app/js/core/config.js": [
+"3ff85f5e65953a37a3e46e698bcf67e37186855d",
 "3ff9e8f8549d3e02f858e8e8b4d85bbabd068e78",
 "c7fb60cd0c2a9dcc0c886bfcfad179df35e84a4e"
 ],
 "app/js/core/contracts.js": [
 "0847aa419c909e45693eba0b55d51e01d37699ad"
 ],
+"app/js/core/deliveries.js": [
+"666f1e75bfa2314e4802b0862de7e0e320e57c3f"
+],
 "app/js/core/director.js": [
+"277ea31aba283e3109ba2f5a5a9ac33f40241276",
 "33c55a9ff72ff8254bef08710cd509a124d03fd7",
 "432fd9a1ac7979bc1bb18b63adb51cb14cbf1a58",
 "7c3c26d94837bc5749bc429839d93ea5d657e869",
 "c5275f559f8398143a101b42b534cf7912462e4e"
+],
+"app/js/core/doorway.js": [
+"3976ac0c9d6355ea41d731b19390b15adc270399"
+],
+"app/js/core/flight.js": [
+"3c6d88518e17d6d7487b9c7bcdf7ea25a0188fa7"
 ],
 "app/js/core/flow.js": [
 "0fc09bdb8ebd0b4b3fb9369084b02ddf05c170ea"
@@ -144,10 +185,12 @@
 "29725c27c7ec5d1f90667f11d2f8e6ecda501839"
 ],
 "app/js/core/framing.js": [
-"242ab8cb4d896d89a879de8313bac0f53f533cb6"
+"242ab8cb4d896d89a879de8313bac0f53f533cb6",
+"71cf2b579c4620f4601e52b37f1c4a7fcceb0e90"
 ],
 "app/js/core/hooks.js": [
 "05ff1dae8630c17d411a0cadc337232acc6ffcb8",
+"1d6b4ff1c51250b37230cdcaddc415c9a9e7451e",
 "2405c889695f48389b72fc14bf0b20a106bded01",
 "255be6abdebd65be027181537fc1e56d8fdaeec0",
 "37b1b3d5b1119401e3263a726a3af502d2f547c3",
@@ -157,13 +200,18 @@
 ],
 "app/js/core/interact.js": [
 "571f7b8926057f2d045fb5ce8851b439c2fe90dc",
+"ccb1097a8fe92e61e63593dd59549a85b21c5073",
 "f69f6254878ff6758693b99165977ebdb684c7b5"
 ],
 "app/js/core/keepsake.js": [
-"3b271dc0f4fea433c27f5cb9037cddf7e0f9360a"
+"3b271dc0f4fea433c27f5cb9037cddf7e0f9360a",
+"e1269f7c98cc105c75f17a63beecca42afa59706"
 ],
 "app/js/core/kept.js": [
 "f9fb191b9eca7fb13c894e34ae028e39bd899ebe"
+],
+"app/js/core/knock.js": [
+"4bd7f47f0d1ea4740ab46108fdffcdb776d9ffdd"
 ],
 "app/js/core/layers.js": [
 "787419ff2feffc4de277c15d17beb642eca539e6"
@@ -179,6 +227,7 @@
 "1ac1bff53b7a28db358b858410ffc04518d34b33",
 "8105019882a1b6311a05def48f547504c7e6f725",
 "a3a35f8e26b309819baa64fd5a2dc969740d8c4c",
+"cdc34102bbd2670c05cb104eaccb13a3fb1d1738",
 "ddf6970c6e9b47701c5828e947ce6aab62f93e2b",
 "fa4cb7711a6267f5d282866c14351be214183b06"
 ],
@@ -191,6 +240,7 @@
 "499d97612b29d01a18f36df5f2bc5758aff99c35",
 "7ad53a55cc7a072b904dcf5ee8cf5260e3af8ac2",
 "80fb430408965cd1b3593f11d0b79e69497e0fcd",
+"829a7d3f784c5edc29e61fab445376b3745383af",
 "88cf149a8865e34691f80b7807eaaac03fc3484c",
 "9d5365e3027d52cbf116486b755ca3163ff114fb",
 "fa934fdde0d4518051f1f3222a3a6b96074403a1",
@@ -201,6 +251,7 @@
 "0222627569654b25bbad708590baff1eaeb3c118"
 ],
 "app/js/core/memory.js": [
+"077d750676277ef607ec96894f3cb7c5941d059f",
 "72dcbde6aceda280ecacb8c8f49641268ddf780b"
 ],
 "app/js/core/meter.js": [
@@ -214,6 +265,7 @@
 "643ed79886fb5e57bdf3b1c8d5c587e4108b3ffe",
 "6f20aec21a3716b7be537e1a582bc4d82beb2562",
 "817a2e324e42448cdbe4e7bb50f2f10f639541ca",
+"b324b71db7a1055b1de51f8965654a06c47d7739",
 "c40c879e5107daf7d431398da1a5a648874e1958",
 "d044079a130a5674de78ff0a47410bfd477d112e",
 "d73c58532850ab6c72da6fc77f8c9ca29a3744b1",
@@ -232,21 +284,34 @@
 "app/js/core/motion.js": [
 "d256a2392d0201719afe05a14508ccee87385a96"
 ],
+"app/js/core/outing.js": [
+"c26bf72e4c3dbcab6402b08c5ed39bf4ffa3d09e"
+],
 "app/js/core/overlay.js": [
+"03efcf413b2882c6d323c597f209880c741c22f6",
 "0c3da759bc7e898c698b3e4d31538cd69205bea9",
 "4103cfafa3d8cd402b36bbd674df0461f51cd871",
 "47ec3bafd0cccfa71b83c1f7144979915fbef582"
 ],
+"app/js/core/parcel.js": [
+"b39c0faec990155aeada7302d91ff39b528975c6"
+],
+"app/js/core/people.js": [
+"ba23f18e9404b4e8ceaeb55f6dcff37e69c9a84d"
+],
 "app/js/core/pose.js": [
+"1e59d17163922ab7525a0c5a666dd4a3675a76be",
 "f7b7a08d92d55bcd6dd78bb76298fdf32ba03271"
 ],
 "app/js/core/preset.js": [
 "1172c0981f0ea4adbf89c164e1e80060a77f4bac",
 "a39f27778b6bc3161d7e0971a4faffe598c05517",
+"cce5a93b3f960f3430beb08c5f7e53a01b5f2779",
 "eeeefe913fb00969a72e485d98ba3f7758797c4c"
 ],
 "app/js/core/props.js": [
 "514fc861da690f644a0a3b209d722c4a93cbaed7",
+"7fca13cade4d847c6f462cc5a54e7816eb08885a",
 "b09da699dd5598437745f6d76d63c78a0b221f93"
 ],
 "app/js/core/random.js": [
@@ -254,7 +319,8 @@
 ],
 "app/js/core/reach.js": [
 "83b26e323dbb4b7bcfc4dcfa0422352ddd835e5e",
-"b2544447c10def8d5419fa0c6fea54ce1474e8a1"
+"b2544447c10def8d5419fa0c6fea54ce1474e8a1",
+"e7592cc3ebbd1ab69a16221f5d384cbbef051748"
 ],
 "app/js/core/real-weather.js": [
 "222a8b6e7e3a29753736e19baa15a8ec3610eb7b",
@@ -263,7 +329,8 @@
 "app/js/core/rig.js": [
 "54091cd241e3e32fb7a861ebd216317d83520667",
 "79a2906c66cbf99534e442a861a3045a0d498b8a",
-"d06b626f0b495b4d2b654812002b5ea5071a5c21"
+"d06b626f0b495b4d2b654812002b5ea5071a5c21",
+"d167713a9e9da7fb6300dbf58dad60850b4bad86"
 ],
 "app/js/core/roles.js": [
 "1a2f2eca89e5e5479e3b0af46b01a10e892d43ef",
@@ -272,6 +339,18 @@
 "app/js/core/rules.js": [
 "05d237828cf89e930a40efb81828dd10ed64c824"
 ],
+"app/js/core/shelf.js": [
+"adde4cd9b6ea5eb40b520a7fc7d2b836cfad2626"
+],
+"app/js/core/steps.js": [
+"b5445645c7d841fbbef515da6bbbde86542d02ac"
+],
+"app/js/core/unwrap.js": [
+"e6ea6c1330cb4b321399b1936987bc4ac9f3b513"
+],
+"app/js/core/walks.js": [
+"bd61e1c0717b66bd32e48775f62db1ab1e1f784a"
+],
 "app/js/core/weather.js": [
 "93d4f14c4f8a2a9b1e6f68d592ac03c3925fde12"
 ],
@@ -279,11 +358,19 @@
 "44c71985498ef4d8b2fd4dc74348bec106a996cd",
 "f2c401174d72f94fa76b3d01f943954279700322"
 ],
+"app/js/studio/bird-kinds.js": [
+"c2b6d61e9376736083a500d8040593a9eb838322"
+],
+"app/js/studio/birds.js": [
+"4a8468167021ab7af893237262f14d6a1bf32cb9"
+],
 "app/js/studio/cards.js": [
-"5cfacddab79802ab843bda7b277d86a913eb30c2"
+"5cfacddab79802ab843bda7b277d86a913eb30c2",
+"9359f53b611d5407bdb0838f876382ff1eb4827e"
 ],
 "app/js/studio/character.js": [
 "0946335c115551aa273317c078841644a57fb2a7",
+"3af27ffc478e3b0167a092c9e2208dd332fe5c7a",
 "474e1a13b5e4be1b34474a1fbd940c67e8a0814a",
 "4a2c44b7a36db581fbadd8b82c397b9cbb55f9e8",
 "79ac4a4641071b18ea82e35effd9a02f8f035053",
@@ -294,7 +381,8 @@
 "app/js/studio/check.js": [
 "0032fb507c79be00c0e2da9a3433715d1294523a",
 "68d8ffe7dc530184f25df46dcb65a2c9d0ab732e",
-"8a3655424c5fff2b515aa98696bb2abc2e98fa82"
+"8a3655424c5fff2b515aa98696bb2abc2e98fa82",
+"e9cbcf31a18c618e8a5314c881b46dbef4fdb078"
 ],
 "app/js/studio/contact.js": [
 "d233c9ddb447bc53a4bfe723fe3d20aa23c022e4"
@@ -305,9 +393,15 @@
 "app/js/studio/dials.js": [
 "8ef658f326d9b25330b7b4e3525f4dab51b1f20a"
 ],
+"app/js/studio/door.js": [
+"a44cd7a586a5d6642537f615f1e5314aed5c02e7"
+],
 "app/js/studio/ease.js": [
 "0f1071063734b08837d86ab9aa37d7958fca9303",
 "bb8785eb3136d70c0f78ee4e83da756fba7902fc"
+],
+"app/js/studio/finds.js": [
+"e0d0551968264c4c1360c8210c46e326bdef455e"
 ],
 "app/js/studio/focus.js": [
 "bf79196aed3f1d3af820ed3273384abff6cc346a",
@@ -315,19 +409,27 @@
 ],
 "app/js/studio/fur.js": [
 "17790220a354ebb2346e06fb8ebdb19ab1ccfb5b",
+"787c4ac79734921a1386f7a2548828866f2cb522",
 "80f0e24ec828c455ab645cd7acfa874129b26321",
 "89450e4612fdd0a3bf3a084f26a028a1e83f8c2e",
 "dcd3a11a1e45c74344e35cce4e37312f64004a1b",
 "e3d48636ea76120b7719c835e31be7cd605c5a1e",
 "ea37407d08cda9761b2de6b821f00c434958acd6"
 ],
+"app/js/studio/garden.js": [
+"27b867d38500959311137be0fff4ab15dbe06376"
+],
 "app/js/studio/glsl.js": [
 "950e266ca4962f703baed98405e12670f3886955"
+],
+"app/js/studio/ground.js": [
+"b81a3d436692699208f2ab21e3d7c3653f8fc74e"
 ],
 "app/js/studio/keep.js": [
 "80aa672f5fc74e260c4ae908725239ab44bb30cc"
 ],
 "app/js/studio/lightrig.js": [
+"2407ea080493cdc68c880e36f8d12e939cd93e31",
 "24c1744d71a4fd7d50d159bbd03ec9d360f935c7",
 "3fc304e47ced8f7edcd88e1b584960b5f60602e1",
 "5a5eeafb2f9d22dcc58d485c2ca43564ca3c15e6",
@@ -341,6 +443,7 @@
 ],
 "app/js/studio/materials.js": [
 "2800c990c166e32f8093c53849f3a0f638c79760",
+"5d8d72ecfa5cae9f054f8ae31fa6fbe8fd379973",
 "5e87460fbcd68dcc4c65479ba9da6c0b41e4ed4f",
 "607e152f74674f913d5f9405c80ea4f229082a1c",
 "675bdef88d20df670b6f4c93a6ee0a11c02d3e15",
@@ -356,6 +459,9 @@
 "app/js/studio/mist.js": [
 "33fa2e7d63f75a47c737b0738189594f6cafffbf"
 ],
+"app/js/studio/openfloor.js": [
+"a33e061181273dcfec58d4e831492ba84384bb69"
+],
 "app/js/studio/pace.js": [
 "021af44dcc27dcb26af649f1bb4bc679c18e5ffb",
 "04d60f2ddb2194d9f21759b0263b5df596539f44",
@@ -366,8 +472,15 @@
 "9b77d77bb7d62df828f1677169ff26f5b40e3831",
 "ac42f6cc268ab1af8a53e65946327a655a43aaa4"
 ],
+"app/js/studio/parcel.js": [
+"9149935afdf9ca78a035cb925c58f8603f78e6cf"
+],
 "app/js/studio/parts.js": [
+"3cd6743c9e13da9a37cf8e0a8345ae4143b8e71c",
 "a440c0977122ee3d491a3ab2035aa4021afa9b66"
+],
+"app/js/studio/plumage.js": [
+"59da9e1e53a519e44b736bec9323b16802e5a21e"
 ],
 "app/js/studio/post.js": [
 "2b630550dda73476557a1ca416a31ee133610d42",
@@ -378,7 +491,11 @@
 "1df94fd06df04b9a887576ddf50dfb72f382496c",
 "25fc41d0bdb8d7df8d97eb033a7cd2d9b4fbfe98",
 "aece006eafecad61baff3ca25dbd2ac88939ba63",
-"cb2449d91ea14120e0fcd7ed6cae171b6917d7c2"
+"cb2449d91ea14120e0fcd7ed6cae171b6917d7c2",
+"d9caeacd589a783b3a418174a8b8dd807b8a0c4b"
+],
+"app/js/studio/quilt.js": [
+"cc70b10eb59b2cdf4186caf6dcfde126b30b342d"
 ],
 "app/js/studio/room.js": [
 "0804152fb4599d298a386b35520ab152072b8eb7",
@@ -396,7 +513,8 @@
 "bc70704d228a3e9bb91de06c01d0676be143140c",
 "cce2da8cefa465dd6fd3e8c41b5c09a5a9a3f998",
 "e26221c7d1c1f7aa31917cd3c0171d5ecff53683",
-"ec6f4450b19d9fde1a1b3a522995e4f18e08870b"
+"ec6f4450b19d9fde1a1b3a522995e4f18e08870b",
+"fded5cffac106cad6becc301acbb9c5e24e1a166"
 ],
 "app/js/studio/sky.js": [
 "4be9e975d2abe00d5d6cb8015d21658db2ed310a",
@@ -411,9 +529,13 @@
 "c1ded586289fe09b3ca2f01220896189e7403a80"
 ],
 "app/js/studio/strands.js": [
+"2e122bad6cbbe5ad7f99364a82fc722a3e2c9aa3",
 "52710337b196034f4be9b71642361021ac58dd86",
 "ab928ce47e34290e0c0837ba15161b5b79ce6d6f",
 "b7af22cf4daf8c2f74a877c788ce50d55f92cd17"
+],
+"app/js/studio/sway.js": [
+"6b52f1e073c50030f5b3a77c6349889b9b78f245"
 ],
 "app/js/studio/uploads.js": [
 "9d14a3abc46252b4fa2061cf378d043ec6dfd0ec",
@@ -431,6 +553,7 @@
 "33e55c8e1728d7187bfeaa9dee2b214a9b42889e",
 "3b989a743d1c084accd46fcc601fac26a800a111",
 "7712162037b847380a0f163a4130c6c5b8c799b1",
+"89069347efc03bd045870075413f40e8b4b0b79a",
 "95e488fc85d44bba81cb58808a2ae98bdb4e7852",
 "c349d8afbbd76d22e258d3787a94b3bf83ac13a4",
 "d51676b327324cd1d4a4d02fbdd259e098463921",
@@ -438,6 +561,7 @@
 "e4e32194def2fa0236550b8c4741b789699836db"
 ],
 "app/packs/behaviors/jolly-day/pack.json": [
+"1afebbeed07c1db33930a0a1b4fd47686945ee1d",
 "7a720e35dc63e27799b974ead31c236f0cfe13aa",
 "ba4ac5df2f1a7fda2d897d0e3792999e8dc9fe3a",
 "d2f601e7f2e0829ed56c2180549063f81e644a32"
@@ -445,6 +569,18 @@
 "app/packs/behaviors/late-riser/pack.json": [
 "592cc0125aee5f13d097af61735cff6e4d6536dd",
 "81c5a669a126fa29ac2313a71495ffc742f9dd62"
+],
+"app/packs/furniture/diorama/colors.json": [
+"3591d383e8e65a9ba498884a0003face5ecc80de"
+],
+"app/packs/furniture/diorama/index.json": [
+"ba2e1dbd57b19727a633d252583853bd07a84800"
+],
+"app/packs/furniture/diorama/places.json": [
+"4fea02c5d2e09021b85310b7f294d141567abebe"
+],
+"app/packs/furniture/diorama/shapes.json": [
+"de69d222387ff2989481a24680fd841d8ab2196f"
 ],
 "app/textures/bark_d.webp": [
 "0e7cd4020abf63db166c44554efd7a17a5591e4c"
@@ -485,6 +621,12 @@
 "app/textures/cherry_n.webp": [
 "41b3ff9eee603961c778603e12bd2e9cde2a1fcf"
 ],
+"app/textures/concrete_d.webp": [
+"265bfc1e5024eba0c347ba4b2ed0612c37fe5422"
+],
+"app/textures/concrete_n.webp": [
+"4b99a1fa94deff13b7588663dcb860471f99c6bc"
+],
 "app/textures/cork_d.webp": [
 "93e036a324ca11511891b50d0067162ba77f5c45"
 ],
@@ -524,6 +666,12 @@
 "app/textures/half/cherry_n.webp": [
 "26b4fb18bc2e3e3a4f89f6a7ead3c53096c5a14b"
 ],
+"app/textures/half/concrete_d.webp": [
+"659bd63e5317b8561f39adb442f84b59a5202f2f"
+],
+"app/textures/half/concrete_n.webp": [
+"c50c262037652343d2167d3871f1648a0e95ae94"
+],
 "app/textures/half/fir_d.webp": [
 "1e2a82decd7bf42b5baa48f08d2390c612339985"
 ],
@@ -547,6 +695,12 @@
 ],
 "app/textures/half/herring_n.webp": [
 "da14264123288bff9dcf2480921144a217ea8227"
+],
+"app/textures/half/kasuri_d.webp": [
+"9d5d3e0472eeca4aa5ae16de5ce464cfe5bdcfee"
+],
+"app/textures/half/kasuri_n.webp": [
+"e3f836a8b34d35471c01395fd7771246c6e7f907"
 ],
 "app/textures/half/knit_d.webp": [
 "a8decc4a4a0c3eef0882d09673c72da841712e24"
@@ -573,7 +727,14 @@
 "f57eef957e467b4222b84e4ea7b331eae04ff617"
 ],
 "app/textures/half/made.json": [
-"549db0ae021e51594c5025738db331cd0c49afea"
+"549db0ae021e51594c5025738db331cd0c49afea",
+"cc4b49fe047c94a88ae758540a56c00ea4f381fa"
+],
+"app/textures/half/marble_d.webp": [
+"2b3764cdab9909455137fe3064539b528c84a895"
+],
+"app/textures/half/marble_n.webp": [
+"1d64e6546e4bdc426143fd95989cb47a46389a78"
 ],
 "app/textures/half/moss_d.webp": [
 "a51276cbb0ce4774e8e51eb186f03fe356fee33d"
@@ -629,6 +790,24 @@
 "app/textures/half/sprig_n.webp": [
 "3d32f9ec3ea868ca1afd911e222063e5ed443a2c"
 ],
+"app/textures/half/tatami_d.webp": [
+"5473ddba920c53c7353ff1f53e2b02f617a1ea09"
+],
+"app/textures/half/tatami_n.webp": [
+"9ddf5fc52be3f5f4beb1ce8313dc735c5c2fc8df"
+],
+"app/textures/half/tile_d.webp": [
+"8e7f43145833c690e43d27876af614ab06f7491e"
+],
+"app/textures/half/tile_n.webp": [
+"994f447e23762aed36bac1ba94c23e6822cb256c"
+],
+"app/textures/half/tsumugi_d.webp": [
+"e71d876aa6dd569003fef8add4bbcba639d47022"
+],
+"app/textures/half/tsumugi_n.webp": [
+"e3f836a8b34d35471c01395fd7771246c6e7f907"
+],
 "app/textures/half/velvet_d.webp": [
 "13db2bc8f4dc6cb6fbc65a3ba77a99d4c2fb7447"
 ],
@@ -677,6 +856,12 @@
 "app/textures/jersey_n.webp": [
 "3ef1fa15ba7c5f5a17c199e54b5158d9d4c94714"
 ],
+"app/textures/kasuri_d.webp": [
+"4d7023d4eef1b0575fdcea45be40529732353132"
+],
+"app/textures/kasuri_n.webp": [
+"380024f89c82cc7c9773959432d538233b28fa03"
+],
 "app/textures/knit_d.webp": [
 "e37a51d39438bc859d1d9ff4d60862ef088b863e"
 ],
@@ -700,6 +885,12 @@
 ],
 "app/textures/linen_n.webp": [
 "65e98487b81640e480214b0b079a6b505e9ad300"
+],
+"app/textures/marble_d.webp": [
+"d334202c8e6b250e6d6acd3d81f7cb2df06fd6f8"
+],
+"app/textures/marble_n.webp": [
+"7691e000156021c5cd10c07aa4313eba68faea65"
 ],
 "app/textures/moss_d.webp": [
 "8bb0ed42f4fe2bba4f91e705792fae1e955db04e"
@@ -767,6 +958,12 @@
 "app/textures/sprig_n.webp": [
 "db548ceb0e175bf7a62ded906636cc4a400bf5ea"
 ],
+"app/textures/tatami_d.webp": [
+"0b8485ce5f96e8020521c3a2ab73b968dd5204e8"
+],
+"app/textures/tatami_n.webp": [
+"3ca77cdb9e66ea8c49f15e1acc0697b6865a5f54"
+],
 "app/textures/terracotta_d.webp": [
 "d4cd30f5e036582cf9c49cb5a02825afd33ff475"
 ],
@@ -782,7 +979,20 @@
 "app/textures/textures.json": [
 "4f01ad525f7c56e115f9d428176698e8be2fcec4",
 "6f575bfae86e2ca3e61952258bd13a8d543f72c9",
+"a2cc9ad89ebef5ad03f85c2eebc125a62035d590",
 "fb8b5cd9483c320294a5c68678689a0ded4a444f"
+],
+"app/textures/tile_d.webp": [
+"3ef20bf544909e76fce5b2fc27044b52d4279b24"
+],
+"app/textures/tile_n.webp": [
+"eca6ab841793eefa60a666f37ebf49e17b0451e3"
+],
+"app/textures/tsumugi_d.webp": [
+"df42545454bb5fd060be041dd2f86f15c9e8f2a0"
+],
+"app/textures/tsumugi_n.webp": [
+"380024f89c82cc7c9773959432d538233b28fa03"
 ],
 "app/textures/velvet_d.webp": [
 "5547645406730b443320766b286c1b0a4296e6c3"
@@ -882,7 +1092,8 @@
 "e01ee7971a71af0d5acf42aeeb6abd9ef8e46620"
 ],
 "assets/studio/kit/geo.py": [
-"50d96510d67fcfa1ec6ba25872938b6e3ca0e166"
+"50d96510d67fcfa1ec6ba25872938b6e3ca0e166",
+"ede5ade561378757adfc5ddf8f83d66b66efbc3a"
 ],
 "assets/studio/kit/knitwear.py": [
 "1bf93ea6ecb1318b53a7204de00f4f3725309d9f",
@@ -891,6 +1102,7 @@
 "fbdb6b10022dd7c4b55f00c59f7932a779a85dd5"
 ],
 "assets/studio/kit/lm.py": [
+"017aa03b6c9476bbbab0a9b8b23dd3ab5c8d229c",
 "52b93e209c3bc253319dd2b5f053290a18c5f856"
 ],
 "assets/studio/kit/mats.py": [
@@ -909,12 +1121,17 @@
 "assets/studio/kit/stop.py": [
 "76219a721ce2ec0fad69242bae3d080e1acb10f7"
 ],
+"assets/studio/pack_furniture.py": [
+"95b9e7ba4c32b15a3043dfedf8bf0daefcb61668"
+],
 "assets/studio/pack_light.py": [
 "3d764e7d1f46372e848b74867d7c950f1816f937",
-"bdc4589c9a6213e41fff5d949476784c1e19c0e1"
+"bdc4589c9a6213e41fff5d949476784c1e19c0e1",
+"e1dc910f4fdecb6c64a5377e2e932b8509ac2bf6"
 ],
 "assets/studio/studio.py": [
 "77fd16f17b7babb5354f57b1fe45e94b2aef0ad2",
+"c9c7dedfb14a9f91200bc703af281d25543f1522",
 "ca036802013579c03d80080390370427726635a4",
 "fe5ad67f0587e1f2c9fb9e788f5b3cef98ad78f8"
 ],
@@ -939,8 +1156,12 @@
 "aaa8b859473276a63cfac85d23176fb43b76641e",
 "b3285ac3b94a9e02d3532d57251a5ea5614935d6",
 "b8e89e8a1917e8eb746bd95ea7e26c8e05fd5690",
+"cc17417a6b8cea51e28c498c2b0d031278d489fa",
 "e1d78a8fdb26dc7b1bf5a719c53397ab356c661f",
 "eadfb38c69752c8c5cd50954cc8dc61d26b36a35"
+],
+"kit/parts.json": [
+"7305032885e47ccadbe12d3f33944e1c0cb07924"
 ],
 "scripts/arm_ik.py": [
 "ecb7accaa44df33753ffa7e0f9e223d39035e5ad"
@@ -948,10 +1169,12 @@
 "scripts/behavior_keys.mjs": [
 "7bb3f884ed9476602f8ad85ce12e09226d79c558",
 "88ed3ab57fb6d31eaf5a36f7c7b997ed98b988fd",
+"8afe6b30397d09243124acf724e6824c660eb643",
 "f582352a88400bc479b20544de0c52bfef31b290"
 ],
 "scripts/behavior_pack.py": [
 "3a9596478f827c832d9ed12b5b30ebfb7ba7341a",
+"7b2cfcc96dce25b69f2976133f78d1d9d7d343ca",
 "90946b4cc7b527bfcb78296198a370db3f25bd40",
 "de361261a27c76a0ebf54091f7044bdf1c08d841",
 "eeee1fe89081c91261c8301501894e3acd985e90"
@@ -966,6 +1189,7 @@
 "dfe6bf1bdb614d7104b15ccc37f882b2a727eb21"
 ],
 "scripts/check_behavior.mjs": [
+"15fe03ba99d9516facbd08807fcd2018d83e3470",
 "a495b4efa554191c3fb094e0931ecbe5b1ec5633"
 ],
 "scripts/check_instance.mjs": [
@@ -981,27 +1205,40 @@
 "98e26bdb580121f0917de2a5d7383f2f8aea6dc1",
 "be565da389b6f5069b393af67aaaca3d5421d174"
 ],
+"scripts/furnish.py": [
+"150d27f2a9837ba5e897af1872a394e355b63153"
+],
 "scripts/half_textures.py": [
 "c739f3ec4219580690ae9c97bffe35b45cf6952f"
 ],
 "scripts/measure_reach.mjs": [
-"3ca509a5df29ed05952926fab430d129f63cae39"
+"3ca509a5df29ed05952926fab430d129f63cae39",
+"4f7d323a3f63a1b93702bdbe3ac83ee1afd21c1d"
 ],
 "scripts/pack_glb.mjs": [
 "e266b98c9ba57e2c83ce02ac473324a77560fa51"
 ],
 "scripts/packs.mjs": [
 "1b3dac6197d6fbccd6ab55d6c31fba571ab6adc1",
+"47f6f9fef1e17c9cf6aea29f606895e1a3446e21",
 "e07831c02bd64d6cd4932bd47c80b297e8f92f87"
 ],
 "scripts/packs.py": [
+"882fe8a4536fdaa89a762afa2bf7fe63bc182b87",
 "b41fad094068544c892d046b7e09ddac838d76dc",
 "bd1e88fd9f994458624b60fd32354164c90c10a9",
 "c20a3cec3ab586b4429e93bcb964039e0a0cb690",
 "e19310d67e4d4aef5abc02d4d03df6a1fb287a56"
 ],
+"scripts/parts.py": [
+"7e4be8dbb29643a2ca13535db84db7c9df0541ba"
+],
+"scripts/pick_room.py": [
+"6424cfb33502feec8aae885a7d5bf939186f4817"
+],
 "scripts/prune_pack.py": [
 "05045ac942b70d429d13ee5d29fa0bbe94743bf4",
+"59c46c71a8728321102da39d8225327fa1b56f36",
 "79578b566ff8f061762225b08fbc2d01d33894c8",
 "bb6e15cfd3bddfe87e404667950f538eb36c48dd",
 "cc71248b4583092463166b407a5b528155dcd75f"
@@ -1016,6 +1253,7 @@
 "3f825c5073a4a9201d786d9dd8058bbc44d86ec9"
 ],
 "scripts/serve.py": [
+"12c9be2b22b6002adf83e229fd59dcefdb96d63b",
 "b0395c68195027bb8113ff87a1475c1f73bec9be"
 ],
 "scripts/signs.mjs": [
@@ -1024,6 +1262,7 @@
 "scripts/snap.mjs": [
 "107bbd4a4c2a8a6370ec621860d4065cb1e767d5",
 "b418419a9764f3e70b07168c1b6c125db496ef72",
+"da73a69d737ecd46de4b4c15a1f411ce74cde076",
 "db60e3ec73bed1df9cdb51f4627e0e7fbee186a7"
 ],
 "scripts/start_instance.py": [
@@ -1042,10 +1281,12 @@
 "ce219e8fe1441b004859d3ae3273665a7a429c0e"
 ],
 "scripts/verify_memory.mjs": [
-"30f32ddcdc8af170f0d65192cdddab349b7bd842"
+"30f32ddcdc8af170f0d65192cdddab349b7bd842",
+"e2a85070459efec0b36a7a645325c75d2883d1cc"
 ],
 "tests/behavior_pack.mjs": [
-"1e6d9ad589df2d838ee5d99b2c0e7d44fa4e15d2"
+"1e6d9ad589df2d838ee5d99b2c0e7d44fa4e15d2",
+"c5f09c35cdb19f9a6390c795109021ec7a9836e2"
 ],
 "tests/browser.mjs": [
 "5d94697d3a51b714aeaacfe361c515c55d0b1fc1",
@@ -1053,12 +1294,14 @@
 ],
 "tests/check_behavior.mjs": [
 "699f47b4202c0af2754681edb7c17734db928d8b",
+"7bcb8550278c15524dac9d1c49977cab99431972",
 "a40bbd300d95a0f2fb8471107a33e78e74c7a3a7",
 "f63e4f99d1116abeb36fdffc443879f30cfee16f"
 ],
 "tests/export_space.mjs": [
 "1a18d78d45fb0d87ced951ebe0c631e1098620a5",
 "4a44c5d980db729a02de827c3e6cbbb08ed5008b",
+"5ad4820d589566927cd55d09d4d0836ed369e309",
 "6629bdc212e5c2a4185f612314fac63561e197ab",
 "80bbbfd7c1c9adc5ecf17feda949d7c7f7da8755",
 "c7131808b0c531454e9c76258808114a000022d1"
@@ -1068,6 +1311,7 @@
 ],
 "tests/overlay_cases.json": [
 "4a237cb9a837eb8a6b6dd5a3baf365cd58f7afbc",
+"8237ffb2e01104dc9ec870bb3735c37eb40498a3",
 "e86624e1b7ec4b33c5977e8bebac04510f955ba9"
 ],
 "tests/stall.mjs": [
@@ -1077,9 +1321,11 @@
 "076468d51b8148a7bd62537bc6c84c1a66a5b098",
 "083f4e11bed8d82acd734cd72bcae07f3b525e8c",
 "6e58ec7d43e49607e00e78488a28406d72cafadf",
-"aadac9b658bbdc8964b8aae6b4df246815f15c83"
+"aadac9b658bbdc8964b8aae6b4df246815f15c83",
+"ab8ee0490477533ebb6ce30842dd8d86a7c3f91b"
 ],
 "tests/studio_pack.mjs": [
+"7b3c1cb5a474ba448fd78dd850c115880c7b67c7",
 "a21bf4a73cf261b21e36e078b70a536461c6e53a",
 "b836e9730edb01bf7d157343ead3f6db307dd809",
 "fb5d84ab514996b4aa9419d8aae52930533b33bf"
@@ -1093,6 +1339,7 @@
 "56a59f41544703f647cf0956d270973bf4c72931",
 "6087e9a4f4284fd669d5dad62252b5b9713e8b1d",
 "65e1ff4da49f7720c424a378938b032ab919d4e8",
+"6ee11e6e35703bd312599e5d25ad7b27344843e4",
 "92a31f44eccd79acbbd5fa552f77cfd44e89bea0",
 "ab31756ba1198965333eac3388fce4f081d92a23",
 "f3e9e77c259ccc0439e205cbf88dd7b68d0139f6",
@@ -1109,6 +1356,7 @@
 "tests/ways_in_page.mjs": [
 "17124a9de9a2e6df7c76b008778d929146688032",
 "75d1531b921cb4681dca7937c7c37ce845e5cf89",
-"b049d68f483f2f2ad3f536f18cb5906966e23ea0"
+"b049d68f483f2f2ad3f536f18cb5906966e23ea0",
+"dd4877761259f2abf19f316e6f98e72d81be977b"
 ]
 }

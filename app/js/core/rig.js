@@ -24,6 +24,7 @@ import { repivot } from './pose.js';
 // eyes.happy (0-1), eyes.serious (0-1), mouth.sad (0-1), mouth.grin (0-1), blush.boost (0-1),
 // "<zone>.pitch|roll|yaw" of bends (rad).
 
+const UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 /**
@@ -196,6 +197,7 @@ export function makeRig(character) {
     return 1 - k * k * (3 - 2 * k);
   };
 
+  const legTurn = new THREE.Quaternion();
   const pivotAt = new THREE.Vector3();
   let pivotSet = false;
   // Secondary damped-spring state for soft ear/body follow-through (organic plush feel)
@@ -248,6 +250,13 @@ export function makeRig(character) {
         // short legs turned about the hip stay under the belly: the hip itself comes forward and up
         const bent = -pose.legPitch / (Math.PI / 2), [up, ahead] = R.hipCarry ?? [0, 0];
         p.node.position.set(p.restP.x, p.restP.y + up * bent + Math.max(0, ch[`${p.part}.up`] ?? 0), p.restP.z + ahead * bent);
+        // round the middle of the body, not the hip: the foot stays where it is on the floor as the body turns over it
+        const about = ch[`${p.part}.turn`] ?? 0;
+        if (about) {
+          p.node.position.applyAxisAngle(UP, about);
+          p.node.quaternion.copy(legTurn.setFromAxisAngle(UP, about)).multiply(p.restQ).multiply(q.setFromEuler(euler));
+          continue;
+        }
       }
       p.node.quaternion.copy(p.restQ).multiply(q.setFromEuler(euler));
     }

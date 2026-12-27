@@ -28,6 +28,7 @@
 |---|---|---|---|
 | せかせか／のんびり歩く | `motion.walk.speed` と `stepRate` | 0.3 / 1.7 | **2 つを同じ倍率で** 0.8〜1.25 倍。もっと速くするなら、下の `jolly-day` の `walk` を一式で写す |
 | 足を上げて歩く | `motion.walk.lift` | なし | 0.03〜0.07 |
+| 向きを変えるときの足。小刻み／ゆったり | `motion.walk.steps` の `angle` と `time` | 0.62 / 0.42 | 0.4〜0.65 / 0.28〜0.5。歩数の多い子（`stepRate` が 3 くらい）は 0.42 / 0.3 |
 | ときどき走る | `motion.walk.run`（`jolly-day` のものを写し、走る場面 `odds` と割合 `chance` を変える） | なし | `chance` 0.2〜0.5 |
 | 左右に揺れて歩く | `motion.walk.roll` `twist` | 0.09 / 0.07 | 0.05〜0.13 / 0.03〜0.11 |
 | 弾んで歩く | `motion.walk.bounce` | 0.02 | 0.008〜0.035 |
@@ -78,6 +79,9 @@
 | `reactions.actions` | 動作をしたとき |
 | `reactions.targets` | 家具に触れたとき |
 | `reactions.leave` | 活動を終えるとき |
+| `outings` | 散歩に誘ったとき、帰ってきたとき、棚のおみやげに触れたとき |
+| `parcels` | ノックが鳴ったとき、小包を置いたとき、開けたとき |
+| `birds` | 鳥を呼ぶとき、鳥に気づいたとき、鳥に触れたとき |
 | `idle` `moods` `interactions` `autonomy` | ひとりごと、気分、触れたときのメニュー、気まぐれ |
 | `activities[].ways[].arrive` `tap` | そのやり方だけのひとこと |
 
@@ -98,9 +102,10 @@ python3 scripts/behavior_pack.py duck-day lines 釣 ギター つれ     # こ�
 |---|---|---|
 | `sleep` `wakeUp` `bedPrep` | 寝る・立つ | `sleep`（ベッドの `lie` と `stand`）、`walk.perch`、`states.sleeping` |
 | `breakfast` `lunch` `dinner` | 座る | `eat`、スプーンとカップ、`states.mealTime` |
-| `outing` | 立つ | `out`（ドア） |
+| `outing` | 立つ | `out`（ドア）。誘った散歩のおみやげには、ほかに棚（`keepsakes`） |
 | `window` / `gazeOut` | 立つ | `gaze` |
 | `window` / `telescope` | 立つ | `peek`。部屋の `roles.places.*.arms` に手を添える形 |
+| `window` / `hobby` | 立つ | `hobby`（趣味の場所。何を置いても使える） |
 | `window` / `photoGaze` | 立つ | `memories` と `pictures` |
 | `window` / `starFish` `fishMime` | 立つ | `stars` と `play` ／ `play`（どちらも釣りのまね） |
 | `pc` / `pc` `notebook` | 座る | `work` ／ `note` |
@@ -209,21 +214,81 @@ node scripts/snap.mjs shots <URL> 'eat|instance=<id>&at=07:30|||go("breakfast");
 予定に載る活動そのものを増やすには、`activities+` に 1 つ、`day.choices` に同じ名前の行、`motion.activities` に同じ名前の動き、の 3 つが要る。名前が合わなければ、起動時にどれが無いかを言って止まる。
 画面のボタンにするなら `interactions` にも足す（`everyday` の `interactions.targets` が手本）。
 
+## 散歩とおみやげ
+
+`everyday` を継げば、「散歩に誘う」と森・海辺・町が付いてくる。その子の行き先に替えるには、行動パックに書く。
+
+```json
+"outings": {
+  "home": ["ただいま、だよ"],
+  "places-": ["town"],
+  "places+": [
+    { "id": "forest", "finds+": [{ "id": "acorn", "lines": ["かくし場所、ひみつだよ"] }] },
+    { "id": "pond", "label": "池", "going": "池へお散歩中", "leave": ["池に行ってくる"],
+      "finds": [{ "id": "petal", "shape": "flower", "name": "水辺の花", "text": "池のほとりで摘んだ。", "back": ["はい、どうぞ"], "lines": ["池のにおいがするね"] }],
+      "stories": ["カエルに会ったよ"] }]
+}
+```
+
+- 形は `acorn` `leaf` `shell` `seaglass` `cookie` `flower` の 6 つだけ。`name` と `text` は自由
+- どの行き先にも、`when` の無い拾い物を 1 つは置く。合うものが無い季節は、いつも手ぶらになる
+- `stories` は行き先ごとに 2 つ以上。手ぶらの日に話す
+- 散歩だけやめるなら `"outings": null`
+- キーの意味は `ARCHITECTURE.md` の「散歩とおみやげ」
+
+## 小包
+
+`everyday` を継げば、思い出パックの品に `parcel` を書くだけで、その日に小包で届く。その子の言葉に替えるには、行動パックに書く。
+
+```json
+"parcels": { "knock": ["だれかな？"], "guess": ["{from}からだよ", "いいにおいがする"], "open": ["わーい！"] }
+```
+
+- `{from}` は送り主の名前になる。送り主を書かない小包もあるので、`{from}` の無い `guess` を 1 つは置く
+- 小包だけやめるなら `"parcels": null`。品は初めから棚に出る
+- 見るには `?parcel=<品の id>` で開く。3 秒後に届き、記録は残らない
+- キーの意味は `ARCHITECTURE.md` の「小包」
+
+## 窓に来る鳥
+
+`everyday` を継げば、季節の鳥 7 種と「鳥を呼ぶ」が付いてくる。その子の言葉に替えるには、行動パックに書く。
+
+```json
+"birds": {
+  "call": { "lines": ["とりさん、おいで"] },
+  "kinds-": ["karasu"],
+  "kinds+": [{ "id": "suzume", "notice": ["ちゅんちゅんの子だ"], "lines": ["スズメさん、こんにちは"] }]
+}
+```
+
+- 形は `shimaenaga` `suzume` `mejiro` `tsubame` `joubitaki` `karasu` `chougenbou` の 7 つだけ
+- `when` の無い鳥を 1 つは置く。どれも合わない季節には来ない
+- とまる所は、部屋の `cutaway` で `Window` と `Walls_…` が同じ組にある壁から決まる。`room.json` に書くものは無い。無い部屋には来ない
+- 鳥だけやめるなら `"birds": null`
+- キーの意味は `ARCHITECTURE.md` の「窓に来る鳥」
+
 ## 思い出と置き物（`packs/memories/<id>-diary/pack.json`）
 
-壁のボードに写真が貼られ、ときどき思い出を話す。
+壁のボードに写真が貼られ、ときどき思い出を話す。写真の無い思い出は、話と記録にだけ出る。
 
 ```json
 { "id": "duck-diary",
+  "people": [{ "id": "user", "call": "みどりさん" }],
   "memories": [{ "id": "sea", "date": "2026-08-02", "place": "うみ", "text": "はじめて海を見た。", "photo": "photos/sea.jpg",
-                 "fits": { "season": ["summer"] }, "lines": ["海、ひろかったね"], "moves": ["nod"] }],
+                 "fits": { "season": ["summer"] }, "lines": ["海、ひろかったね"], "moves": ["nod"] },
+               { "id": "late-talk", "date": "2026-12-20", "keep": true, "text": "{user}と、夜おそくまで星の話をした。", "fits": { "hours": [18, 24] }, "lines": ["{user}と話した夜、たのしかったな"] }],
   "keepsakes": [{ "id": "shell", "name": "さくら貝", "date": "2026-08-02", "icon": "🐚", "text": "海で拾った。", "lines": ["きれいでしょ"], "moves": ["smile"] }] }
 ```
 
+- `date` `text` `lines` は要る。`place` と `photo` は省ける
+- `people` の `id` を `{user}` のように書くと、行動・思い出・ルーム・インスタンスのどの文でも `call` の呼び方になる。無い名前を書くと起動時に止まる。見本の `everyday` を書き換えて配るときは `{user}` を使わない（`people` の無い部屋が止まる）
+- 昔の思い出を話す割合と、`keep` の選ばれやすさは、行動パックの `memories` の `old` と `keep`（`everyday` は 0.3 と 3）。昔の話をしてほしくなければ `"memories": { "old": 0 }`
+- `about` に部屋の `targets` の名前（`["hobby"]` など）を書くと、その家具のメニューの「思い出を聞く」で聞ける。ボタンの文と動きは行動パックの `memories.ask`（`everyday` を継がないなら、書くまでボタンは出ない）
+- 記念日は `anniversary`（思い出は `date` から、人は `since` から数える）。文だけは毎年、`{ "days": 100, "text": … }` はその日数がたった日。`{years}` `{days}` はこの中だけで使える。行動パックに `memories.talk` があれば話す
 - 写真は横 4 : 縦 3 の JPG（320×240 で足りる）を、同じフォルダの `photos/` に置く。書いた写真が 1 枚でも無いと、部屋が開かない。部屋の中で撮るなら、先に仮の画像を置く
 - 海や旅先のように部屋に無い景色は、このプロジェクトでは作れない。自分の写真か、使ってよいと分かっている絵を用意する。頼まれて作っている途中で手元に無ければ、部屋の写真を仮に置き、差し替えが要ることを頼んだ人に伝える
 - 写真は部屋の中で撮ってもよい。`scripts/snap.mjs` で、名前を `.jpg` で終え、`go("outing")` で留守にして、`from([カメラの x, y, z], [見る点], 画角)` で好きな所から撮る。`scripts/sample_photos.sh` は、見本の日記の 12 枚をそうして撮るコマンド
 - 壁には新しい順に貼られ、最後の 1 枚だけは、`fits` が今の季節か日付に合う古い思い出が戻ってくる。`fits` が合う日は、思い出話にも出やすい。記念の品は `when` で飾る時季を決める
 - 書いたら `node scripts/verify_memory.mjs app/packs/memories/duck-diary/pack.json`
-- `moves` は行動パックの `memories.gestures` にある名前
-- 空の一覧でも動く。ボードの無い部屋なら、インスタンスの `packs.memory` を消す（部屋に `photos` が無いのに思い出パックがあると、起動時に止まる）
+- `moves` は行動パックの `memories.gestures` にある名前。写真の前でする動きなので、写真の無い思い出には書かない
+- 空の一覧でも動く。ボードの無い部屋でも、写真の無い思い出と `people` は使える。写真があるのに部屋に `photos` が無いと、起動時に止まる

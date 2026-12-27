@@ -105,7 +105,8 @@ async function visits(id) {
     const page = await ctx.newPage(); sent.length = 0;
     await page.goto(address);
     await page.waitForFunction(() => window.__museStatus === 'loaded', null, { timeout: 45000 });
-    await page.waitForLoadState('networkidle', { timeout: 20000 });
+    // 'networkidle' comes once, and may have come before the room begins to fetch the light of the other hours
+    for (let had = -1, end = Date.now() + 20000; had !== sent.length && Date.now() < end;) { had = sent.length; await page.waitForTimeout(1500); }
     const widths = await page.evaluate(() => Object.fromEntries([...window.__studio.lib.textures].map(([n, t]) => [n, t.value?.image?.width])));
     await page.close();
     return { widths, heavy: sent.filter(([u]) => /\.(glb|webp|bin)$/.test(u)) };

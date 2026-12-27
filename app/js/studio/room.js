@@ -1,17 +1,24 @@
 // Loads a room made by assets/studio: geometry, materials.json, baked light and the numbers of
 // pack.json. Nothing here knows a particular room; a new one brings its own files.
+import { makeDoor } from './door.js';
+import { makeQuilt } from './quilt.js';
 import * as THREE from 'three';
 import { materialsOf } from '../core/config.js';
 import { MaterialLibrary } from './materials.js';
 import { LightRig, readAs } from './lightrig.js';
 import { makeStudioPost } from './post.js';
+import { makeGround } from './ground.js';
 import { makeMist } from './mist.js';
 import { makeFall, makeSky } from './sky.js';
-import { buildProps, ownShapes } from './props.js';
+import { buildProps, ownShapes, within } from './props.js';
+import { makeBird } from './birds.js';
+import { makeFind } from './finds.js';
 import { keptLine } from './keep.js';
-import { makePhotos, makeKeepsakes } from './cards.js';
+import { makePhotos, makeKeepsakes, makeHeldCard } from './cards.js';
+import { makeParcel } from './parcel.js';
+import { surveyFloor } from './openfloor.js';
 import { makeClockFace, makeCalendarPage } from './dials.js';
-import { checkMeal, checkRoom } from './check.js';
+import { checkGround, checkMeal, checkRoom } from './check.js';
 import { makeMeal } from './meal.js';
 import { composeLook, expandLooks } from './looks.js';
 import { makeSteam } from './steam.js';
@@ -25,6 +32,9 @@ import { contactUniforms, makeContact } from './contact.js';
 
 const TEXTURES = new URL('../../textures/', import.meta.url).href;
 const OCC = 14;
+// m: how far behind a shelf card something to set a find on is looked for, how much higher than the card's foot,
+// and from how high above the foot it is looked at
+const BEHIND_CARD = 0.16, ABOVE_CARD = 0.13, LOOK_FROM = 0.28;
 
 async function json(url) {
   const res = await fetch(url);
@@ -70,7 +80,11 @@ function piecesNear(root, spots, floorY, wanted) {
   return out;
 }
 
+// the page opens without its light after this long: the light goes on being asked for
+const LIGHT_MS = 20000;
+
 /** What the device can carry: a phone or tablet draws the same picture with fewer hairs and textures of half the size, and no more pixels than its battery is worth; a tablet's larger screen would show the lack, so it may draw more.
+ * pile: the most layers of fur, before `hairs` takes its part;
  * pixels: the most it draws; base: the usual budget for a page of this size, which the hairs and the fewest pixels go by. */
 export function pickTier() {
   const q = new URLSearchParams(location.search).get('quality');
@@ -80,7 +94,7 @@ export function pickTier() {
   // the screen, not the page: a tablet's page may be as narrow as a phone's
   const tablet = Math.min(screen.width, screen.height) >= 600;
   return name === 'phone'
-    ? { name, max: 1024, atlas: 2048, shells: 0.5, samples: 4, env: 128, pixels: tablet ? 1.6e6 : base, base, hairs: 0.56, ratio: 2.5, sky: 0.34, skyEvery: 3 }
+    ? { name, max: 1024, atlas: 2048, shells: 0.5, samples: 4, env: 128, pile: tablet ? 21 : 16, pixels: tablet ? 1.6e6 : base, base, hairs: 0.56, ratio: 2.5, sky: 0.34, skyEvery: 3 }
     : { name, max: 2048, atlas: 2048, shells: 1, samples: 4, env: 256, pixels: 5.0e6, base: 5.0e6, ratio: 2, sky: 0.45 };
 }
 
@@ -108,6 +122,8 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   await rig.loadProbes();
 
   const root = gltf.scene;
+  checkGround(pack, (n) => root.getObjectByName(n));
+  for (const n of pack.ground?.hide ?? []) root.getObjectByName(n).removeFromParent();
   root.updateMatrixWorld(true);
   const anchors = {}, toggles = {}, places = {};
   root.traverse((o) => {
@@ -184,17 +200,20 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     return { origin: o.getWorldPosition(new THREE.Vector3()).toArray(), yawDeg: THREE.MathUtils.radToDeg(Math.atan2(z.x, z.z)) };
   }
 
+  const door = makeDoor(root, lib);
+
   const props = buildProps(pack, { root, scene, lib, frameOf, own: await ownShapes(pack) });
   for (const s of Object.values(pack.states)) for (const [list, usual] of [[s.show, false], [s.hide, true]]) for (const n of list ?? []) {
     const p = props[n.replace(/^Prop_/, '')]?.object;
     if (p) { p.userData.default_visible = p.visible = usual; toggles[n] = p; }
   }
+  const quilt = makeQuilt(root, lib, toggles.Prop_bookBed);
   const photos = pack.photos ? makePhotos(pack, root, lib) : null;
   const keepsakes = pack.keepsakes ? makeKeepsakes(pack, root, lib) : null;
   const clock = makeClockFace(root, lib, pack.clockFace ?? {});
   const calendar = makeCalendarPage(root, lib, pack.calendarFace ?? {});
 
-  const sky = makeSky(renderer, { share: tier.sky, every: tier.skyEvery, ...pack.cloudSea });
+  const sky = pack.ground ? makeGround(renderer, pack.ground, shared, lib) : makeSky(renderer, { share: tier.sky, every: tier.skyEvery, ...pack.cloudSea });
   scene.add(sky.object);
   const mist = pack.mist ? makeMist(pack.mist, sky) : null;
   if (mist) scene.add(mist);
@@ -327,6 +346,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     const u = sky.uniforms, s = look.sky;
     for (const k of ['zenith', 'horizon', 'abyss', 'cloudLit', 'cloudShade', 'sunGlow']) glide(u[k], new THREE.Color(s[k]).multiplyScalar(s.gain ?? 1), now);
     glide(u.cover, s.cover, now); glide(u.stars, s.stars ?? 0, now); glide(u.starFloor, s.starFloor ?? 0, now); glide(u.relief, s.relief ?? 0, now); glide(u.ramp, new THREE.Vector2(...(s.ramp ?? [1, 1])), now);
+    sky.look?.(look, (uniform, colour) => glide(uniform, colour, now), skyNow?.shares.snow);
     if (now) sky.renew();
     const sun = new THREE.Vector3(...look.sunDir).normalize();
     glide(u.sunDirS, sun, now);
@@ -343,7 +363,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   }
 
   // a node whose wall is cut away learns of it now and shows it when the wall is back
-  const show = (o, on) => { if ('cutWas' in o.userData) o.userData.cutWas = on; else o.visible = on; };
+  const show = (o, on) => { if (quilt?.want(o.name, on)) return; if ('cutWas' in o.userData) o.userData.cutWas = on; else o.visible = on; };
 
   /** Puts the room in these states and gives back those it was in. */
   function setState(flags) {
@@ -376,6 +396,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   function setSky(next, refreshLook = true) {
     skyNow = next;
     applyDecor(next.decorations);
+    sky.season?.(next.season);
     const S = pack.snowCover;
     if (S) {
       const lies = (S.season?.[next.season] ?? 0) + (next.shares.snow ?? 0) >= S.from;
@@ -414,6 +435,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     sky.uniforms.time.value = time;
     camera.updateMatrixWorld();
     cutaway(camera);
+    sky.tend?.(camera);
     rig.tick(dt);
     tickGlides(dt);
     for (const { object: o, rest, shade } of Object.values(props)) {
@@ -438,21 +460,115 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   // three uploads pictures and shapes again by itself; what was drawn once into a target is gone
   renderer.domElement.addEventListener('webglcontextrestored', () => { sky.restore(); rig.restore(); envDue = true; });
 
-  const pictures = lib.loaded(), programs = Promise.all([postfx.prepare(scene, camera), sky.prepare(), rig.prepare()]), scenery = Promise.all([pictures, programs]);
+  const pictures = lib.loaded(), programs = Promise.all([postfx.prepare(scene, camera), sky.prepare(), rig.prepare()]), scenery = Promise.all([pictures, programs, Promise.race([rig.lit, new Promise((r) => { setTimeout(r, LIGHT_MS); })])]);
   scenery.catch(() => {});
   rig.prefetch();
 
   // for measuring and for trying values from the console
-  window.__studio = { rig, lib, film, shared, sky, fall, tier, renderer, look: () => look, glow: () => ({ ...glowNow }), toggles, scene, get character() { return character; } };
+  window.__studio = { door, quilt, rig, lib, film, shared, sky, fall, tier, renderer, look: () => look, glow: () => ({ ...glowNow }), toggles, scene, get character() { return character; } };
 
   const table = () => (skyNow?.season && pack.lookBySeason?.[skyNow.season]) || pack.lookByHour;
+  const findMaterials = new Map();
+  const findMaterial = (spec) => {
+    const key = JSON.stringify(spec);
+    if (!findMaterials.has(key)) findMaterials.set(key, lib.surface(spec, false));
+    return findMaterials.get(key);
+  };
+  // out of sight until it is placed: a prop a slot can be given (core/props.js)
+  function unplaced(made) {
+    made.object.visible = false;
+    scene.add(made.object);
+    return { ...made, rest: { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() }, clear: 0, remove: () => scene.remove(made.object) };
+  }
+  /** A find of finds.js. */
+  const find = (shape) => unplaced(makeFind(shape, findMaterial));
+  /** The parcel of parcel.js. */
+  const parcel = () => unplaced(makeParcel(findMaterial));
+  /** A card of the shelf, to be held: { icon } or { photo: url }. */
+  const card = (item) => unplaced(makeHeldCard(pack, lib, item));
+
+  /** What is on the floor now, to find room on it: openfloor.js. */
+  const floorNow = () => surveyFloor(root, pack.walk.floorY);
+
+  /**
+   * Where a find put in place of a shelf card rests: a card is thin and may stand clear of the board, so
+   * the find goes back from it to where something is under it and nothing is in its way. Without such a
+   * spot it stays where the card stood.
+   */
+  function onShelf(prop, { position, quaternion }) {
+    const size = new THREE.Box3().setFromObject(prop.object.clone()).getSize(new THREE.Vector3());
+    const back = new THREE.Vector3(0, 0, -1).applyQuaternion(quaternion), across = new THREE.Vector3(1, 0, 0).applyQuaternion(quaternion);
+    const solid = [];
+    root.updateMatrixWorld(true);
+    root.traverseVisible((o) => { if (o.isMesh && !o.isInstancedMesh && !keepsakes?.board.getObjectById(o.id)) solid.push(o); });
+    const column = new THREE.Box3().setFromPoints([position, position.clone().addScaledVector(back, BEHIND_CARD + size.z)]).expandByScalar(size.x);
+    column.min.y = position.y - 0.06; column.max.y = position.y + LOOK_FROM;
+    const near = within(solid, column), ray = new THREE.Raycaster();
+    ray.far = LOOK_FROM + 0.06;
+    // from high up: a ray that starts inside a book does not see it
+    const under = (x, d) => {
+      ray.set(position.clone().addScaledVector(across, x).addScaledVector(back, d).setY(position.y + LOOK_FROM), new THREE.Vector3(0, -1, 0));
+      return ray.intersectObjects(near, false)[0]?.point.y ?? -Infinity;
+    };
+    for (let d = 0; d <= BEHIND_CARD; d += 0.01) {
+      const floor = under(0, d);
+      if (floor < position.y - 0.06 || floor > position.y + ABOVE_CARD) continue;
+      const clear = [-0.35, 0, 0.35].every((i) => [-0.35, 0, 0.35].every((k) => under(i * size.x, d + k * size.z) < floor + 0.006));
+      if (clear) return { position: position.clone().addScaledVector(back, d).setY(floor), quaternion };
+    }
+    return { position, quaternion };
+  }
+
+  /**
+   * The top of the wall that has the window, over the window: { at, out, along } as makeVisit() takes them, or null.
+   * It is over the window, not at it: from across the room curtains and the season's tree stand before the glass.
+   */
+  function perch() {
+    const c = cut.find((q) => q.nodes.some((n) => n.name === 'Window')), glass = root.getObjectByName('Window');
+    const walls = c?.nodes.filter((n) => /^Walls_/.test(n.name)) ?? [];
+    if (!glass || !walls.length) return null;
+    root.updateMatrixWorld(true);
+    const wide = new THREE.Box3().setFromObject(glass), mid = wide.getCenter(new THREE.Vector3()), wall = new THREE.Box3();
+    for (const w of walls) wall.expandByObject(w);
+    const [k, l] = c.axis === 'x' ? ['x', 'z'] : ['z', 'x'], ray = new THREE.Raycaster(), tops = [];
+    for (let v = wide.min[k] - 0.3; v <= wide.max[k] + 0.3; v += 0.02) {
+      ray.set(new THREE.Vector3().copy(mid).setY(wall.max.y + 1).setComponent(k === 'x' ? 0 : 2, v), new THREE.Vector3(0, -1, 0));
+      const hit = ray.intersectObjects(walls, true)[0];
+      if (hit) tops.push([v, hit.point.y]);
+    }
+    if (!tops.length) return null;
+    const y = Math.max(...tops.map((q) => q[1])), flat = tops.filter((q) => q[1] > y - 0.01).map((q) => q[0]);
+    const out = new THREE.Vector3(), along = new THREE.Vector3();
+    out[k] = Math.sign(c.beyond); along[l] = 1;
+    // clear of the curtain, on the side of whoever looks at the room: straight over the window a roof may stand behind it
+    mid[l] = Math.min(wide.max[l] + 0.3, wall.max[l] - 0.35);
+    return { at: mid.clone().setY(y).setComponent(k === 'x' ? 0 : 2, (Math.min(...flat) + Math.max(...flat)) / 2).toArray(), out: out.toArray(), along: along.toArray() };
+  }
+  const birds = new Map();   // shape → made once: another of its kind is the same one again
+  /** A bird of birds.js, out of sight until it is shown: { ...makeBird(), shown, remove }. It goes with the wall it sits on. */
+  function bird(kind) {
+    const had = birds.get(kind);
+    if (had) { scene.add(had.held); return had; }
+    const made = makeBird(kind, findMaterial), held = new THREE.Group();
+    held.name = 'Bird'; held.add(made.object); made.object.visible = false;
+    scene.add(held);
+    cut.find((q) => q.nodes.some((n) => n.name === 'Window'))?.nodes.push(held); cutNodes.push(held);
+    const it = { ...made, held, shown: () => held.visible && made.object.visible, remove: () => { scene.remove(held); made.object.visible = false; } };
+    birds.set(kind, it);
+    return it;
+  }
+
   return {
+    onShelf,
+    find, parcel, card, floorNow,
+    perch,
+    bird,
     /** Until then it can be furnished but not drawn. */
     ready: scenery, pictures, programs,
     /** How often the light map had to be drawn again, and pictures handed to the GPU another way. */
     redone: () => [rig.redone, uploads.again, uploads.tried.join(' ')],
     kept: () => `画像の読み方 ${readAs}\n${keptLine()}${turf.length ? `\n芝の立体: ${turf[0].visible ? 'あり' : 'なし（画素が少ないため）'}` : ''}`,
-    root, anchors, places, swivels, narrow, high, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
+    root, door, quilt, anchors, places, swivels, narrow, high, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
     meal: meal && { ...meal, steaming: () => steam.under(meal.node) },
     pace, ease: pace && tier.name === 'phone' ? makeEase() : null, stall: pace && tier.name === 'phone' ? makeStall() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },

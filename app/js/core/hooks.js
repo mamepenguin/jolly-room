@@ -1,5 +1,5 @@
-// Read-only measuring hooks on window for automated checks (Playwright); nothing on the page
-// calls them.
+// Measuring hooks on window for automated checks (Playwright), and ways to start what nothing on the
+// page starts yet; nothing on the page calls them.
 //   __museStatus            'loading' | 'loaded' | 'failed' (set by main.js)
 //   __museInfo()            what was loaded: packs, parts, accessories, material colours, places
 //   __camState()            camera, its goal and the current home
@@ -15,9 +15,15 @@
 //                           and the rain and snow where they are
 //   __museLife              the day plan: { plan(date), at(date, 'HH:MM'), now(), setTime('HH:MM' | null) }
 //   __museMemory            the memories: { shown(), slots(), visit(), talk(), card() }
+//   __museBring(args)       brings a find in from where one goes out and sets it on a shelf slot (director.bring):
+//                           { shape, slot?: the one reached most easily, lines: [on coming in, on showing it] }
+//   __museParcel(args)      brings a parcel in (director.deliver): { icon | photo: url, lines: { guess, open }, wait: s, slot? }; .open(), .waits(), .state() of the ones that come of themselves (deliveries.js)
+//   __museOuting            the walk: { set(outings keys), returning(), shelf() }
+//   __museBirds             the birds, null where none come: birdwatch.js { here, coming, day(date), call(), let(kind id, seconds), seek(t, hold), ... }
 //   __museSky               the season and weather: { at(date, 'HH:MM'), day(date), now(), room(), hold(s | null), particles(bool) }
 //   __museMotion            the motion: { state(), events, linger(), play(clip), errand(name), props(), tap(x, y), hitAt(x, y), pose(channels), quiet(bool),
-//                           screenOf(node), boxOf(node), bodyHits(parts), bodyDepth(parts), clearance(parts), cuts(node, parts), thaw(), finishWalk(), simulate(s), trace(s) }
+//                           screenOf(node), rectOf(node), boxOf(node), bodyHits(parts), bodyDepth(parts), clearance(parts), cuts(node, parts), thaw(), finishWalk(), simulate(s), trace(s) }
+import { bringFind, bringParcel, easiestSlot, planParcel } from './bringing.js';
 
 export function installHooks(ctx) {
   const { THREE, renderer, scene, camera, controls, characterGroup, camGoal, cfg } = ctx;
@@ -37,6 +43,7 @@ function surfacePoints(geometry, step) {
   return out;
 }
 
+  let skin = null;   // the trunk's radius by height and by the way round, of the body in use
   /** The trunk as an ellipsoid in its mesh's box, in the mesh's space. A skin of one piece holds the limbs too: they are left out.
    *  dressed: with the clothes that go right round it and take the place of the skin under them; a beak or a tail does not. */
   function trunk(character, shrink, dressed = false) {
@@ -92,7 +99,7 @@ function surfacePoints(geometry, step) {
       exprVisible: Object.fromEntries([
         'Eye_L', 'Eye_R', 'Eye_L_Highlight', 'Eye_R_Highlight',
         'Eye_L_HappyArc', 'Eye_R_HappyArc', 'Eye_L_ClosedArc', 'Eye_R_ClosedArc',
-        'Eye_L_Brow', 'Eye_R_Brow', 'Mouth', 'Mouth_Grin', 'Xmas_Tree',
+        'Eye_L_Brow', 'Eye_R_Brow', 'Mouth', 'Mouth_Grin', 'Xmas_Tree', 'Season_Chime',
         'Prop_Meal', 'Prop_Slippers_Day', 'Prop_Slippers_Sleep', 'Prop_Duvet_Day', 'Prop_Duvet_Sleep',
         'Prop_Guitar', 'Prop_Blanket', 'Prop_Notebook',
       ].map((n) => {
@@ -233,6 +240,47 @@ function surfacePoints(geometry, step) {
   });
 
   window.__museLife = ctx.life;
+  const brought = new Map();   // shelf slot → the find on it
+  window.__museBring = ({ shape, slot: asked, lines = [] }) => {
+    const { room, director } = ctx.get();
+    const from = Object.entries(cfg.room.roles.places).find(([, p]) => p.stand?.includes('out'))?.[0];
+    if (!room.keepsakes || !room.find || !from) return null;
+    const slot = asked ?? easiestSlot(cfg, room.keepsakes, cfg.behavior.outings.carry.slot);
+    const brang = bringFind({ packs: cfg, room, director, camera, from, slot, shape, lines });
+    if (!brang) return null;
+    room.keepsakes.empty(slot);
+    brought.get(slot)?.remove();
+    brought.set(slot, brang.prop);
+    return brang.info;
+  };
+
+  window.__museParcel = ({ icon, photo, lines = {}, wait = 60, slot: asked }) => {
+    const { room, director, home } = ctx.get();
+    const from = Object.entries(cfg.room.roles.places).find(([, p]) => p.stand?.includes('out'))?.[0];
+    if (!room.keepsakes || !room.parcel || !from) return null;
+    const { carry } = cfg.behavior.parcels, slot = asked ?? easiestSlot(cfg, room.keepsakes, carry.slot);
+    const plan = planParcel({ packs: cfg, room, eye: home.position, from, slot, carry, outside: director.outside });
+    const it = plan && bringParcel({ packs: cfg, room, director, from, slot, item: photo ? { photo } : { icon }, plan, lines, wait, carry });
+    if (it) room.keepsakes.empty(slot);
+    return it && { spot: plan.spot, shelf: { place: plan.stand.place, back: plan.stand.back, side: plan.stand.side, near: plan.near } };
+  };
+  window.__museParcel.open = () => ctx.get().director.openParcel();
+  window.__museParcel.waits = () => ctx.get().director.parcelWaits;
+  window.__museParcel.state = () => ctx.get().deliveries?.state() ?? null;
+
+  window.__museOuting = {
+    /** Lays these keys on the pack's "outings", to make a walk short or settle what it brings; "minutes" also holds for bad weather. */
+    set(patch) {
+      Object.assign(cfg.behavior.outings, patch);
+      if ('minutes' in patch) delete cfg.behavior.outings.short;
+    },
+    returning: () => ctx.get().walks?.returning ?? false,
+    /** { slot, find, cards } by id, or null without a shelf. */
+    shelf: () => ctx.get().shelf?.state() ?? null,
+  };
+
+  Object.defineProperty(window, '__museBirds', { get: () => ctx.get().birds });
+
   window.__museSky = {
     ...ctx.sky,
     /** What the room shows now: { season, shares, decorations, particles: { rain, snow } }. */
@@ -248,7 +296,7 @@ function surfacePoints(geometry, step) {
   window.__museMotion = {
     state: () => {
       const d = ctx.get().director;
-      return { walking: d.walking, action: d.action, gesture: d.gesture, layer: d.layer, activity: d.activity, frozen: d.frozen, errand: d.errand, segment: d.segment, running: d.running, away: d.away, shown: characterGroup.visible, looking: d.looking,
+      return { walking: d.walking, action: d.action, gesture: d.gesture, layer: d.layer, activity: d.activity, frozen: d.frozen, errand: d.errand, segment: d.segment, door: d.doorStage, bed: d.bedStage, running: d.running, away: d.away, shown: characterGroup.visible, looking: d.looking,
         bubble: document.getElementById('bubble').classList.contains('on') ? document.getElementById('bubble').textContent : null };
     },
     get events() { return ctx.get().director.events; },
@@ -368,7 +416,7 @@ function surfacePoints(geometry, step) {
       const own = new Set();
       for (const q of Object.values(room.props)) q.object.traverse((o) => own.add(o));
       const targets = [];
-      room.root.traverse((o) => { if (o.isMesh && o.visible && !own.has(o)) targets.push(o); });
+      room.root.traverseVisible((o) => { if (o.isMesh && !own.has(o)) targets.push(o); });
       const hit = new THREE.Raycaster(new THREE.Vector3(x, top, z), new THREE.Vector3(0, -1, 0), 0, top + 1).intersectObjects(targets, false)[0];
       return hit ? { y: +hit.point.y.toFixed(3), on: hit.object.name } : null;
     },
@@ -414,6 +462,62 @@ function surfacePoints(geometry, step) {
         });
         out[name] = +(deep * size).toFixed(3);
       }
+      return out;
+    },
+    /**
+     * How deep (m) a loose thing of the scene (a parcel) reaches into the skin of the character's trunk, which is
+     * measured all round at every height; negative: the gap left. `parts`: its nodes to go by, all without it.
+     */
+    skinDepth: (name, parts = null) => {
+      const { character } = ctx.get(), thing = scene.getObjectByName(name);
+      scene.updateMatrixWorld(true);
+      const { mesh, half, from } = trunk(character, 1), ROUND = 48, UP = 40, v = new THREE.Vector3(), m = new THREE.Matrix4();
+      const at = (p) => [Math.floor((Math.atan2(p.x, p.z) / (2 * Math.PI) + 1) * ROUND) % ROUND, Math.floor((p.y / half.y + 1) / 2 * UP)];
+      skin ??= (() => {
+        const out = new Float32Array(ROUND * UP), body = character.root.getObjectByName(cfg.character.names.body);
+        const mid = new THREE.Vector3().sub(from(new THREE.Vector3(1e3, 0, 0)).sub(new THREE.Vector3(1e3, 0, 0))).negate();
+        for (const o of body.isMesh ? [body] : body.children.filter((q) => q.isMesh)) {
+          const { _skin, position } = o.geometry.attributes;
+          for (let i = 0; i < position.count; i++) {
+            if (_skin && _skin.getZ(i) >= 128) continue;
+            const [a, h] = at(v.fromBufferAttribute(position, i).add(mid));
+            if (h >= 0 && h < UP) out[h * ROUND + a] = Math.max(out[h * ROUND + a], Math.hypot(v.x, v.z));
+          }
+        }
+        return out;
+      })();
+      const size = mesh.matrixWorld.getMaxScaleOnAxis(), inv = mesh.matrixWorld.clone().invert();
+      let deep = -Infinity;
+      thing.traverse((o) => {
+        if (!o.isMesh || (parts && !parts.includes(o.name))) return;
+        m.multiplyMatrices(inv, o.matrixWorld);
+        for (const q of surfacePoints(o.geometry, 0.03)) {
+          const p = from(v.copy(q).applyMatrix4(m)), [a, h] = at(p);
+          if (h >= 0 && h < UP) deep = Math.max(deep, skin[h * ROUND + a] - Math.hypot(p.x, p.z));
+        }
+      });
+      return +(deep * size).toFixed(3);
+    },
+    /** How deep (m) things of the room reach into a box laid round the named nodes of a loose thing: { mesh: m }. */
+    roomDepth: (name, parts) => {
+      const { room } = ctx.get(), thing = scene.getObjectByName(name), v = new THREE.Vector3(), box = new THREE.Box3(), m = new THREE.Matrix4();
+      scene.updateMatrixWorld(true);
+      const inv = thing.matrixWorld.clone().invert();
+      thing.traverse((o) => { if (o.isMesh && parts.includes(o.name)) for (const q of surfacePoints(o.geometry, 1)) box.expandByPoint(v.copy(q).applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld))); });
+      const world = box.clone().applyMatrix4(thing.matrixWorld), t = [0, 1, 2].map(() => new THREE.Vector3()), tri = new THREE.Triangle(...t), out = {}, less = new THREE.Box3();
+      room.root.traverseVisible((o) => {
+        if (!o.isMesh || o.isInstancedMesh || o.material?.visible === false) return;
+        o.geometry.boundingBox ?? o.geometry.computeBoundingBox();
+        if (!less.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(world)) return;
+        m.multiplyMatrices(inv, o.matrixWorld);
+        const pos = o.geometry.attributes.position, index = o.geometry.index;
+        let deep = 0;
+        for (let i = 0; i + 2 < (index?.count ?? pos.count); i += 3) {
+          t.forEach((p, j) => p.fromBufferAttribute(pos, index ? index.getX(i + j) : i + j).applyMatrix4(m));
+          while (deep < 0.1 && less.copy(box).expandByScalar(-deep - 0.01).intersectsTriangle(tri)) deep += 0.01;
+        }
+        if (deep) out[o.name || o.parent?.name] = +deep.toFixed(2);
+      });
       return out;
     },
     /** How many edges of a room part, `above` m and up, pass through a face of the other named parts. */
@@ -473,9 +577,24 @@ function surfacePoints(geometry, step) {
     /** Where the middle of a named room or character node is on screen, in CSS px. */
     screenOf: (name) => {
       const { room, character } = ctx.get();
-      const o = room.root.getObjectByName(name) ?? character.root.getObjectByName(name);
+      const o = room.root.getObjectByName(name) ?? character.root.getObjectByName(name) ?? scene.getObjectByName(name);
       const v = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(camera);
       return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight];
+    },
+    /** The rectangle of the window that a named node's vertices take up: [left, top, right, bottom]. */
+    rectOf: (name) => {
+      const { room, character } = ctx.get();
+      const o = room.root.getObjectByName(name) ?? character.root.getObjectByName(name) ?? scene.getObjectByName(name);
+      const v = new THREE.Vector3(), seen = new THREE.Box2();
+      o.updateWorldMatrix(true, true);
+      o.traverseVisible((m) => {
+        const at = m.geometry?.attributes.position;
+        for (let i = 0; i < (at?.count ?? 0); i++) {
+          v.fromBufferAttribute(at, i).applyMatrix4(m.matrixWorld).project(camera);
+          seen.expandByPoint({ x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight });
+        }
+      });
+      return [seen.min.x, seen.min.y, seen.max.x, seen.max.y];
     },
     quiet: (on) => { ctx.get().director.quiet = on; },
     thaw: () => ctx.get().director.thaw(),
@@ -489,6 +608,7 @@ function surfacePoints(geometry, step) {
       const p = new THREE.Vector3(), r = new THREE.Vector3(), s = new THREE.Vector3();
       const { armL, armR, elbowL, elbowR } = c.pack.rig.parts;
       const [arms, elbows] = [[armL, armR], [elbowL, elbowR]].map((pair) => pair.filter(Boolean).map((a) => c.root.getObjectByName(a.node)));
+      const legs = c.pack.rig.walk.legs.map((l) => c.root.getObjectByName(c.pack.rig.parts[l.split('.')[0]].node));
       // rad from facing its place, as the scene has each swivel
       const swivels = Object.entries(ctx.get().room.swivels ?? {});
       const chairs = () => Object.fromEntries(swivels.map(([place, S]) => {
@@ -502,7 +622,8 @@ function surfacePoints(geometry, step) {
         c.root.updateWorldMatrix(true, false);
         c.root.matrixWorld.decompose(r, new THREE.Quaternion(), s);
         out.push({ p: p.toArray(), r: r.toArray(), s: s.toArray(), walking: d.walking, seg: d.segment, ch: { ...d.channels }, arms: arms.map((n) => n.quaternion.toArray()),
-          elbows: elbows.map((n) => n.quaternion.toArray()), yaw: new THREE.Euler().setFromQuaternion(characterGroup.quaternion, 'YXZ').y, chairs: chairs() });
+          elbows: elbows.map((n) => n.quaternion.toArray()),
+          toes: legs.map((n) => { n.updateWorldMatrix(true, false); return n.localToWorld(new THREE.Vector3(0, -0.2, 0.1)).toArray(); }), yaw: new THREE.Euler().setFromQuaternion(characterGroup.quaternion, 'YXZ').y, chairs: chairs() });
       }
       return out;
     },

@@ -151,8 +151,8 @@ BOOK_COLORS = [(0.34, 0.045, 0.04), (0.05, 0.10, 0.24), (0.06, 0.17, 0.10), (0.4
 
 
 def bookshelf():
-    b = Builder('Bookshelf', (-0.62, 2.592, 0), lm=1.1)
-    w, h, d = 1.10, 1.56, 0.36
+    b = Builder('Bookshelf', (-0.48, 2.592, 0), lm=1.1)
+    w, h, d = 0.90, 1.56, 0.36
     o = 'wood_oak'
     t = 0.030
     for s in (-1, 1):
@@ -212,7 +212,7 @@ def bookshelf():
             k += 1
             if row == 3 and x > x0 + 0.36 and x < x0 + 0.44:
                 x += 0.10
-            if row == 0 and x > x0 + 0.72:
+            if row == 0 and x > x1 - 0.308:
                 break
     # a glass float and a wooden box fill the gaps a real shelf has
     b.add(ellipsoid(0.052, 0.052, 0.050, 24, 16).at(x0 + 0.435 - 0.03, -0.09, shelves[3] + 0.05), 'ceramic', (0.10, 0.26, 0.30))
@@ -224,7 +224,7 @@ def bookshelf():
 
 def shelf_top():
     """What stands on the bookshelf: two portraits, and three small things between the plants."""
-    b = Builder('Shelf_Top', (-0.62, 2.592, 1.592), lm=1.0)
+    b = Builder('Shelf_Top', (-0.48, 2.592, 1.592), lm=1.0)
     fr = _frame(0.20, 0.25, 0.018, 0.016, 'paint_white', (0, 0, 0.5, 0.5), mat_w=0.018)
     b.items += [(c.at(rx=-10).at(rz=8).at(0.10, 0.02, 0.006), m, k, f, lm) for c, m, k, f, lm in fr]
     b.add(box(0.05, 0.10, 0.004, 0.001).at(rx=62).at(0.11, 0.07, 0.03), 'wood_dark')
@@ -256,7 +256,7 @@ def _frame(w, h, bar, dep, mat, rect, mat_w=0.0, inner='print'):
 # ---- lamps --------------------------------------------------------------------------------------
 
 def floor_lamp():
-    b = Builder('Floor_Lamp', (0.16, 2.46, 0), lm=1.0)
+    b = Builder('Floor_Lamp', (0.20, 2.46, 0), lm=1.0)
     b.add(lathe(round_profile(0.125, 0, 0.018, 0.006) [:-1] + [(0.05, 0.020), (0.026, 0.030), (0.014, 0.050), (0, 0.05)], 40), 'brass')
     b.add(tube([(0, 0, 0.04), (0, 0, 1.40)], 0.0105, 14), 'brass')
     b.add(lathe(_turned([(0.0105, 0), (0.020, 0.012), (0.020, 0.026), (0.0105, 0.038)]), 16).at(z=0.72), 'brass')
@@ -350,7 +350,7 @@ def table():
 def rug():
     b = Builder('Rug', (-0.75, -0.30, 0), lm=0.9)
     r = 1.22
-    rings = [(0.0, 0.66, (0.80, 0.57, 0.50)), (0.66, 0.93, (0.62, 0.155, 0.185)), (0.93, 1.11, (0.80, 0.57, 0.50)), (1.11, 1.22, (0.86, 0.72, 0.62))]
+    rings = [(0.0, 0.66, 'rug'), (0.66, 0.93, 'rug_ring'), (0.93, 1.11, 'rug'), (1.11, 1.22, 'rug_edge')]
     at = [0, 0.24, 0.46, 0.66, 0.80, 0.93, 1.02, 1.11, 1.159, 1.19, 1.22]
     nu, nv = 80, len(at) - 1
 
@@ -360,13 +360,13 @@ def rug():
         edge = max(0, (q / r - 0.95) / 0.05)
         rr = q * (1 + 0.006 * fbm((math.cos(a) * 2.5, math.sin(a) * 2.5, 0), 3))
         return rr * math.cos(a), rr * math.sin(a), z * (1 - edge ** 3) + 0.001
-    g = disc_uv(grid(top, nu, nv)).facing((0, 0, 1))
-    for a, z, col in rings:
+    g, parts = disc_uv(grid(top, nu, nv)).facing((0, 0, 1)), []
+    for a, z, mat in rings:
         fs = [i for i in range(len(g.f)) if a <= (at[i // nu] + at[i // nu + 1]) / 2 < z]
         used = sorted({v for i in fs for v in g.f[i]})
         ix = {v: k for k, v in enumerate(used)}
-        b.add(Chunk([g.v[v] for v in used], [[ix[v] for v in g.f[i]] for i in fs], [g.uv[i] for i in fs]), 'rug', col)
-    return b
+        parts.append((Chunk([g.v[v] for v in used], [[ix[v] for v in g.f[i]] for i in fs], [g.uv[i] for i in fs]), mat))
+    return b.lay(parts)
 
 
 def pouf():
@@ -667,7 +667,7 @@ def clock_face():
 
 
 def painting():
-    b = Builder('Wall_Painting', (-0.62, 2.8 - 0.014, 2.02), lm=1.0)
+    b = Builder('Wall_Painting', (-0.48, 2.8 - 0.014, 2.02), lm=1.0)
     b.items += [(c.at(rx=-1.5), m, k, f, lm) for c, m, k, f, lm in _frame(0.50, 0.40, 0.030, 0.024, 'wood_table', (0, 0.5, 0.5, 0.9))]
     return b
 

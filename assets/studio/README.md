@@ -30,6 +30,22 @@ GLB は書き出しのときに `scripts/pack_glb.mjs` が劣化なしで圧縮�
 形か `lm`（アトラスの密度）を変えるとアトラスの配置が変わる。`export` と `bake`（全レイヤー）を必ず両方やり直す。
 色は `materials.json` を変えるだけで画面に反映されるが、照り返しの色は焼き直すまで古いまま残る。
 
+### 選べる家具
+
+`rooms/diorama/room.py` の `SLOTS` に、置き場所と、そこに置ける家具（先頭が既定）を書く。家具の光はアトラスの決まった四角（`at`）に入るので、家具を足しても部屋とほかの家具の光は使える。
+焼くのは、家具の無い部屋（`none`）と、その家具だけの部屋。全部を同じ `--spp` で焼く。
+
+```sh
+blender -b --factory-startup -P studio.py -- bake diorama --set none --spp 160
+blender -b --factory-startup -P studio.py -- bake diorama --set chair=wood --spp 160
+uv run --with numpy --with pillow python3 pack_furniture.py diorama            # → app/packs/furniture/diorama/
+uv run --with numpy --with pillow python3 pack_furniture.py diorama chair=wood # 足した 1 つだけ
+```
+
+- 先に `export` する。家具の形もそこで書き出される
+- 部屋の側の形を変えたら、家具も全部焼き直し。合わない光は `pack_furniture.py` が断る
+- 光を出す物は家具に入れない。隣の家具の影は写らない
+
 ### 光のレイヤー
 
 光源ごとに 1 枚ずつ焼き、実行時に色と強さを掛けて足す。時刻・季節・天気の違いは `pack.json` の `looks` / `seasons` / `weather` だけで作り、焼き直しは要らない。
@@ -81,7 +97,7 @@ blender -b --factory-startup -P figure_look.py -- FIGURE.glb OUT.png ../../app/p
 キャラのいる場所が部屋の中ほどより暗いと、受ける光を最大 1.6 倍まで自動で持ち上げる（窓辺や机で顔が沈まない）。明るい場所では何もしない。
 
 毛は GLB に入っていない。皮膚メッシュの頂点が毛の向き・長さ・陰を持ち、ブラウザが殻を重ねて描く。
-`fur` の基本: `color` `tip` `shade`（根元寄りの色、毛先、奥の影の色）、`length`（図で決めた長さへの倍率）、`lie`（寝かせ具合）、`lock` と `locks`（房のまとまりの強さと、10 cm あたりの房の数）、`lockLong`（房の縦長の度合い。既定 1）、`tuft`（房の盛り上がり。既定 0）、`streak`（毛の濃淡の筋。既定 0.95）、`hairs`（10 cm あたりの毛の数）、`density`、`shine`、`layers`（殻の枚数。スマホは 7 割）。
+`fur` の基本: `color` `tip` `shade`（根元寄りの色、毛先、奥の影の色）、`length`（図で決めた長さへの倍率）、`lie`（寝かせ具合）、`lock` と `locks`（房のまとまりの強さと、10 cm あたりの房の数）、`lockLong`（房の縦長の度合い。既定 1）、`tuft`（房の盛り上がり。既定 0）、`streak`（毛の濃淡の筋。既定 0.95）、`hairs`（10 cm あたりの毛の数）、`density`、`shine`、`layers`（殻の枚数。`jolly` は 24。増やすほど重く、18 を切ると寄ったとき点の模様が見え始める。スマホは 12、タブレットは 16 まで）。
 `occluders` は体の形を表す球 `[節点, x, y, z, 半径]`（末尾に `1` を足すと手）で、床や家具に落ちる影と毛どうしの陰に使う。`fill`（0〜1）は見る側から当てる弱い光の量。
 
 寄ったときは殻の上に 1 本ずつの毛（`strands.js`）を重ね、輪郭を縁取る。`fur.strands`（根の数、既定 32000。それを超えた分は体の面に散る）、`fur.strandWidth`（m、既定 0.0012）、`fur.sheeny`（面の毛先の明るさ、既定 0.7）で濃さが変わる。`fur.form`（既定 0.45）は体の丸みの陰影の強さ。

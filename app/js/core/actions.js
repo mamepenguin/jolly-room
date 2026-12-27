@@ -2,8 +2,9 @@
 // Nothing here names a character, room part, mood, or action string; the behaviour pack
 // declares `interactions`, and the room's resolved `roles` decide which activities fit.
 import { holds, checkCondition } from './rules.js';
+import { outingOpen } from './outing.js';
 
-const KINDS = new Set(['quick', 'pet', 'moodLine', 'autoPick', 'talkTarget', 'activity', 'mumble', 'wake']);
+const KINDS = new Set(['quick', 'pet', 'moodLine', 'autoPick', 'talkTarget', 'activity', 'mumble', 'wake', 'outing', 'bird']);
 
 const waysOf = (behavior) => {
   const map = new Map();
@@ -116,8 +117,19 @@ export function checkInteractions(behavior, room = null, where = `behaviour pack
   }
 }
 
-/** Resolves available actions for a clicked hit given live context, sleep state, and room roles. */
-export function resolveActions({ config, hit, ctx, asleep = false, roles = null }) {
+/**
+ * Whether a walk can be asked for now. way: the way the walk's activity is done in this room; out: the
+ * character is out already, or a walk is written down; preview: another time or date is on the screen.
+ */
+export const offersOuting = ({ config, ctx, way, out, preview, asleep = false }) =>
+  Boolean(config && way?.away && !out && !preview && !asleep && outingOpen(config, ctx));
+
+/**
+ * Resolves available actions for a clicked hit given live context, sleep state, and room roles.
+ * outing: offersOuting(); without it no item that asks for a walk is offered. bird: the same for calling one.
+ * extra: actions of the hit alone, after its own and before those of all furniture.
+ */
+export function resolveActions({ config, hit, ctx, asleep = false, roles = null, outing = false, bird = false, extra = [] }) {
   if (!config || !hit) return [];
   if (asleep) {
     const out = [];
@@ -127,12 +139,14 @@ export function resolveActions({ config, hit, ctx, asleep = false, roles = null 
   }
   const raw = hit.kind === 'character'
     ? (config.character ?? [])
-    : [...(config.targets?.[hit.id] ?? []), ...(config.targets?.['*'] ?? [])];
+    : [...(config.targets?.[hit.id] ?? []), ...extra, ...(config.targets?.['*'] ?? [])];
   const seen = new Set();
   const out = [];
   for (const item of raw) {
     if (seen.has(item.id)) continue;
     if (!holds(item.when, ctx)) continue;
+    if (item.kind === 'outing' && !outing) continue;
+    if (item.kind === 'bird' && !bird) continue;
     if (item.kind === 'activity') {
       const fits = roles?.ways?.get(item.activity)?.some((w) => w.way === item.way);
       if (!fits) continue;
@@ -169,7 +183,7 @@ export function makeActionQueue({ max = 3, onChange = () => {} } = {}) {
   let seq = 0;
 
   const list = () => items.map((x) => ({ ...x }));
-  const keyOf = (item) => `${item.kind}:${item.activity ?? ''}/${item.way ?? item.id ?? ''}`;
+  const keyOf = (item) => `${item.kind}:${item.activity ?? ''}/${item.way ?? item.id ?? ''}/${item.place ?? ''}`;
 
   return {
     enqueue(item) {

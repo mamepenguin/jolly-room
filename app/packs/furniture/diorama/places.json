@@ -1,0 +1,58 @@
+{
+ "follow": { "floor_shade": "floor" },
+ "places": {
+  "wall": {
+   "name": "壁",
+   "materials": ["wallpaper"],
+   "surfaces": {
+    "stripe": { "name": "壁紙", "map": "wallpaper", "size": 0.62, "spec": null, "sheen": null, "normal": 0.8, "rough": 0.95 },
+    "paint": { "name": "塗り壁", "map": "paint", "size": null, "spec": null, "sheen": null, "normal": 0.6, "rough": 0.95 },
+    "linen": { "name": "布張り", "map": "linen", "size": null, "spec": null, "sheen": null, "normal": 0.6, "rough": 1.0 }
+   }
+  },
+  "panel": {
+   "name": "腰板",
+   "materials": ["wainscot"],
+   "surfaces": {
+    "wood": { "name": "木", "map": "veneer", "size": null, "spec": null, "sheen": null, "normal": 0.5, "rough": 0.7 },
+    "paint": { "name": "塗装", "map": "paint", "size": null, "spec": null, "sheen": null, "normal": 0.25, "rough": 0.7 }
+   }
+  },
+  "floor": {
+   "name": "床",
+   "materials": ["floor"],
+   "surfaces": {
+    "plank": { "name": "板張り", "map": "floor_oak", "size": null, "spec": 0.9, "sheen": null, "normal": 0.8, "rough": 0.62 },
+    "herring": { "name": "ヘリンボーン", "map": "herring", "size": null, "spec": 0.9, "sheen": null, "normal": 0.8, "rough": 0.62 },
+    "tatami": { "name": "畳", "map": "tatami", "size": null, "spec": 0.4, "sheen": null, "normal": 1.0, "rough": 0.9 },
+    "tile": { "name": "タイル", "map": "tile", "size": null, "spec": null, "sheen": null, "normal": 0.7, "rough": 0.5 },
+    "marble": { "name": "大理石", "map": "marble", "size": 1.3, "spec": 1.0, "sheen": null, "normal": null, "rough": 0.4 },
+    "concrete": { "name": "コンクリート", "map": "concrete", "size": null, "spec": null, "sheen": null, "normal": 0.6, "rough": 0.85 },
+    "cork": { "name": "コルク", "map": "cork", "size": null, "spec": null, "sheen": null, "normal": null, "rough": 1.0 }
+   }
+  },
+  "seat": {
+   "name": "椅子",
+   "slot": "chair",
+   "materials": { "green": ["velvet_green"], "wood": ["velvet_mustard"], "round": ["boucle_cream"], "steel": ["leather"], "rattan": ["linen_sage"], "wing": ["velvet_teal"] },
+   "surfaces": {
+    "velvet": { "name": "ベルベット", "map": "velvet", "size": null, "spec": null, "sheen": 0.55, "normal": null, "rough": 0.9 },
+    "boucle": { "name": "ブークレ", "map": "boucle", "size": null, "spec": null, "sheen": 0.3, "normal": null, "rough": 1.0 },
+    "linen": { "name": "リネン", "map": "linen", "size": null, "spec": null, "sheen": 0.2, "normal": null, "rough": 1.0 },
+    "leather": { "name": "革", "map": "leather", "size": 0.5, "spec": 0.7, "sheen": null, "normal": null, "rough": 0.5 }
+   }
+  },
+  "deskseat": {
+   "name": "机の椅子",
+   "materials": ["chair_blue"],
+   "surfaces": {
+    "wool": { "name": "ウール", "map": "chairwool", "size": 0.18, "spec": null, "sheen": 0.35, "normal": null, "rough": 1.0 },
+    "leather": { "name": "革", "map": "leather", "size": 0.5, "spec": 0.7, "sheen": null, "normal": null, "rough": 0.5 }
+   }
+  },
+  "rug": { "name": "ラグ", "materials": ["rug"], "surfaces": {} },
+  "quilt": { "name": "布団", "materials": ["duvet_blue"], "surfaces": {} },
+  "curtain": { "name": "カーテン", "materials": ["linen_curtain"], "surfaces": {} },
+  "wood": { "name": "木の家具", "materials": ["wood_oak", "wood_table", "wood_dark"], "surfaces": {} }
+ }
+}

@@ -4,6 +4,7 @@ import { expandLooks } from './looks.js';
 const KINDS = ['sunny', 'cloudy', 'rain', 'snow'];
 const PARTS = ['light', 'glow', 'sky', 'film'];
 const FOODS = ['level', 'pieces', 'cut'];
+const GRAINS = ['grass', 'paved'];
 const SWIVEL_OFF = 0.02; // m, across the floor
 
 function hours(pack, where, table, bad) {
@@ -66,6 +67,22 @@ export function checkRoom(pack, room) {
   }
   for (const n of [...(pack.snowCover?.show ?? []), ...(pack.snowCover?.hide ?? [])]) if (!nodes.has(n)) bad(`snowCover names ${n}, not in the GLB`);
   (pack.cutaway ?? []).forEach((c, i) => { for (const n of c.nodes) if (!nodes.has(n)) bad(`cutaway[${i}] names ${n}, not in the GLB or the props`); });
+}
+
+/** Throws on a slip in pack.ground. Apart from checkRoom: what lies under the room is chosen by it before anything is built. */
+export function checkGround(pack, nodeOf) {
+  const G = pack.ground;
+  if (!G) return;
+  const bad = (text) => { throw new Error(`room pack ${pack.id}: ${text}`); };
+  if (pack.cloudSea) bad('ground and cloudSea: a room has one of them; over a sea of cloud write "ground": null');
+  if (!Number.isFinite(G.y)) bad('ground.y is the height of the ground in m');
+  if (!GRAINS.includes(G.grain)) bad(`ground.grain is one of ${GRAINS.join(', ')}`);
+  if (G.tones?.length !== 2) bad('ground.tones is two colours');
+  if (!G.air) bad('ground.air is the colour of the haze far off');
+  for (const [k, n] of [['rects', 4], ['walls', 5]]) if (!G[k]?.length || G[k].some((q) => q.length !== n)) bad(`ground.${k} is a list of lists of ${n}`);
+  for (const [k, n] of [['trees', 3], ['shrubs', 3]]) if (G[k] && (!G[k].at?.length || G[k].at.some((q) => q.length < n || !q.every(Number.isFinite)) || !G[k].leaves?.map)) bad(`ground.${k} is { "at": [[x, z, height, turn], …], "leaves": { "map": … } }`);
+  if (G.trees && !G.trees.bark?.map) bad('ground.trees.bark is { "map": … }');
+  for (const n of G.hide ?? []) if (!nodeOf(n)) bad(`ground.hide names ${n}, not in the GLB`);
 }
 
 /** Throws on a slip in pack.meal. Apart from checkRoom: the meal is built from it, and checkRoom looks at the built room. */

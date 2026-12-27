@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { anchorTransform, standTransform, setPoseParts } from './pose.js';
+import { makeFeet, stepsFor } from './steps.js';
+import { makeDoorway, SHUT } from './doorway.js';
+import { makeBedding } from './bedding.js';
 
 // Walking from place to place. The room pack gives the floor: where to stand beside each place, one
 // open point routes pass, and the pairs of places with a clear straight line between them
@@ -15,9 +18,14 @@ import { anchorTransform, standTransform, setPoseParts } from './pose.js';
 // A route: hop off the seat or bed, turn, walk via the hub, turn, hop on. A new goal while walking
 // slows to a stop and turns from there, along the way it was on, ahead or back; a new goal mid-hop
 // waits for the landing.
+// With "walk.steps": { angle rad, time s, lift m } it turns on the spot step by step, at most `angle`
+// to a step of `time`, each foot staying where it is on the floor until it is lifted (steps.js).
 // With "walk.join": { lead s, turnRate rad/s, slide s, lean rad, headTurn rad } in the behaviour
 // pack, leaving a seat and taking one are each one move with the walk ("leave", "sit"): the eyes,
 // head and back go first, and the walk goes on from the landing and is not stopped before sitting.
+// A goal with "outside" (at the place before a door that opens, doorway.js) goes on out through it and
+// shuts it; the way from there begins with coming in. The leaf's angle follows from the move under way,
+// so nothing that cuts one short leaves the door open. Where nobody fits through, "outside" is nothing more.
 // A seat on a swivel (room.swivels, from the room pack's "swivel") faces its place while someone sits
 // on it and outward while nobody does.
 
@@ -48,13 +56,19 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
   let phase = 0;          // gait phase, rad; one step per pi
   let at = null;          // { place, pose, perched? } where the character is placed, null while moving
   let pending = null;     // a goal that waits for a hop to land
+  let planned = null;     // the goal that waits for all of what is under way (bedRoute): none of its moves is stopped for it
+  let rock = 0, rocking = 0; // the body over the foot that carries it as it steps round, -1..1, and how fast it goes there
+  let over = 0;           // the side it is to go to
+  let stepped = false;    // the feet have been told where to be in this update
   let landT = Infinity;   // seconds since the last landing
   let onArrive = null;
   let goal = null;        // where the current route ends
   let trail = null;       // the corners of the walk under way, and those past either end of it: { points, before, after }
   let amp = 0;            // gait amplitude, eased toward each segment's
   let speed = 0, heading = null; // of the last walk step, m/s and unit vector
+  let crossing = null;    // at the door: { stage, t: s into it, to: the goal outside on the way out, now, from } (doorway.js at())
   let ahead = 0;          // the head's turn toward where the way goes, rad
+  const feet = gait.steps ? makeFeet() : null;
   let lowering = null;    // a hand still held over what it left, coming down as the walk goes on
 
   const yawOf = (q) => new THREE.Euler().setFromQuaternion(q, 'YXZ').y;
@@ -65,11 +79,17 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
   const restAt = (place, pose) => (standing(pose)
     ? standTransform(character, scale, floor(W.stand[place]), faceOf(place))
     : anchorTransform(character, scale, room.places[place], pose));
-  // beside a place on foot, `back` m short of it (for what is held out in front)
-  const besideAt = ({ place, back = 0 }) => {
-    const face = faceOf(place);
-    return floor(W.stand[place]).sub(new THREE.Vector3(Math.sin(face), 0, Math.cos(face)).multiplyScalar(back));
+  // beside a place on foot, `back` m short of it (for what is held out in front) and `side` m to the right
+  // of the way the place faces
+  const besideAt = ({ place, back = 0, side = 0 }) => {
+    const face = faceOf(place), [s, c] = [Math.sin(face), Math.cos(face)];
+    return floor(W.stand[place]).add(new THREE.Vector3(-s * back - c * side, 0, -c * back + s * side));
   };
+  const turnedTo = (to) => to.yaw ?? faceOf(to.place);
+  // where a goal is once there: a shifted one or one with a way of its own to face is not where its place is
+  const shifted = (to) => to.side !== undefined || to.yaw !== undefined;
+  const same = (a, b) => a.place === b.place && a.pose === b.pose && Boolean(a.outside) === Boolean(b.outside) && Boolean(a.covered) === Boolean(b.covered)
+    && (!(shifted(a) || shifted(b)) || (['back', 'side'].every((k) => (a[k] ?? 0) === (b[k] ?? 0)) && turnedTo(a) === turnedTo(b)));
   const viaOf = (place) => (W.via?.[place] ?? []).map(floor);
   const neighbours = (place) => (W.direct ?? []).filter((pair) => pair.includes(place)).map(([a, b]) => (a === place ? b : a));
   // the corners from beside one place to beside another
@@ -117,7 +137,8 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
   }
   function turn(fromYaw, toYaw) {
     const d = Math.abs(wrap(toYaw - fromYaw));
-    return { type: 'turn', fromYaw, toYaw: fromYaw + wrap(toYaw - fromYaw), dur: 0.25 + d / gait.turnRate };
+    const by = wrap(toYaw - fromYaw), n = feet ? stepsFor(by, gait.steps.angle) : 0;
+    return { type: 'turn', fromYaw, toYaw: fromYaw + by, n, dur: n ? n * gait.steps.time : 0.25 + d / gait.turnRate };
   }
   // `running`: under way already, so the start ramp is joined part of the way up; `short`: it stops
   // that far before the end, still moving, for `sit` to take over
@@ -193,11 +214,16 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
   // A perch: where the character sits on the way into a pose it cannot hop straight into (the
   // edge of a bed before lying down), facing `yaw` degrees.
   const perchPose = Object.keys(character.pack.poses).find((n) => character.pack.poses[n].kind === 'seat');
+  // where a quilt is turned back it is sat on nearer the pillow, clear of the quilt
+  const perchAt = (place) => {
+    const at = new THREE.Vector3(...W.perch[place].at);
+    return bedding && place === bedPlace ? at.addScaledVector(footWay(), -bedding.seat) : at;
+  };
   function perchOf(place) {
     const P = W.perch?.[place];
     if (!P) return null;
     const o = new THREE.Object3D();
-    o.position.set(...P.at);
+    o.position.copy(perchAt(place));
     o.rotation.y = THREE.MathUtils.degToRad(P.yaw);
     o.updateMatrixWorld(true);
     return { yaw: o.rotation.y, at: anchorTransform(character, scale, o, perchPose) };
@@ -208,27 +234,81 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
 
   // the floor under a place's seat, or under its perch
   const seatFloor = (place, perch) => (perch
-    ? floor([W.perch[place].at[0], W.perch[place].at[2]])
+    ? perchAt(place).setY(W.floorY)
     : room.places[place].getWorldPosition(new THREE.Vector3()).setY(W.floorY));
   // near the seat, on the way to the point the room pack stands beside it, which is clear of furniture;
   // a deeper body comes down that much farther out
-  const near = join && halfDepth() + BEHIND;
+  const near = join && halfOf('z') + BEHIND;
   function landing(place, seat, stand) {
     const d = seat.distanceTo(stand);
     return d > near + CLOSE && !room.narrow?.has(place) ? seat.clone().lerp(stand, near / d) : stand;
   }
-  // m from the middle of the trunk to the front of it: the body mesh without what swings with a limb
-  function halfDepth() {
+  // m from the middle of the trunk to the front ('z') or the side ('x') of it: the body mesh without what swings with a limb
+  function halfOf(axis) {
     const body = character.root.getObjectByName(character.pack.names.body);
     let lo = Infinity, hi = -Infinity;
     for (const { geometry: g } of body.isMesh ? [body] : body.children.filter((o) => o.isMesh)) {
       const skin = g.attributes._skin, pos = g.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         if (skin && skin.getZ(i) >= 128) continue;
-        lo = Math.min(lo, pos.getZ(i)); hi = Math.max(hi, pos.getZ(i));
+        const v = axis === 'x' ? pos.getX(i) : pos.getZ(i);
+        lo = Math.min(lo, v); hi = Math.max(hi, v);
       }
     }
     return (hi - lo) / 2 * scale;
+  }
+
+  const doorway = makeDoorway({ door: room.door, walking, width: 2 * halfOf('x'), floor, walk, turn });
+  // the bed whose quilt it is, and which way it lies seen from beside it
+  const bedPlace = Object.keys(W.perch ?? {})[0], bedYaw = bedPlace && THREE.MathUtils.degToRad(W.perch[bedPlace].yaw + 180);
+  const footSide = () => {
+    const q = room.places[bedPlace].getWorldQuaternion(new THREE.Quaternion()), foot = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    return Math.sign(foot.x * Math.cos(bedYaw) - foot.z * Math.sin(bedYaw));
+  };
+  const bedding = bedPlace && join ? makeBedding({ quilt: room.quilt, walking, foot: footSide(), character }) : null;
+  // on foot beside the bed: `toFoot` m nearer its foot than the room pack's stand, as far from it as the quilt needs
+  const footWay = () => new THREE.Vector3(0, 0, 1).applyQuaternion(room.places[bedPlace].getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+  const byBed = (toFoot) => {
+    const v = footWay().multiplyScalar(toFoot).addScaledVector(new THREE.Vector3(Math.sin(bedYaw), 0, Math.cos(bedYaw)), -(bedding?.back ?? 0)), f = faceOf(bedPlace);
+    return { place: bedPlace, pose: 'stand', yaw: bedYaw, back: -(v.x * Math.sin(f) + v.z * Math.cos(f)), side: -v.x * Math.cos(f) + v.z * Math.sin(f) };
+  };
+  const beside = bedPlace && byBed(0), backTo = beside && { ...beside, yaw: bedYaw + Math.PI };
+  const byFoot = () => byBed(bedding.step);
+  let bedOpen = false;    // its quilt is pushed together at the foot
+  const goalOf = (to) => {
+    const go = to.outside && !doorway?.before(W.stand[to.place]) ? { ...to, outside: false } : to;
+    return go.covered && !(bedding && go.place === bedPlace) ? { ...go, covered: false } : go;
+  };
+  const lastly = (segs, onEnd) => { const end = segs.at(-1), was = end.onEnd; end.last = true; end.onEnd = () => { was?.(); onEnd?.(); }; return segs; };
+
+  /** The way to a goal in the bed, or from it: a part of it at a time, with the goal waiting. */
+  function bedRoute(to) {
+    const atBed = at?.place === bedPlace, by = bedding && (to.covered ? beside : byFoot()), standsBy = atBed && standing(at.pose) && same(at, by);
+    const later = (segs, onEnd) => { pending = planned = to; return lastly(segs, onEnd); };
+    gait = walking;
+    if (at?.covered) return later([bedding.wait('push')], () => { at = { place: bedPlace, pose: at.pose }; bedOpen = true; });
+    if (to.covered && bedOpen) {
+      if (atBed && !at.perched && same(at, { ...to, covered: false })) return [{ ...bedding.wait('cover'), onEnd: () => { at = to; bedOpen = false; setPoseParts(character, to.pose); } }];
+      return later(plan({ ...to, covered: false }));
+    }
+    if (standsBy && to.covered) {
+      const round = turn(bedYaw, bedYaw + bedding.foot * (Math.PI - 0.01));
+      return later([bedding.wait('fold', { last: false }), { ...round, bed: 'tuck' }], () => { bedOpen = true; at = backTo; });
+    }
+    if (standsBy) return later([bedding.wait('make')], () => { bedOpen = false; at = beside; });
+    return later(plan(by));
+  }
+  const inside = ({ place, pose }) => ({ place, pose });
+  const doorAt = () => W.stand[(crossing?.to ?? at).place][1];
+
+  /** The way to a goal; from outside it is the way in first, with the goal waiting. `left`: 'open' with the door open still, 'near' right behind it. */
+  function route(to, left = null) {
+    if (!at?.outside) return bedding && (to.covered || at?.covered || bedOpen) ? bedRoute(to) : plan(to);
+    pending = to;
+    gait = walking;
+    const home = inside(at), segs = doorway.in(doorAt(), left, to.laden);
+    segs.at(-1).onEnd = () => { at = home; };
+    return segs;
   }
 
   /** Builds the segments from where the character is to a place. */
@@ -236,7 +316,7 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
     const out = [];
     const stand = character.pack.poses.stand ? 'stand' : null;
     let pos, yaw, joined = false, off = null;
-    if (at?.perched && at.place === to.place) {
+    if (at?.perched && at.place === to.place && !standing(to.pose)) {
       // on the edge already: lie down
       const p = perchOf(at.place);
       return [hop(p.at, restAt(to.place, to.pose), perchPose, to.pose,
@@ -253,11 +333,12 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
         out.push(hop(from, perch.at, at.pose, perchPose, { ...SETTLE, dur: gait.hop.settle, onEnd: perched(at.place) }));
         from = perch.at; fromPose = perchPose;
       }
-      const first = floor(W.stand[at.place]);
+      // clear of the quilt pushed together at the foot
+      const wide = bedOpen && at.place === bedPlace, first = wide ? besideAt(beside) : floor(W.stand[at.place]);
       const away = perch ? perch.yaw : yawTo(first, floor(W.hub));
       if (join && seated(fromPose)) {
         const seatPos = seatFloor(at.place, Boolean(perch));
-        pos = landing(at.place, seatPos, first);
+        pos = wide ? first : landing(at.place, seatPos, first);
         joined = true;
         off = { place: at.place, pose: fromPose, seatPos, from: perch ? from : null, to: pos, stand: first };
       } else {
@@ -270,23 +351,25 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
       pos = group.position.clone().setY(W.floorY);
       yaw = yawOf(group.quaternion);
     }
-    const last = besideAt(to);
+    // into the bed with its quilt pushed together, from clear of that
+    const here = bedOpen && to.place === bedPlace && !standing(to.pose), last = !here ? besideAt(to) : at === backTo ? pos : besideAt(beside);
     const perch = !standing(to.pose) && !seated(to.pose) && perchOf(to.place);
     // where `sit` comes down to before it sits, and what it sits on
     const sits = join && !standing(to.pose) && (seated(to.pose) || perch);
     const seatXZ = sits ? seatFloor(to.place, Boolean(perch)) : null;
-    const land = sits ? landing(to.place, seatXZ, last) : last;
-    const via = joined ? [floor(W.stand[at.place])] : [];
+    const land = sits && !here ? landing(to.place, seatXZ, last) : last;
+    const via = joined ? [bedOpen && at.place === bedPlace ? pos : floor(W.stand[at.place])] : [];
     const past = (place) => [...viaOf(place).reverse(), floor(W.hub)];
     const { way, other } = !at && trail
       ? backOnto(pos, trail, [[floor(W.hub), ...viaOf(to.place), last], ...neighbours(to.place).map((p) => [floor(W.stand[p]), ...between(p, to.place)])])
       : { way: at ? [...via, ...between(at.place, to.place)] : [floor(W.hub), ...viaOf(to.place), last], other: at ? past(at.place) : [] };
-    if (to.back) way[way.length - 1] = last;
+    if (to.back || to.side || here) way[way.length - 1] = last;
+    if (to.way && at) way.splice(0, way.length, ...via, ...to.way.map(floor), last);
     trail = { points: [pos, ...way], before: other, after: past(to.place) };
     const pts = [pos, ...way, ...(sits ? [land] : [])]
       .filter((p, i, a) => i === 0 || p.distanceTo(a[i - 1]) > 0.05);
     const long = pts.slice(1).reduce((s, p, i) => s + p.distanceTo(pts[i]), 0);
-    gait = hurry && running && long >= running.min ? running : walking;
+    gait = hurry && running && !to.outside && long >= running.min ? running : walking;
     if (joined) {
       out.push(leave({ ...off, walks: pts.length > 1 }));
       yaw = out.at(-1).exitYaw;
@@ -321,8 +404,10 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
     }
     const landed = { onEnd: () => { at = to; } };
     if (standing(to.pose)) {
-      out.push({ ...turn(yaw, faceOf(to.place)), ...landed });
-      return out;
+      if (!to.outside) return [...out, { ...turn(yaw, turnedTo(to)), ...landed }];
+      const leaving = doorway.out(last.z);
+      leaving.at(-1).onEnd = landed.onEnd;
+      return [...out, { ...turn(yaw, Math.PI), onEnd: () => { at = inside(to); crossing = { to }; } }, ...leaving];
     }
     const target = restAt(to.place, to.pose);
     if (sits) {
@@ -349,6 +434,7 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
   function startSeg() {
     seg = segs.shift() ?? null;
     segT = 0;
+    if (!seg?.stage) crossing = null;
     if (!seg) {
       const cb = onArrive;
       onArrive = null;
@@ -356,21 +442,46 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
       return;
     }
     ahead = 0;
+    if (seg.stage && seg.stage !== crossing?.stage) crossing = { stage: seg.stage, t: 0, to: crossing?.to ?? null, now: crossing?.now ?? SHUT, from: crossing?.now ?? SHUT };
+    if (seg.put) {
+      group.position.copy(standTransform(character, scale, seg.put.at.clone(), seg.put.yaw).position);
+      group.quaternion.setFromAxisAngle(UP, seg.put.yaw);
+      setPoseParts(character, 'stand');
+      amp = 0;
+      feet?.reset();
+    }
     if (seg.type === 'hop' || seg.type === 'leave' || seg.type === 'sit') {
       if (at) at = null;
-      setPoseParts(character, seg.fromPose);
+      setPoseParts(character, seg.fromPose, bedOpen);
     }
-    if (seg.type === 'walk') at = null;
+    if (seg.type === 'walk' && !seg.stage) at = null;
     if (seg.type === 'turn' || seg.type === 'walk') setPoseParts(character, 'stand');
+    if (seg.bed) setPoseParts(character, at.pose, true);
   }
 
   setChairs();
+  // how far down in the bed it is, by the height of its way there
+  const lying = () => {
+    if (at) return standing(at.pose) || at.perched ? 0 : 1;
+    if (seg?.type !== 'hop' || !seg.soft) return 0;
+    const u = smooth(Math.min(1, segT / seg.dur));
+    return seated(seg.fromPose) ? u : 1 - u;
+  };
+  const palms = [new THREE.Vector3(), new THREE.Vector3()];
+  const setQuilt = (dt = 0) => {
+    if (!bedding) return;
+    if (!seg?.bed && !bedOpen) { room.quilt.set(null); return; }
+    ['L', 'R'].forEach((side, i) => character.anchors[`Hand_${side}`].getWorldPosition(palms[i]));
+    room.quilt.set({ stage: seg?.bed ?? null, t: segT, dt, hands: palms, lying: seg?.bed ? Number(!standing(at.pose)) : lying() });
+  };
+  const setDoor = () => { if (doorway) room.door.set(crossing?.now?.angle ?? 0); };
 
   return {
     /** Places the character at once (first load, or a test asking for rest). */
-    place(to) {
-      segs = []; seg = null; pending = null; onArrive = null; trail = null;
-      const t = restAt(to.place, to.pose);
+    place(asked) {
+      const to = goalOf(asked);
+      segs = []; seg = null; pending = null; onArrive = null; trail = null; crossing = null; bedOpen = false;
+      const t = shifted(to) && standing(to.pose) ? standTransform(character, scale, besideAt(to), turnedTo(to)) : restAt(to.place, to.pose);
       group.position.copy(t.position);
       group.quaternion.copy(t.quaternion);
       setPoseParts(character, to.pose);
@@ -379,16 +490,40 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
       landT = Infinity;
       amp = 0; speed = 0;
       lowering = null;
+      feet?.reset();
+      bedding?.reset();
+      rock = 0; rocking = 0; over = 0;
       setChairs();
+      setDoor();
+      setQuilt();
     },
-    /** Walks to a place, or runs with `run` where the pack has one and the way is long enough; `held`: something is in hand; `to.back`: m to stand short of a place; `arrived` runs on landing there. */
-    goTo(to, arrived, { run = false, held = false } = {}) {
+    /** Walks to a place, or runs with `run` where the pack has one and the way is long enough; `held`: something is in hand; `to.back` and `to.side`: m to stand short of a place to be stood at and to the right of it, `to.way`: [[x, z], ...] the corners to go round, in place of the pack's own, `to.laden`: something large is held in front, `to.yaw`: rad to face there instead of the place's way; `to.outside`: on out through the door there; `arrived` runs on landing there. */
+    goTo(asked, arrived, { run = false, held = false } = {}) {
+      const to = goalOf(asked);
       hurry = run;
       careful = held;
       goal = to;
       onArrive = arrived;
-      if (at && at.place === to.place && at.pose === to.pose && !seg) { onArrive = null; arrived?.(); return; }
-      if (MOVES.includes(seg?.type) || seg?.type === 'stop') { pending = to; return; }
+      if (at && same(at, to) && !seg) { onArrive = null; arrived?.(); return; }
+      if (seg?.stage) {
+        // out all the same, or not at all while the hand is only at the door
+        if (crossing.to && same(crossing.to, to)) { pending = null; return; }
+        pending = to;
+        if (seg.stage === 'reach') {
+          const here = at;
+          segs = doorway.back();
+          segs.at(-1).onEnd = () => { at = here; };
+          crossing.to = null;
+          startSeg();
+        } else if (seg.stage === 'grab') {
+          at = crossing.to;
+          segs = route(to, 'open');
+          crossing.to = null;
+          startSeg();
+        }
+        return;
+      }
+      if (MOVES.includes(seg?.type) || seg?.type === 'stop' || seg?.bed) { pending = to; return; }
       if (seg?.type === 'walk' && speed > 0.02) {
         pending = to;
         segs = [];
@@ -396,9 +531,11 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
         segT = 0;
         return;
       }
-      segs = plan(to);
+      pending = null;
+      segs = route(to);
       startSeg();
       setChairs();
+      setQuilt();
     },
     get moving() { return Boolean(seg) || Boolean(pending); },
     /**
@@ -414,6 +551,14 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
     get segment() { return seg?.type ?? null; },
     get running() { return Boolean(seg) && gait === running; },
     get at() { return at?.place ?? null; },
+    /** On the other side of the door, shut. */
+    get outside() { return Boolean(at?.outside) && !seg; },
+    /** Whether a goal at this place with "outside" goes through a door. */
+    goesOut: (place) => Boolean(doorway?.before(W.stand[place])),
+    /** What is done at the door now (doorway.js), or null. */
+    get stage() { return crossing?.stage ?? null; },
+    /** What is done with the quilt now (bedding.js), or null. */
+    get bedding() { return seg?.bed ?? null; },
     /** Ends the route at once, landed at its goal. */
     finish() {
       if (!seg && !pending) return;
@@ -427,7 +572,8 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
       landT += dt;
       let k = 0;              // the gait amplitude this segment asks for
       if (seg) {
-        segT += dt * (seg.type === 'walk' ? paceAt(seg, seg.travelled ?? 0) : 1);
+        if (seg.stage) crossing.t += dt;
+        segT += dt * (seg.type === 'walk' ? paceAt(seg, seg.travelled ?? 0) : 1) * (seg.rate ?? 1);
         const u = Math.min(1, segT / seg.dur);
         if (seg.type === 'leave') {
           moveOff(seg, ch);
@@ -451,10 +597,26 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
           // crouch before leaving the ground
           if (!seg.soft) ch['body.y'] = -gait.hop.sink * Math.sin(Math.PI * Math.min(1, u / (2 * CROUCH))) ** 2;
         } else if (seg.type === 'turn') {
-          const s = smooth(u);
-          group.quaternion.setFromAxisAngle(UP, seg.fromYaw + (seg.toYaw - seg.fromYaw) * s);
-          phase += dt * gait.stepRate * Math.PI * 0.6 * Math.sin(Math.PI * u);
-          k = 0.5 * Math.sin(Math.PI * u);
+          const yawAt = (x) => seg.fromYaw + (seg.toYaw - seg.fromYaw) * smooth(Math.min(1, x));
+          group.quaternion.setFromAxisAngle(UP, yawAt(u));
+          if (seg.n) {
+            if (!seg.stepping) { seg.stepping = true; feet.begin(seg.n, seg.toYaw - seg.fromYaw, yawAt, walkedUp()); }
+            stepRound(feet.at(u, yawAt(u), dt), ch);
+          } else {
+            phase += dt * gait.stepRate * Math.PI * 0.6 * Math.sin(Math.PI * u);
+            k = 0.5 * Math.sin(Math.PI * u);
+          }
+        } else if (seg.type === 'wait') {
+          k = 0;
+          const by = seg.bed && bedding.along(seg.bed, segT);
+          if (by) {
+            seg.way ??= { from: besideAt(beside), foot: footWay() };
+            const p = seg.way.from.clone().addScaledVector(seg.way.foot, by.at);
+            group.position.set(p.x, group.position.y, p.z);
+            phase += dt * gait.stepRate * Math.PI * 1.1 * by.go;
+            limbs.legs.forEach((l, i) => { ch[`${l.split('.')[0]}.up`] = (gait.lift ?? gait.steps?.lift ?? 0.03) * Math.max(0, Math.sin(phase + i * Math.PI)) * by.go; });
+            ch['body.roll'] = gait.roll * 0.6 * Math.sin(phase) * by.go;
+          }
         } else if (seg.type === 'stop') {
           const e = seg.dur, t = Math.min(segT, e);
           const d = seg.v0 * (t - rampOf(t, e));
@@ -470,17 +632,21 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
         if (u >= 1) {
           const done = seg;
           if (MOVES.includes(done.type)) {
-            setPoseParts(character, done.toPose);
+            setPoseParts(character, done.toPose, bedOpen);
             // `sit` is down before it is over, and has settled by then
             if (!done.soft && done.type !== 'sit') landT = 0;
           }
           const over = segT - done.dur;
           done.onEnd?.();
           if (done.type !== 'walk') speed = 0;
-          if ((MOVES.includes(done.type) || done.type === 'stop') && pending) {
+          if (((MOVES.includes(done.type) && pending !== planned) || done.type === 'stop' || done.last) && pending) {
             const next = pending;
             pending = null;
-            segs = plan(next);
+            segs = at && same(at, next) ? [] : route(next, 'near');
+          } else if (done.outside && pending) {
+            at = crossing.to;
+            segs = route(pending, 'open');
+            crossing.to = null;
           }
           startSeg();
           // one move with the next: the rest of the step goes into it, or the speed dips for a frame
@@ -488,10 +654,14 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
           if (over > 0 && done.type === 'walk' && seg?.type === 'sit') { segT = over; k = moveOn(seg, ch, over); }
         }
       }
+      if (feet && !stepped) { const left = feet.ease(dt, yawOf(group.quaternion)); over = 0; if (left) stepRound(left, ch); }
+      const own = stepped;    // the feet go where the turn puts them, not up with the walk as it fades
+      stepped = false;
+      if (feet) rockOver(dt, ch);
       // the gait fades in and out instead of switching with the segment
       amp += (k - amp) * (1 - Math.exp(-dt / 0.15));
       if (amp > 1e-3) {
-        for (const [c, v] of Object.entries(gaitChannels(phase, amp))) ch[c] = (ch[c] ?? 0) + v;
+        for (const [c, v] of Object.entries(gaitChannels(phase, amp))) if (!own || !c.endsWith('.up')) ch[c] = (ch[c] ?? 0) + v;
       }
       // `leave` has set the arm itself in its last step
       if (lowering?.fresh) lowering.fresh = false;
@@ -506,6 +676,19 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
         if (lowering.t >= LOWER) lowering = null;
       }
       setChairs();
+      if (crossing && seg?.stage) {
+        crossing.now = doorway.at(crossing.stage, crossing.t, group.position.z, crossing.now, crossing.from);
+        doorway.pose(crossing.now, ch, limbs.arms);
+      }
+      if (seg?.bed) bedding.pose(seg.bed, segT, ch, limbs.arms, limbs.legs, character.pack.poses[at.pose].legPitch);
+      else if (at?.covered) bedding?.sleep(ch, limbs.arms);
+      if (bedding && (bedOpen || at?.covered || seg?.bed)) bedding.aside(dt, ch, limbs.arms, seg?.bed ? Number(!standing(at.pose)) : lying());
+      const by = bedOpen && W.stand[bedPlace], moving = seg && !seg.bed && (seg.type === 'leave' ? segT > seg.dur * 0.1 : seg.type !== 'sit' && seg.type !== 'hop');
+      bedding?.past(dt, ch, limbs.arms, by && moving && Math.hypot(group.position.x - by[0], group.position.z - by[1]) < PAST);
+      // a move sets the legs anew every frame, at rest nothing does
+      bedding?.rise(seg?.bed, dt, ch, (!seg && at ? character.pack.poses[at.pose] : character.poseState).legPitch);
+      setDoor();
+      setQuilt(dt);
       // settle after landing: sink and come back up, softly
       if (join && landT < 0.7) ch['spine.pitch'] = (ch['spine.pitch'] ?? 0) + join.lean * 0.8 * Math.sin(Math.PI * landT / 0.7) ** 2;
       if (landT < 0.8) ch['body.y'] = (ch['body.y'] ?? 0) - gait.hop.sink * Math.sin(Math.PI * landT / 0.8) ** 2;
@@ -532,13 +715,13 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
     const d = Math.max(0, Math.min(seg.len, distanceAt(t, T, e) * seg.full - seg.done));
     const before = seg.travelled ?? 0;
     seg.travelled = d;
-    phase += ((d - before) / (gait.speed / gait.stepRate)) * Math.PI;
+    phase += (seg.backward ? -1 : 1) * ((d - before) / (gait.speed / gait.stepRate)) * Math.PI;
     const { p, dir } = along(seg.points, d);
     speed = dt > 0 ? (d - before) / dt : 0;
     heading = dir ?? heading;
     group.position.set(p.x, group.position.y, p.z);
     group.position.y = standTransform(character, scale, p, 0).position.y;
-    if (dir) {
+    if (dir && !seg.backward) {
       const target = Math.atan2(dir.x, dir.z);
       const cur = yawOf(group.quaternion);
       group.quaternion.setFromAxisAngle(UP, cur + wrap(target - cur) * Math.min(1, dt * gait.turnRate * 2 * (careful ? ramp(segT, 0, CAREFUL.round) : 1)));
@@ -549,7 +732,7 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
         ch['head.yaw'] = ahead; ch['gaze.x'] = clampTo(ahead * 1.5, 1);
       }
     }
-    return v(t);
+    return v(t) * (seg.backward ? BACKWARD : 1);
   }
 
   // the arm left behind by a turn of `by` rad, to the left or right; -1 when it hardly turns
@@ -607,7 +790,17 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
     const yaw = back + wrap(yawOf(seat.quaternion) - q.backYaw) * s;
     group.quaternion.setFromAxisAngle(UP, yaw);
     legs(q.fromPose, q.toPose, smooth(Math.max(0, (w - 1 / 6) * 1.2)));
-    phase += dt * gait.stepRate * Math.PI * 0.6 * Math.sin(Math.PI * round);
+    const going = q.v0 > 0 ? smooth(RUNNING) * (1 - near(0, q.slideAt)) : 0;
+    if (feet && w < 1) {
+      const by = q.dyaw + wrap(q.heading - q.yaw0);
+      q.steps ??= Math.min(stepsFor(by, gait.steps.angle), Math.max(2, Math.floor(q.about / QUICK)));
+      if (q.steps && !q.stepping) { q.stepping = true; feet.begin(q.steps, by, (x) => q.yaw0 + by * smooth(Math.min(1, x)), walkedUp()); }
+      if (q.stepping) {
+        const onFloor = 1 - ramp(w, 0, 0.35);
+        stepRound(feet.at(segT / q.about, back, dt).map((f) => ({ turn: f.turn * onFloor, up: f.up * onFloor })), ch);
+      }
+    } else feet?.reset();
+    if (!q.stepping) phase += dt * gait.stepRate * Math.PI * 0.6 * Math.sin(Math.PI * round);
     // the head stays on the seat as the body turns from it, then goes ahead of it to the way it sits
     const behind = clampTo(-q.dyaw * round, join.headTurn) * (1 - s);
     const front = clampTo(wrap(q.seatYaw - yaw), join.headTurn) * s;
@@ -621,7 +814,7 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
     push(q.over ? overSide(q.by) : -1, lean, held, ch, Boolean(q.S));
     // it sinks as it is down, while the swivel still turns
     if (w >= 1 && !q.down) { q.down = true; landT = 0; }
-    return Math.max(smooth(RUNNING) * (q.v0 > 0) * (1 - near(0, q.slideAt)), 0.5 * Math.sin(Math.PI * round) * (1 - s));
+    return Math.max(going, q.stepping ? 0 : 0.5 * Math.sin(Math.PI * round) * (1 - s));
   }
 
   /** 1 by the seat, 0 well away from it, across the floor. */
@@ -644,6 +837,35 @@ export function makeWalker({ character, group, room, gait: walking, limbs }) {
       if (i !== over && !(both && over >= 0)) ch[out] = 0.3 * lean;
       else { ch[lift] = OVER.lift * held; ch[out] = OVER.out * held; }
     });
+  }
+
+  function stepRound(two, ch) {
+    stepped = true;
+    two.forEach((f, i) => {
+      const leg = limbs.legs[i].split('.')[0];
+      ch[`${leg}.turn`] = f.turn;
+      ch[`${leg}.up`] = gait.steps.lift * f.up;
+    });
+    over = two[0].up - two[1].up;
+  }
+
+  // how high the walk has each foot, as a share of a step's height
+  function walkedUp() {
+    const up = gaitChannels(phase, amp);
+    return limbs.legs.map((l) => (gait.steps.lift ? up[`${l.split('.')[0]}.up`] / gait.steps.lift : 0));
+  }
+
+  // the body leans over the foot that carries it: after it, as a weight does, so quick steps rock it less
+  function rockOver(dt, ch) {
+    for (let left = dt; left > 1e-9; left -= 1 / 120) {
+      const h = Math.min(left, 1 / 120);
+      rocking += (ROCK * ROCK * (over - rock) - 2 * ROCK * rocking) * h;
+      rock += rocking * h;
+    }
+    const add = (c, v) => { ch[c] = (ch[c] ?? 0) + v; };
+    add('body.roll', gait.roll * rock);
+    add('body.y', gait.bounce * rock * rock);
+    limbs.arms.forEach((lift, i) => add(lift, gait.armSwing * 0.35 * (i ? rock : -rock)));
   }
 
   function gaitChannels(ph, k) {
@@ -680,6 +902,7 @@ function distanceAt(t, T, e) {
 }
 
 const CAREFUL = { turn: 0.7, back: 0.9, slide: 1.5, round: 1 };  // with something in hand: onto and off a seat, and s of easing into the way as the walk begins
+const BACKWARD = 0.7;    // of a step forward
 const CROUCH = 0.18; // of a hop's time, before it leaves the ground
 const MOVES = ['hop', 'leave', 'sit']; // on or off a seat or bed
 const HANDS_STAY = 0.5; // s: how long the hands stay at what they do as the character turns away
@@ -712,6 +935,9 @@ function backOnto(pos, { points, before, after }, homes) {
   return ways.sort((a, b) => long(a) - long(b))[0] ?? { way: homes[0], other: back };
 }
 
+const ROCK = 10;         // 1/s: how soon the body is over the foot that carries it
+const QUICK = 0.2;      // s: no step is quicker, when the time for a turn is given
+const PAST = 1;         // m: from where it stands beside the bed, so far it keeps its hands out of the quilt at the foot
 const CLOSE = 0.05;     // m: no nearer than this to the point beside the seat is another point (the route drops it)
 const AHEAD = 0.45;     // m: how far on along the way the head looks
 const AIR = 0.65;       // of the turn away from a seat without a swivel, made in the air

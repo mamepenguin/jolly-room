@@ -15,6 +15,9 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'scripts'))
+from furnish import encode_part, sun_part  # noqa: E402
+
 ROOM, *ONLY = sys.argv[1:]
 SRC = os.path.join(HERE, 'out', ROOM)
 DST = os.path.join(HERE, '..', '..', 'app', 'packs', 'rooms', ROOM, 'light')
@@ -33,7 +36,12 @@ def layer(name):
     im = Image.fromarray((np.clip(v, 0, 1) * 255 + 0.5).astype(np.uint8)[::-1])
     p = f'{DST}/{name}.webp'
     im.save(p, quality=QUALITY, method=5)
-    return name, {'file': f'{name}.webp', 'scale': round(scale, 5), 'mean': [round(float(x), 5) for x in a[lum > 0].mean(0)]}, os.path.getsize(p)
+    says = {'file': f'{name}.webp', 'scale': round(scale, 5), 'mean': [round(float(x), 5) for x in a[lum > 0].mean(0)]}
+    if os.path.exists(s := f'{SRC}/lm_{name}_sun.npy'):
+        with open(f'{DST}/{name}_sun.webp', 'wb') as f:
+            f.write(encode_part(sun_part(np.maximum(np.load(s).astype(np.float32), 0), a), QUALITY))
+        says['sun'] = f'{name}_sun.webp'
+    return name, says, os.path.getsize(p)
 
 
 def probes(names, P):

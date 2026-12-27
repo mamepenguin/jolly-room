@@ -1,5 +1,6 @@
 // scripts/check_behavior.mjs passes the rooms as they are and names every slip the page would keep quiet about or stop at.
 //   node tests/check_behavior.mjs [INSTANCE ...]      without names: the kit's own rooms
+// scripts/verify_memory.mjs is held to the same for the names a memory pack's "people" gives.
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,7 +18,7 @@ const check = (name, ok, detail) => { results.push(ok); console.log(ok ? 'PASS' 
 
 // a room of one's own: jolly's, with a day that says only this
 const EVERYDAY = path.join(ROOT, 'app/packs/behaviors/everyday/pack.json');
-async function own(day, shapes, kit) {
+async function own(day, shapes, kit, memory, room) {
   const dir = fs.mkdtempSync(path.join(top, 'day-')), I = JSON.parse(fs.readFileSync(path.join(ROOT, 'app/instances/jolly.json'), 'utf8'));
   const packs = Object.fromEntries(Object.entries(I.packs).map(([k, v]) => [k, path.relative(dir, path.resolve(ROOT, 'app/instances', v))]));
   fs.writeFileSync(path.join(dir, 'pack.json'), JSON.stringify({ id: 'my-day', extends: kit ? 'kit.json' : path.relative(dir, EVERYDAY), ...day }));
@@ -27,6 +28,14 @@ async function own(day, shapes, kit) {
     fs.writeFileSync(path.join(dir, 'room/shapes.js'), shapes.code ?? CAN);
     fs.writeFileSync(path.join(dir, 'room/pack.json'), JSON.stringify({ id: 'my-room', extends: path.relative(path.join(dir, 'room'), path.resolve(ROOT, 'app/instances', I.packs.room)), shapes: 'shapes.js', props: { can: { shape: 'can', at: [1, 0, 1], grip: [0, 0.1, 0], body: 'wood_table', ...shapes.prop } } }));
     packs.room = 'room/pack.json';
+  }
+  if (room) {
+    fs.writeFileSync(path.join(dir, 'other-room.json'), JSON.stringify({ id: 'my-other-room', extends: path.relative(dir, path.resolve(ROOT, 'app/instances', I.packs.room)), ...room }));
+    packs.room = 'other-room.json';
+  }
+  if (memory) {
+    fs.writeFileSync(path.join(dir, 'memory.json'), JSON.stringify({ id: 'my-diary', memories: [], ...memory }));
+    packs.memory = 'memory.json';
   }
   fs.writeFileSync(path.join(dir, 'mine.json'), JSON.stringify({ ...I, packs: { ...packs, behavior: 'pack.json' } }));
   return run([path.join(dir, 'mine.json')]);
@@ -41,7 +50,23 @@ const good = {
 };
 good['the first answer of a piece of furniture'] = { reactions: { targets: { 'photos+': [{ id: 'my-ph', lines: ['いい写真'] }] } } };
 good['a way that sips now and then, beside one that holds its cup'] = { 'activities+': [{ id: 'relax', 'ways+': [{ ...WAY, id: 'my-sip', pose: 'sit', at: ['drink'], uses: ['cup'], motion: { actions: { every: [5, 9], pick: [['holdCup', 1]] } } }] }] };
+const forest = (find) => ({ outings: { 'places+': [{ id: 'forest', 'finds+': [find] }] } });
+const NUT = { id: 'my-nut', shape: 'acorn', name: 'くるみ', text: '拾った。' };
+good['a find of its own, and a word more when it comes home'] = { outings: { 'home+': ['もどったよ'], 'places+': [{ id: 'forest', 'finds+': [NUT], 'leave+': ['いってくるね'] }] } };
+good['a bird of its own, and another word for one there is'] = { birds: { 'kinds+': [{ id: 'my-tit', shape: 'suzume', lines: ['シジュウカラだ'] }, { id: 'suzume', 'notice+': ['ちゅん'] }] } };
 const slips = {
+  'a key of the birds, one letter off': [{ birds: { 'kinds+': [{ id: 'suzume', wieght: 2 }] } }, 'wieght'],
+  'a shape that no bird has': [{ birds: { 'kinds+': [{ id: 'my-owl', shape: 'owl' }] } }, 'kinds[7].shape', 'owl'],
+  'birds at night': [{ birds: { hours: [20, 5] } }, 'birds.hours'],
+  'a key of the walk, one letter off': [forest({ id: 'acorn', wieght: 2 }), 'wieght'],
+  'a shape that no find has': [forest({ ...NUT, shape: 'acron' }), 'finds[2].shape', 'acron'],
+  'a find without its name': [forest({ ...NUT, name: undefined }), 'places[0].finds[2].name'],
+  'a season there is not, on a find': [forest({ id: 'acorn', when: { season: ['autum'] } }), 'finds[0].when.season'],
+  'a walk longer than nothing': [{ outings: { short: { minutes: 0 } } }, 'outings.short.minutes'],
+  'a guess that always names a sender': [{ parcels: { guess: ['{from}だ'] } }, 'parcels.guess'],
+  'a sender where nobody guesses': [{ parcels: { 'knock+': ['{from}だ'] } }, '{from}'],
+  'a parcel key that nothing reads': [{ parcels: { waits: 5 } }, 'parcels.waits'],
+  'a walk of one\'s own, with the outing gone': [{ 'activities-': ['outing'], outings: { minutes: 5 } }, 'outings.activity'],
   'a key one letter off': [{ motion: { walk: { sped: 0.2 } } }, 'motion.walk.sped'],
   'a key off in an entry': [{ 'activities+': [{ id: 'relax', 'ways+': [{ id: 'guitar', liek: 2 }] }] }, 'liek'],
   'a table at the wrong place': [{ walk: { speed: 0.2 } }, 'walk'],
@@ -82,6 +107,12 @@ Object.assign(slips, {
   'an entry without its name': [{ 'activities+': [{ label: 'x' }] }, 'activities+', 'no id'],
 });
 const notes = {
+  'a clip for the parcel that is not there': [{ parcels: { carry: { pack: 'pck' } } }, 'parcels.carry.pack'],
+  'a hand for the finds that is not there': [{ outings: { carry: { slot: 'fnd' } } }, 'outings.carry.slot'],
+  'a clip for a shelf out of reach that is not there': [{ outings: { carry: { far: 'tos' } } }, 'outings.carry.far'],
+  'the birds taken out, and the tap that calls one left': [{ birds: null }, '鳥を呼ぶ'],
+  'a clip to call with that is not there': [{ birds: { call: { clip: 'wav' } } }, 'birds.call.clip'],
+  'the walk taken out, and the taps that ask for it left': [{ outings: null }, '散歩に誘う'],
   'a book in one hand, which is not put in the other arm': [{ motion: { props: { book: { hand: 'R' } } } }, 'motion.errands.readWindow'],
   'a cup in both hands, which is not carried': [{ motion: { props: { cup: { hand: 'both' } } } }, 'motion.errands.teaWindow'],
   'a condition on a way there is not': [{ reactions: { 'character+': [{ id: 'my-g', when: { ways: ['gutar'] }, lines: ['a'] }] } }, 'gutar'],
@@ -111,13 +142,59 @@ const made = {
   'a shape that gives nothing': [{ code: CAN.replace('return { object: g }', 'return g') }, 'props.can', 'object'],
   'a prop that no hand can hold': [{ prop: { grip: undefined } }, 'props.can.grip'],
 };
+const PEOPLE = { people: [{ id: 'user', call: 'みどりさん' }] };
+const told = (lines, more) => ({ id: 'a', date: '2026-01-01', text: 't', lines, ...more });
+const said = (line) => ({ reactions: { 'character+': [{ id: 'read', 'lines+': [line] }] } });
+good['how often older memories come up'] = { memories: { old: 0.5, keep: 2 } };
+Object.assign(slips, {
+  'a share of older memories over one': [{ memories: { old: 1.5 } }, 'memories.old'],
+  'a kept memory made less likely': [{ memories: { keep: 0.5 } }, 'memories.keep'],
+  'a name in a room without people': [said('{user}の本'), 'behaviour pack my-day', '{user}の本', 'people'],
+});
+// [day, memory pack, the words]: passing or not is what the group says
+const named = {
+  'a name of people, in the day and in a memory': [said('{user}の本'), { ...PEOPLE, memories: [told(['{user}と{date}'])] }],
+  'how many times, in a pattern': [said('^Card_\\d{2}_\\d{1,2}_\\d{3,}$'), PEOPLE],
+};
+const unnamed = {
+  'a name nobody has, in the day': [said('{User}の本'), PEOPLE, 'behaviour pack my-day', 'reactions.character', '{User}の本'],
+  'a name nobody has, in a memory': [{}, { ...PEOPLE, memories: [told(['{みどり}と'])] }, 'memory pack my-diary', 'memories[0].lines[0]', '{みどり}と'],
+  'a word the core keeps, as a name': [{}, { people: [{ id: 'date', call: 'x' }] }, 'people[0]', 'date'],
+  'a name that is not in small letters': [{}, { people: [{ id: 'User', call: 'x' }] }, 'people[0]'],
+  'a name twice': [{}, { people: [...PEOPLE.people, ...PEOPLE.people] }, 'people[1]', 'user'],
+  'a name without what to call': [{}, { people: [{ id: 'user' }] }, 'people[0]', 'call'],
+  'two names nobody has are both named': [said('{aaa}'), { memories: [told(['{bbb}'])] }, '{aaa}', '{bbb}'],
+};
+const SINCE = (more) => ({ people: [{ id: 'user', call: 'x', since: '2026-07-02', ...more }] });
+const marked = (anniversary, more) => ({ memories: [told(['a'], { anniversary, ...more })] });
+named['anniversaries of a person and of a memory'] = [{}, { ...SINCE({ anniversary: ['{user} {years} {days} {date}', { days: 100, text: '{user} {days}' }] }), memories: [told(['a'], { anniversary: ['{user} {years}'] })] }];
+Object.assign(unnamed, {
+  'years in a line': [{}, marked([], { lines: ['{years}'] }), 'memories[0].lines[0]', '{years}'],
+  'days in a line of the day': [said('{days}'), PEOPLE, 'reactions.character', '{days}'],
+  'years in an anniversary of so many days': [{}, marked([{ days: 3, text: '{years}' }]), 'memories[0].anniversary[0].text', '{years}'],
+  'an anniversary that is no list': [{}, marked('a'), 'memories[0].anniversary'],
+  'an anniversary without its days': [{}, marked([{ text: 'a' }]), 'memories[0].anniversary[0]', 'days'],
+  'an anniversary of no days': [{}, SINCE({ anniversary: [{ days: 0, text: 'a' }] }), 'people[0].anniversary[0]'],
+  'an anniversary of a person without "since"': [{}, { people: [{ id: 'user', call: 'x', anniversary: ['a'] }] }, 'people[0].since'],
+  'a "since" that is no day': [{}, SINCE({ since: '2026-02-30' }), 'people[0].since'],
+  '"about" that is no list': [{}, { memories: [told(['a'], { about: 'desk' })] }, 'memories[0].about'],
+  'a button without its words': [{ memories: { ask: { label: '' } } }, {}, 'memories.ask'],
+  'a button whose move there is not': [{ memories: { ask: { clip: 'nodd' } } }, {}, 'memories.ask', 'nodd'],
+});
+const unspoken = {
+  'furniture the room has not': [{}, { memories: [told(['a'], { about: ['desk', 'tent'] })] }, 'memories\\[0\\]\\.about.*tent'],
+  'photos, which show a card when tapped': [{}, { memories: [told(['a'], { about: ['photos'] })] }, 'photos'],
+  'the date where nothing is spoken': [{ 'activities+': [{ id: 'read', label: '{date}の本' }] }, {}, 'activities'],
+  'the time on the card of a memory': [{}, { memories: [told(['a'], { text: '{time}だった' })] }, 'memories\\[0\\]\\.text'],
+};
+
 // what a later kit's day may say, that a body and a room of today have not
 const SING = { length: [20, 40], window: ['13:00', '17:00'], once: true };
 const later = {
   'a pose': [{ 'activities+': [{ id: 'rest', 'ways+': [{ id: 'floor', label: 'ごろごろ', pose: 'floor', at: ['rest'] }] }] }, 'floor'],
   'a lamp of the room': [{ 'activities+': [{ id: 'read', 'ways+': [{ id: 'seatRead', 'roomState+': ['tentLamp'] }] }] }, 'tentLamp'],
   'a joint': [{ motion: { clips: { nod: { tracks: { 'tail.wag': [[0, 0], [0.2, 1], [0.4, 0]] } } } } }, 'tail.wag'],
-  'a piece of furniture to tap': [{ reactions: { targets: { tent: { lines: ['テント'] } } }, interactions: { targets: { tent: [{ id: 'in', label: '入る', kind: 'activity', activity: 'rest', minutes: 5 }] } } }, 'reactions.targets.tent', 'interactions.targets.tent'],
+  'a piece of furniture to tap': [{ reactions: { targets: { swing: { lines: ['ぶらんこ'] } } }, interactions: { targets: { swing: [{ id: 'in', label: '入る', kind: 'activity', activity: 'rest', minutes: 5 }] } } }, 'reactions.targets.swing', 'interactions.targets.swing'],
   'an errand': [{ roles: { water: '泳げる' }, motion: { errands: { pond: { at: ['water'], pose: 'stand', clip: 'nod' } }, random: { 'pick+': [['pond', 1]] } }, memories: { visit: { errand: 'pond' } } }, 'errands.pond', 'memories.visit', 'pick: pond'],
   'an errand with a cup': [{ roles: { water: '泳げる' }, motion: { errands: { teaWindow: { at: ['water'] } } } }, 'errands.teaWindow', 'pick: teaWindow'],
   'an activity in a pose, with all that names it': [{
@@ -136,8 +213,15 @@ const later = {
 const { ways: LINGERS } = JSON.parse(fs.readFileSync(EVERYDAY, 'utf8')).activities.find((a) => a.id === 'relax'), chill = LINGERS.find((w) => w.motion?.linger);
 const jobs = [
   ...Object.entries(later).map(([n, [kit, ...words]]) => async () => { const r = await own({}, null, kit); check(`left out, and the room opens: ${n}`, !r.failed && words.every((w) => r.text.includes(w)), r.text); }),
+  async () => { const r = await own({}, null, null, null, { targets: { door: null }, targetsLabel: { door: null } }); check('left out, and the room opens: the door to tap', !r.failed && r.text.includes('interactions.targets.door'), r.text); },
   ...['a pose', 'an activity in a pose, with all that names it', 'a joint', 'a piece of furniture to tap'].map((n) => async () => { const r = await own(later[n][0]); check(`still named in a day of one's own: ${n}`, r.failed, r.text); }),
   async () => { const r = await own({ 'activities+': [{ id: 'relax', 'ways+': [{ id: chill.id, motion: { actions: { every: [5, 9], pick: [[chill.motion.linger[0].clip, 1], ['nod', 1]] } } }] }] }); check('a thing the preset came to hold for longer is held so', !r.failed && r.text.includes(`pick: ${chill.motion.linger[0].clip}`), r.text); },
+  async () => { const r = await own({ 'activities-': ['outing'] }); check('a day of one\'s own without the outing opens, and the walk is left out', !r.failed && /^note: outings:/m.test(r.text), r.text); },
+  async () => { const r = await own({}, null, null, null, { keepsakes: { board: { at: [9, 0.9, -9], yawDeg: 0 } } }); check('noted: a shelf that no place to stand is near', !r.failed && /^note.*near the shelf/m.test(r.text), r.text); },
+  ...Object.entries(named).map(([n, [day, memory]]) => async () => { const r = await own(day, null, null, memory); check(`passes, with nothing to say: ${n}`, !r.failed && !/^note/m.test(r.text), r.text); }),
+  ...Object.entries(unnamed).map(([n, [day, memory, ...words]]) => async () => { const r = await own(day, null, null, memory); check(`named: ${n}`, r.failed && words.every((w) => r.text.includes(w)) && !/^\s+at .*\(/m.test(r.text), r.text); }),
+  ...Object.entries(unspoken).map(([n, [day, memory, word]]) => async () => { const r = await own(day, null, null, memory); check(`noted: ${n}`, !r.failed && new RegExp(`^note.*${word}`, 'm').test(r.text), r.text); }),
+  async () => { const r = await own({}, null, null, { memories: [told(['a'], { photo: 'x.jpg', place: 'p' })] }); check('named: a photo that is not there', r.failed && r.text.includes('x.jpg'), r.text); },
   async () => { const r = await own({}, {}); check('passes, with nothing to say: a shape of its own', !r.failed && !/^note/m.test(r.text), r.text); },
   ...Object.entries({
     'words that look like slips': CAN.replace('const g', "const s = 'map: x // import y', u = `import z`; /* import a */ const g").replace('return { object: g }', 'g.name = s + u; // map: b\n return { object: g }'),
@@ -168,6 +252,57 @@ const jobs = [
   check('a bite with arms of one\'s own is taken upright, with those arms; the rest lean as they did', !leans(upright.bite) && JSON.stringify(upright.bite.tracks['armR.lift']) === JSON.stringify(arm) && leans(upright.sip), Object.keys(upright.bite.tracks));
   check('a lean written beside them stays, though it is the kit\'s own', JSON.stringify(copied.bite.tracks['head.pitch']) === JSON.stringify(kit['head.pitch']) && leans(copied.bite), Object.keys(copied.bite.tracks));
   check('one that bends moves nothing of what stands in for it', !('body.roll' in fit(character.rig).tilt.tracks), '');
+  // the preset's walk and the taps that begin one are only as good as the activity it is made of
+  const walk = { id: 'my-walk', label: '散歩に誘う', kind: 'outing' };
+  const kitOwn = { preset: true, interactions: { targets: { 'bed+': [walk] } } }, walking = presetUnder(behavior, kitOwn, overlay(behavior, kitOwn));
+  const day = (own) => fitPreset({ behavior: presetUnder(walking, own, overlay(walking, own)), character, room: at('room') }).behavior;
+  const taps = (B) => [B.interactions.character, B.interactions.targets.bed].map((l) => l.filter((x) => x.kind === 'outing').length).join();
+  const others = (B) => [B.interactions.character, B.interactions.targets.bed].map((l) => l.filter((x) => x.kind !== 'outing').map((x) => x.id).join()).join('/');
+  const with_ = day({}), without = day({ 'activities-': ['outing'] });
+  const { door, ...targets } = at('room').targets;
+  const doorless = fitPreset({ behavior: walking, character, room: { ...at('room'), targets } }).behavior.interactions;
+  check('a room without a door to tap keeps the walk on the character, and only there loses it', Boolean(door) && !doorless.targets.door && doorless.character.some((x) => x.kind === 'outing'), Object.keys(doorless.targets));
+  check('with the outing there, the walk and its taps stay', Boolean(with_.outings) && taps(with_) === '1,1', taps(with_));
+  check('without it, the preset\'s walk and its taps are left out, and only those', !without.outings && taps(without) === '0,0' && others(without) === others(with_), `${Boolean(without.outings)} ${taps(without)} ${others(without)}`);
+  const gone = day({ 'activities-': ['outing'], outings: null });
+  check('the taps go also where the walk was taken out with the outing', !gone.outings && taps(gone) === '0,0', taps(gone));
+  check('a walk written in a pack of one\'s own is not left out', Boolean(day({ 'activities-': ['outing'], outings: { minutes: 5 } }).outings), '');
+}
+// verify_memory, in a copy of the app: a change of "people" alone must not leave the day with a name nobody has
+{
+  const app = fs.mkdtempSync(path.join(top, 'app-'));
+  for (const d of ['instances', 'packs']) fs.cpSync(path.join(ROOT, 'app', d), path.join(app, d), { recursive: true, filter: (f) => !/\.(glb|webp|png|ktx2|bin)$/.test(f) });
+  const at = (rel) => path.join(app, rel), read = (rel) => JSON.parse(fs.readFileSync(at(rel), 'utf8')), put = (rel, v) => fs.writeFileSync(at(rel), JSON.stringify(v));
+  const DIARY = 'packs/memories/sample-diary/pack.json', DAYS = 'packs/behaviors/jolly-day/pack.json', diary = read(DIARY), days = read(DAYS);
+  const verify = () => new Promise((done) => execFile('node', [path.join(ROOT, 'scripts/verify_memory.mjs'), at(DIARY)], (err, out, errs) => done({ failed: Boolean(err), text: `${out}${errs}` })));
+  put(DAYS, { ...days, screen: { chat: [{ from: 'me', text: '{user}へ' }] } });
+  put(DIARY, { ...diary, ...PEOPLE });
+  let r = await verify();
+  check('verify_memory passes a day that uses a name of people', !r.failed, r.text);
+  put(DIARY, diary);
+  r = await verify();
+  check('verify_memory names a name the day uses and nobody has', r.failed && ['behaviour pack jolly-day', 'screen.chat[0].text', '{user}へ'].every((w) => r.text.includes(w)), r.text);
+  put(DAYS, days);
+  put(DIARY, { ...diary, memories: [...diary.memories, told(['a'], { id: 'late', text: '{date}' })] });
+  r = await verify();
+  check('verify_memory notes the date where nothing is spoken, and a memory without a photo passes', !r.failed && /^note.*\.text/m.test(r.text), r.text);
+  put(DIARY, { ...diary, memories: [told(['a'], { about: ['desk', 'tent', 'keepsakes'] })] });
+  r = await verify();
+  check('verify_memory notes furniture that gets no button, and passes', !r.failed && /^note.*tent/m.test(r.text) && /^note.*keepsakes/m.test(r.text) && !/^note.*"desk"/m.test(r.text), r.text);
+  const ROOM = path.relative(app, path.resolve(app, 'instances', read('instances/jolly.json').packs.room)), { photos, ...bare } = read(ROOM);
+  put(ROOM, bare);
+  put(DIARY, diary);
+  r = await verify();
+  check('verify_memory names a photo in a room without a board', r.failed && r.text.includes('has no "photos"'), r.text);
+  const own = await run([at('instances/jolly.json')]);
+  check('check_behavior names a photo in a room without a board', own.failed && own.text.includes('has no "photos"'), own.text);
+  put(DIARY, { ...diary, memories: [told(['a'])] });
+  r = await verify();
+  check('verify_memory passes a room without a board when no memory has a photo', !r.failed, r.text);
+  const EVERY = 'packs/behaviors/everyday/pack.json', { memories, ...silent } = read(EVERY);
+  put(EVERY, silent);
+  r = await verify();
+  check('verify_memory names a day that recalls nothing', r.failed && r.text.includes('has no "memories"'), r.text);
 }
 await Promise.all(Array.from({ length: 6 }, async () => { while (jobs.length) await jobs.shift()(); }));
 fs.rmSync(top, { recursive: true });

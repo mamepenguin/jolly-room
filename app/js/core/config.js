@@ -2,6 +2,7 @@
 
 import { overlay, presetUnder, resolve, shapeFiles } from './overlay.js';
 import { fitPreset } from './preset.js';
+import { checkPeople, fillPeople } from './people.js';
 
 const INSTANCE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -47,7 +48,11 @@ export async function loadConfig(name) {
     return { ...(await getPack(url)), url };
   }));
   const cfg = Object.fromEntries(kinds.map((k, i) => [k, packs[i]]));
-  return { instance, ...cfg, behavior: fitPreset(cfg).behavior };
+  if (cfg.memory) checkPeople(cfg.memory);
+  // only now that the packs are laid: "lines-" takes a line out by its words as they are written
+  const { packs: named, unknown } = fillPeople({ instance, ...cfg, behavior: fitPreset(cfg).behavior });
+  if (unknown.length) throw new Error(unknown.join('\n'));
+  return named;
 }
 
 /** The pack's material table: its materialsFile with the pack's own "materials" laid on it. `drawn`: the material names of the GLB. */

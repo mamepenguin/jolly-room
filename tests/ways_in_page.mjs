@@ -1,5 +1,5 @@
 // What an instance does in the page, way by way: it arrives, the props come to hand, nothing goes through the body.
-const FURNITURE = ['Table', 'Armchair', 'Bed', 'Desk', 'Office_Chair', 'Office_Chair_Base', 'Bookshelf', 'Nightstand', 'Floor_Lamp', 'Xmas_Tree', 'Telescope', 'Pouf', 'Basket', 'Corner_Plant'];
+const FURNITURE = ['Table', 'Armchair', 'Bed', 'Desk', 'Office_Chair', 'Office_Chair_Base', 'Bookshelf', 'Nightstand', 'Floor_Lamp', 'Xmas_Tree', 'Corner', 'Hobby', 'Pouf', 'Basket', 'Corner_Plant'];
 // how far the hand may be from a prop's grip as it is picked up: a reach fits within the character's
 // tolerance (reach.tolerance), the bend lands near it, and a small gap reads as a pick
 const PICK_REACH = 0.18;
@@ -24,7 +24,7 @@ export const standing = async (inst) => {
     .filter((n) => { const [lo, hi] = box(n); return hi[1] > 0.14 && lo[1] < 1.1; });
   const at = window.__museInfo().places, over = (n, [x, y, z]) => { const [lo, hi] = box(n); return x > lo[0] && x < hi[0] && z > lo[2] && z < hi[2] && lo[1] < y && hi[1] > y - 0.15; };
   const seats = names.filter((n) => Object.values(at).some((p) => over(n, p)));
-  const bare = Object.keys(at).filter((k) => !names.some((n) => over(n, at[k])));
+  const bare = Object.keys(at).filter((k) => pack.roles.places[k] && !names.some((n) => over(n, at[k])));
   // what a stander looks at: anything but the shell of the room, within a metre before it
   const things = root.children.filter((o) => o.children.length && !/^(Floor$|Island|Plinth|Footing|Turf|Stones|Snow_)/.test(o.name)).map((o) => box(o.name)).filter(([lo, hi]) => Math.max(hi[0] - lo[0], hi[2] - lo[2]) < 2.6);
   const blank = Object.entries(pack.walk.stand).filter(([k]) => pack.roles.places[k]?.stand && Number.isFinite(pack.walk.face?.[k])).filter(([k, [x, z]]) => {

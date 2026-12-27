@@ -11,9 +11,9 @@ import { readPack, slipsInShapes } from './packs.mjs';
 
 const core = (name) => import(`../app/js/core/${name}.js`);
 const [{ checkMotion }, { checkProps, propChannels }, { channelsOf, checkBends }, { checkContracts }, { checkDay, makeLife }, { resolveRoles }, { checkInteractions }, { checkAutonomy }, { checkMoodConfig },
-  { checkMemories }, { checkKeepsakeItems }, { checkClimate, makeWeather }, { overlay, rule }, { checkMeal }, { ownShapes, makeShape }, { ShaderMaterial }, { fitPreset }] = await Promise.all([
+  { aboutNotes, checkMemories, checkRecall }, { checkKeepsakeItems }, { checkPeople, fillPeople }, { checkClimate, makeWeather }, { overlay, rule }, { checkMeal }, { ownShapes, makeShape }, { ShaderMaterial }, { fitPreset }, { checkOutings, canCarry }, { shelfHasPlace }, { checkBirds }, { checkParcels, missingMoves }] = await Promise.all([
   core('director'), core('props'), core('channels'), core('contracts'), core('life'), core('roles'), core('actions'), core('autonomy'), core('mood'),
-  core('memory'), core('keepsake'), core('weather'), core('overlay'), import('../app/js/studio/check.js'), import('../app/js/studio/props.js'), import('three'), core('preset')]);
+  core('memory'), core('keepsake'), core('people'), core('weather'), core('overlay'), import('../app/js/studio/check.js'), import('../app/js/studio/props.js'), import('three'), core('preset'), core('outing'), core('bringing'), core('birds'), core('parcel')]);
 
 const APP = path.resolve(import.meta.dirname, '../app'), [name] = process.argv.slice(2);
 if (!name) { console.error('usage: node scripts/check_behavior.mjs INSTANCE'); process.exit(2); }
@@ -77,11 +77,20 @@ for (const [i, { file: f, own }] of chain.entries()) {
 
 // a thing of the packs below that this pack has no use for any more does no harm; what is looked at for slips is its own writing
 const kitAt = chain.findIndex(({ own }) => own.preset), written = kitAt > 0 ? chain.slice(0, kitAt) : kitAt === 0 || chain.length === 1 ? chain : chain.slice(0, -1);
-const [laid, C, R, M] = ['behavior', 'character', 'room', 'memory'].map((kind) => (I.packs[kind] ? attempt(() => readPack(packAt(kind))) : null));
-if (!laid || !C || !R) finish();
-const { behavior: B, left } = attempt(() => fitPreset({ behavior: laid, character: C, room: R })) ?? {};
-if (!B) finish();
-for (const l of left) notes.push(`${l}: this body or room has not what the kit's day says there, so it is left out`);
+const [laid, C, room, memory] = ['behavior', 'character', 'room', 'memory'].map((kind) => (I.packs[kind] ? attempt(() => readPack(packAt(kind))) : null));
+if (!laid || !C || !room) finish();
+const { behavior: fitted, left } = attempt(() => fitPreset({ behavior: laid, character: C, room })) ?? {};
+if (!fitted) finish();
+if (memory) attempt(() => checkPeople(memory));
+const { packs: { instance: named, room: R, behavior: B, memory: M }, unknown, unspoken } = fillPeople({ instance: I, room, behavior: fitted, memory });
+wrong.push(...unknown);
+notes.push(...unspoken);
+// the kit's day speaks of all the furniture there is to choose from, of which a room has a part, and of the tree that rooms of version 21 and before have
+const shops = path.join(APP, 'packs/furniture'), choice = new Set(['tree', ...(fs.existsSync(shops) ? fs.readdirSync(shops) : []).flatMap((r) => {
+  const index = path.join(shops, r, 'index.json');
+  return fs.existsSync(index) ? Object.entries(JSON.parse(fs.readFileSync(index, 'utf8')).slots).flatMap(([slot, { pieces }]) => [slot, ...Object.keys(pieces)]) : [];
+})]);
+for (const l of left) if (!choice.has(/^(?:reactions|interactions)\.targets\.([\w-]+)$/.exec(l)?.[1])) notes.push(`${l}: this body or room has not what the kit's day says there, so it is left out`);
 
 /** The names of a GLB's nodes, as three gives them. */
 function nodesOf(pack, kind) {
@@ -122,6 +131,31 @@ attempt(() => checkDay(B));
 attempt(() => checkMoodConfig(B.moods));
 attempt(() => checkInteractions(B, R.stage ? null : R));
 attempt(() => checkAutonomy(B));
+attempt(() => checkOutings(B));
+attempt(() => checkBirds(B));
+attempt(() => checkParcels(B));
+if (isTable(B.parcels?.carry)) for (const [key, name] of missingMoves(B)) notes.push(`behaviour pack ${B.id}: parcels.carry.${key} "${name}" is not there, so no parcel comes and what they bring is on the shelf from the start`);
+if (!B.parcels && Array.isArray(M?.keepsakes) && M.keepsakes.some((k) => k?.parcel)) notes.push(`behaviour pack ${B.id}: there are no "parcels", so the keepsakes with a "parcel" are on the shelf from the start`);
+for (const [key, name, there] of [['errand', B.birds?.errand, B.motion?.errands], ['bye', B.birds?.bye, B.motion?.clips], ['call.clip', B.birds?.call?.clip, B.motion?.clips]]) {
+  if (name !== undefined && !there?.[name]) notes.push(`behaviour pack ${B.id}: birds.${key} "${name}" is not there, so it is left out when a bird comes`);
+}
+if (!B.birds) {
+  const taps = Object.values(B.interactions?.targets ?? {}).concat([B.interactions?.character]).flatMap((list) => list ?? []).filter((x) => x.kind === 'bird');
+  if (taps.length) notes.push(`behaviour pack ${B.id}: there are no "birds", so ${[...new Set(taps.map((x) => `"${x.label}"`))].join(', ')} is never offered`);
+}
+if (!B.outings) {
+  const taps = [B.interactions?.character, ...Object.values(B.interactions?.targets ?? {})].flatMap((list) => list ?? []).filter((x) => x.kind === 'outing');
+  if (taps.length) notes.push(`behaviour pack ${B.id}: there are no "outings", so ${[...new Set(taps.map((x) => `"${x.label}"`))].join(', ')} is never offered`);
+}
+if (B.outings?.carry) {
+  const { slot, clip, show, far } = B.outings.carry;
+  for (const [key, name, there] of [['slot', slot, B.motion?.props], ['clip', clip, B.motion?.clips], ['show', show, B.motion?.clips], ['far', far, B.motion?.clips]]) {
+    if (name !== undefined && !there?.[name]) notes.push(`behaviour pack ${B.id}: outings.carry.${key} "${name}" is not there, so every walk comes home empty-handed`);
+  }
+}
+attempt(() => {
+  if (B.outings && R.walk?.stand && canCarry(B, R) && !shelfHasPlace(R)) notes.push(`room pack ${R.id}: no place to stand is near the shelf, so what a walk brings is shown at the door and put on the shelf from there`);
+});
 attempt(() => checkProps({ behavior: B, character: C, room: R }));
 attempt(() => checkBends(C.rig, `character pack ${C.id}: rig`));
 const bendsTop = Math.max(...Object.entries(C.rig.bends ?? {}).filter(([k]) => k !== 'arms').map(([, z]) => z.to));
@@ -135,7 +169,7 @@ if (roles && ids) {
   // a room made by code alone (no "glb") has no names to look up
   const channels = [...channelsOf(C.rig), ...propChannels(day, roomProps, R.roles)];
   const nodes = R.glb ? attempt(() => [...nodesOf(R, 'room'), ...madeByCode(R)]) ?? [] : null;
-  attempt(() => checkContracts({ instance: I, character: C, room: R, behavior: day, roles, needs, places: Object.keys(R.places ?? {}), decorates: true, hasPart: (rx) => !nodes || nodes.some((n) => rx.test(n)) }));
+  attempt(() => checkContracts({ instance: named, character: C, room: R, behavior: day, roles, needs, places: Object.keys(R.places ?? {}), decorates: true, hasPart: (rx) => !nodes || nodes.some((n) => rx.test(n)) }));
   const moves = (motion, activities = B.activities) => checkMotion({ behavior: { ...day, motion, activities }, character: C, room: R, channels, places: [...roles.ways.values()].flat().map((a) => a.place) });
   if (attempt(() => moves(day.motion) ?? true)) {
     // the page looks at the moves of a way only when it plays them
@@ -168,9 +202,9 @@ if (roles && ids) {
   };
   for (const { file: f, own } of written) for (const [k, v] of Object.entries(own)) conditions(v, `${path.relative(process.cwd(), f)}: ${k}`);
   for (const a of B.activities) for (const w of a.ways ?? []) for (const n of [w.tap?.clip ?? []].flat()) if (B.motion.clips[n]?.loop) wrong.push(`the way "${a.id}/${w.id}": tap.clip "${n}" is a loop; an answer needs a length`);
+  if (M) notes.push(...aboutNotes(M, R));
   if (M) attempt(() => {
-    if (!B.memories) throw new Error(`memory pack ${M.id}: behaviour pack ${B.id} has no "memories" to recall them`);
-    if (!R.photos) throw new Error(`memory pack ${M.id}: room pack ${R.id} has no "photos" to hang them`);
+    checkRecall(M, B, R);
     const known = { ids, needs, gestures: Object.keys(B.memories.gestures ?? {}) };
     checkMemories(M, known); checkKeepsakeItems(M, known);
   });
