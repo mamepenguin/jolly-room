@@ -1,8 +1,10 @@
 // The page where a room is picked. Everything there is to pick, and where each layer lies, comes from room.json, which cut.py makes.
-import { makePainter } from './paint.js';
+// All files of the page are asked for with the mark that stamp.py puts in index.html, so that a kept one of another version is not mixed in.
+const V = new URL(import.meta.url).search;
+const { makePainter } = await import(`./paint.js${V}`);
 
 const $ = (i) => document.getElementById(i);
-const D = await (await fetch('room.json')).json();
+const D = await (await fetch(`room.json${V}`)).json();
 const KEPT = 'jolly-room-picks-2', SLOTS = Object.keys(D.slots), FIRST = 'basic';
 const painter = makePainter($('picture'), D, () => draw());
 
@@ -24,6 +26,10 @@ const tints = () => s.tints[s.colors];
 const lies = (k) => surfaceOf(tints()[k]) || D.bySeat[s.chair].stands[s.colors][k];
 const shows = (k) => colourOf(tints()[k]) || D.paint[s.colors][s.chair][k];
 export const line = (p = s) => `[jolly-room room=${D.room} colors=${p.colors} ${[...SLOTS.map((k) => `${k}=${p[k]}`), ...Object.entries(p.tints[p.colors]).map(([k, v]) => `${k}=${v}`)].join(' ')}]`;
+
+/** The places whose colours stand under what is open: all of them, or those of the piece of furniture that is picked. */
+const offered = () => (tab === 'colors' ? D.order : D.made[tab][s[tab]]);
+function go(to) { tab = to; place = offered()[0] ?? place; show(); }
 
 async function draw() {
   const me = ++turn;
@@ -71,19 +77,28 @@ function radio(box, list, cur, inside, set) {
 const picture = (src) => { const p = document.createElement('span'), i = new Image(); p.className = 'pic'; i.src = `img/small/${src}.webp`; i.alt = ''; p.append(i); return [p]; };
 
 function tune() {
-  $('tune').hidden = tab !== 'colors' || !painter.tunes;
+  const places = offered();
+  $('tune').hidden = !places.length || !painter.tunes;
+  $('untuned').hidden = !places.length || painter.tunes;
+  if ($('tune').hidden) return;
+  if (!places.includes(place)) [place] = places;
   const own = tints()[place], P = D.places[place], none = () => [];
-  radio($('places'), D.order.map((k) => [k, D.places[k].name]), place, none, (k) => { place = k; });
+  // the chair's own colour needs no name under the chairs; wood does, as it is that of the whole room
+  $('places').hidden = places.length === 1 && D.places[place].slot === tab;
+  radio($('places'), places.map((k) => [k, D.places[k].name]), place, none, (k) => { place = k; });
   const surfaces = Object.entries(P.surfaces);
   $('surfaces').hidden = !surfaces.length;
+  if (!$('places').hidden) bring($('places'), '[aria-checked=true]');
   radio($('surfaces'), surfaces, lies(place), none, (v) => tint(place, { surface: v }));
-  const now = shows(place), offered = [...new Set([D.paint[s.colors][s.chair][place], ...Object.values(D.paint).map((c) => c[s.chair][place])])];
-  $('swatches').replaceChildren(...offered.map((c) => {
+  if (surfaces.some(([k]) => k === lies(place))) bring($('surfaces'), '[aria-checked=true]');
+  const now = shows(place), colours = [...new Set([D.paint[s.colors][s.chair][place], ...Object.values(D.paint).map((c) => c[s.chair][place])])];
+  $('swatches').replaceChildren(...colours.map((c) => {
     const b = document.createElement('button');
     b.style.background = c; b.ariaLabel = c; b.ariaPressed = String(c === now);
     b.onclick = () => { tint(place, { colour: c }); show(); [...$('swatches').children].find((x) => x.ariaPressed === 'true')?.focus(); };
     return b;
   }));
+  if (colours.includes(now)) bring($('colours'), '[aria-pressed=true]');
   $('colour').value = now;
   $('undo').hidden = !own;
 }
@@ -98,7 +113,7 @@ function show() {
   try { localStorage.setItem(KEPT, JSON.stringify(s)); } catch { /* it is only not kept */ }
   $('tabs').replaceChildren(...[['colors', '色'], ...SLOTS.map((k) => [k, D.slots[k].name])].map(([k, n]) => {
     const b = document.createElement('button');
-    b.role = 'tab'; b.ariaSelected = String(k === tab); b.textContent = n; b.onclick = () => { tab = k; show(); };
+    b.role = 'tab'; b.ariaSelected = String(k === tab); b.textContent = n; b.onclick = () => go(k);
     return b;
   }));
   bring($('tabs'), '[aria-selected=true]');
@@ -109,7 +124,7 @@ function show() {
   $('dots').replaceChildren(...Object.entries(D.box).map(([k, [x0, y0, x1, y1]]) => {
     const b = document.createElement('button');
     b.style.left = `${(x0 + x1) / 20}%`; b.style.top = `${(y0 + y1) / 20}%`;
-    b.ariaLabel = D.slots[k].name; b.ariaPressed = String(k === tab); b.onclick = () => { tab = k; show(); };
+    b.ariaLabel = D.slots[k].name; b.ariaPressed = String(k === tab); b.onclick = () => go(k);
     return b;
   }));
   tune();
@@ -121,7 +136,7 @@ document.documentElement.style.setProperty('--sky', left[0]); document.documentE
 ['--left', '--right'].forEach((n, i) => document.documentElement.style.setProperty(n, `linear-gradient(${D.edge[i]})`));
 $('colour').oninput = (e) => { tint(place, { colour: e.target.value }); draw(); };
 $('colour').onchange = show;
-$('undo').onclick = () => { tint(place, { surface: '', colour: '' }); show(); $('places').querySelector('[aria-checked=true]').focus(); };
+$('undo').onclick = () => { tint(place, { surface: '', colour: '' }); show(); ($('places').hidden ? $('swatches').firstChild : $('places').querySelector('[aria-checked=true]')).focus(); };
 $('send').onclick = async () => {
   $('msg').value = `部屋を選んだよ。これでお願い！\n${line()}`;
   let ok = true;
