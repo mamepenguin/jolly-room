@@ -4,8 +4,8 @@ const VERTEX = `#version 300 es
 in vec2 p; out vec2 u; void main() { u = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0, 1); }`;
 const FRAGMENT = `#version 300 es
 precision highp float; in vec2 u; out vec4 o;
-uniform sampler2D photo, grey, black, who0, who1, who2, still, stillBlack, seat, seatBlack, bare; uniform highp sampler2DArray shade;
-uniform vec3 paint[9], lift; uniform float own[9], onSeat[9], contrast, saturation, most; uniform int shades, ofRug; uniform vec2 stop;
+uniform sampler2D photo, grey, black, who0, who1, who2, who3, who4, still, stillBlack, seat, seatBlack, bare; uniform highp sampler2DArray shade;
+uniform vec3 paint[15], lift; uniform float own[15], onSeat[15], contrast, saturation, most; uniform int shades, ofRug; uniform vec2 stop;
 const vec3 Y = vec3(.2126, .7152, .0722);
 const mat3 I = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
 const mat3 O = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116);
@@ -26,10 +26,10 @@ vec3 light(vec3 p) {
   return max(inverse(I) * exp2(x * 16.499999 - 12.47393), 1e-7);
 }
 void main() {
-  vec3 p = texture(photo, u).rgb, a = texture(who0, u).rgb, b = texture(who1, u).rgb, c = texture(who2, u).rgb;
-  float w[9] = float[9](a.r, a.g, a.b, b.r, b.g, b.b, c.r, c.g, c.b);
+  vec3 p = texture(photo, u).rgb, a = texture(who0, u).rgb, b = texture(who1, u).rgb, c = texture(who2, u).rgb, e = texture(who3, u).rgb, f = texture(who4, u).rgb;
+  float w[15] = float[15](a.r, a.g, a.b, b.r, b.g, b.b, c.r, c.g, c.b, e.r, e.g, e.b, f.r, f.g, f.b);
   float mine = 0., inRoom = 0., onIt = 0.;
-  for (int i = 0; i < 9; i++) { mine += w[i] * own[i]; if (onSeat[i] > .5) onIt += w[i]; else if (onSeat[i] > -.5) inRoom += w[i]; }
+  for (int i = 0; i < 15; i++) { mine += w[i] * own[i]; if (onSeat[i] > .5) onIt += w[i]; else if (onSeat[i] > -.5) inRoom += w[i]; }
   // the bare room takes the shade of every piece; the rug, which was taken with its table, that of all others
   vec2 lies = texture(bare, u).rg; vec3 stops = vec3(0), rug = vec3(0);
   for (int i = 0; i < shades; i++) {
@@ -45,11 +45,12 @@ void main() {
   vec3 t0 = mix(vec3(1), r0.rgb * r0.rgb * most, r0.a), t1 = mix(vec3(1), r1.rgb * r1.rgb * most, r1.a), sum = vec3(0);
   if (k0.a > .5) k = mix(k, light(k0.rgb), min(inRoom, 1.));
   if (k1.a > .5) k = mix(k, light(k1.rgb), min(onIt, 1.));
-  for (int i = 0; i < 9; i++) sum += w[i] * paint[i] * (onSeat[i] > .5 ? t1 : onSeat[i] > -.5 ? t0 : vec3(1));
+  for (int i = 0; i < 15; i++) sum += w[i] * paint[i] * (onSeat[i] > .5 ? t1 : onSeat[i] > -.5 ? t0 : vec3(1));
   o = vec4(mix(p, film((k + d * sum) * dim), min(mine, 1.)), 1);
 }`;
-const NAMES = ['photo', 'grey', 'black', 'who0', 'who1', 'who2', 'still', 'stillBlack', 'seat', 'seatBlack', 'bare'];
-const SHADES = 8;
+const WHO = ['who0', 'who1', 'who2', 'who3', 'who4'], PLACES = 3 * WHO.length;
+const NAMES = ['photo', 'grey', 'black', ...WHO, 'still', 'stillBlack', 'seat', 'seatBlack', 'bare'];
+const SHADES = 9;
 const linear = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const G = ((GREY / 255 + 0.055) / 1.055) ** 2.4;
 
@@ -75,14 +76,16 @@ function program(gl) {
   return p;
 }
 
-/** @param {HTMLCanvasElement} canvas  @param {object} D  room.json  @param {() => void} restored  the phone took the drawing away and gave it back: draw again */
-export function makePainter(canvas, D, restored) {
+/** `use(D)` before the first drawing, and for another room: D is its room.json.
+ *  @param {HTMLCanvasElement} canvas  @param {() => void} restored  the phone took the drawing away and gave it back: draw again */
+export function makePainter(canvas, restored) {
+  let D = null;
   // a picture on the way is asked for once; one that did not come is asked for again
-  const images = new Map();
+  let images = new Map();
   const image = (name) => {
     if (!images.has(name)) {
-      const i = new Image(); i.src = `img/${name}.webp`;
-      images.set(name, i.decode().then(() => i, () => { images.delete(name); throw new Error(`${name} did not come`); }));
+      const i = new Image(), mine = images; i.src = `${D.room}/img/${name}.webp`;
+      images.set(name, i.decode().then(() => i, () => { mine.delete(name); throw new Error(`${name} did not come`); }));
     }
     return images.get(name);
   };
@@ -99,7 +102,8 @@ export function makePainter(canvas, D, restored) {
   // what is made of the same cloth as the chair takes its colour with it
   const stack = (look, s) => {
     const m = D.seat[s.chair], of = (piece) => (look in D.colors || !D.cloth[piece]?.includes(m) ? look : `${look}@${m}`);
-    return [[`${of('empty')}/base`, null], ...D.back.map(([node, k]) => [`${k}-${s[k]}`, node]).filter(([p, node]) => D.at[`${p}-${node}`]).map(([p, node]) => [`${of(p)}/${p}-${node}`, D.at[`${p}-${node}`], node])];
+    const wall = look in D.colors ? Object.keys(D.hung).filter((k) => s[k] !== D.hung[k].default).map((k) => [`${k}/${s[k]}`, D.at[`${k}/${s[k]}`]]) : [];
+    return [[`${of('empty')}/base`, null], ...wall, ...D.back.map(([node, k]) => [`${k}-${s[k]}`, node]).filter(([p, node]) => D.at[`${p}-${node}`]).map(([p, node]) => [`${of(p)}/${p}-${node}`, D.at[`${p}-${node}`], node])];
   };
   const lay = (to, pics) => { to.clearRect(0, 0, SIZE, SIZE); for (const [i, b] of pics) to.drawImage(i, b?.[0] ?? 0, b?.[1] ?? 0); };
   const got = (list) => Promise.all(list.map(async ([n, b, node]) => [await image(n), b, node]));
@@ -128,7 +132,7 @@ export function makePainter(canvas, D, restored) {
     }
     const surfaces = (seat, part) => own.filter((k) => onSeat(k) === seat && s.lies(k) && s.lies(k) !== D.bySeat[s.chair].stands.basic[k])
       .map((k) => `surface/${seat ? `seat-${s.chair}` : k}-${s.lies(k)}-${part}`).filter((n) => D.at[n]).map((n) => [n, D.at[n]]);
-    const parts = own.length ? ['grey', 'black', 'who0', 'who1', 'who2'].map((l) => stack(l, s)) : NAMES.slice(1, 6).map(() => []);
+    const parts = ['grey', 'black', ...WHO].map((l, i) => (own.length && i - 2 < D.order.length / 3 ? stack(l, s) : []));
     const lists = [photo, ...parts, surfaces(false, 't'), surfaces(false, 'k'), surfaces(true, 't'), surfaces(true, 'k'), photo];
     const shades = Object.keys(D.slots).map((k) => [`shade/${k}-${s[k]}`, k]).filter(([n]) => D.at[n]);
     const [all, dims] = await Promise.all([Promise.all(lists.map(got)), got(shades.map(([n]) => [n, D.at[n]]))]);
@@ -145,14 +149,16 @@ export function makePainter(canvas, D, restored) {
       if (!fresh(NAMES.length + i, [shades[i]])) return;
       lay(on, [pic]); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, SIZE, SIZE, 1, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
     });
-    const U = (n) => gl.getUniformLocation(prog, n), nine = (f) => Array.from({ length: 9 }, (_, i) => (D.order[i] ? f(D.order[i]) : 0));
+    const U = (n) => gl.getUniformLocation(prog, n), each = (f) => Array.from({ length: PLACES }, (_, i) => (D.order[i] ? f(D.order[i]) : 0));
     gl.uniform3fv(U('paint'), D.order.flatMap((k) => linear(s.shows(k)).map((x) => x / G)));
-    gl.uniform1fv(U('own'), nine((k) => Number(own.includes(k)))); gl.uniform1fv(U('onSeat'), nine((k) => (onSeat(k) ? 1 : Object.keys(D.places[k].surfaces).length ? 0 : -1)));
+    gl.uniform1fv(U('own'), each((k) => Number(own.includes(k)))); gl.uniform1fv(U('onSeat'), each((k) => (onSeat(k) ? 1 : Object.keys(D.places[k].surfaces).length ? 0 : -1)));
     gl.uniform2fv(U('stop'), D.shade); gl.uniform1i(U('shades'), shades.length); gl.uniform1i(U('ofRug'), shades.findIndex(([, k]) => k === D.back.find(([n]) => n === 'Rug')[1]));
     gl.uniform1f(U('contrast'), D.film.contrast); gl.uniform1f(U('saturation'), D.film.saturation); gl.uniform3fv(U('lift'), D.film.lift); gl.uniform1f(U('most'), D.most);
     gl.viewport(0, 0, SIZE, SIZE); gl.drawArrays(gl.TRIANGLES, 0, 3);
     plain.drawImage(work, 0, 0);
     return true;
   }
-  return { draw, tunes: Boolean(gl) };
+  /** The pictures of one room are let go with it: a phone has no room for those of all. */
+  const use = (of) => { if (of === D) return; D = of; images = new Map(); laid.fill(null); };
+  return { draw, use, tunes: Boolean(gl) };
 }
