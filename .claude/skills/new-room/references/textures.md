@@ -94,10 +94,12 @@ uv run --with numpy --with pillow --with scipy python3 textures/prep.py /tmp/sca
 
 ## 絵と写真を自分の子にする
 
-壁の絵、棚の写真、カレンダー、机のメモは `print` という 1 枚に入っていて、クリーム色の子と桃色の子が描いてある。ほかの部屋もこの 1 枚を使うので、書き換えずに、自分の部屋だけの 1 枚（`print_<id>`）を作る。
+**壁の絵**は 1 枚だけ別にある（材質 `picture`）。キットの 8 枚は `pick_room.py` の `picture=`、自分の画像は `python3 scripts/wall_picture.py <id> 絵.png`。`prep.py` は要らない。写真の撮影場所や日時は入らないが、部屋を開ける人には誰でも見えるので、人の写真は先に確かめる。版 22 までに作った部屋は壁の絵も `print` の中にあり、下の手順の `hill.png`（横 5 : 縦 4）で替える（道具は `nothing was changed` と言う）。
 
-1. 自分の子を撮る: `node scripts/snap.mjs /tmp/me <URL> 'hill|instance=<id>&at=12:30|1024x820@1||bare(); go("window","gazeOut"); view(0)'`
-2. `/tmp/scans/print_<id>/` に `hill.png`（壁の絵、横 5 : 縦 4）、`garden.png`（棚の写真、正方形）、`snow.png`（カレンダー、横 5 : 縦 3）として置く。無いものは元の絵のまま
+棚の写真、カレンダー、机のメモは `print` という 1 枚に入っていて、クリーム色の子と桃色の子が描いてある。ほかの部屋もこの 1 枚を使うので、書き換えずに、自分の部屋だけの 1 枚（`print_<id>`）を作る。
+
+1. 自分の子を撮る: `node scripts/snap.mjs /tmp/me <URL> 'garden|instance=<id>&at=12:30|1024x1024@1||bare(); go("window","gazeOut"); view(0)'`
+2. `/tmp/scans/print_<id>/` に `garden.png`（棚の写真、正方形）、`snow.png`（カレンダー、横 5 : 縦 3）として置く。無いものは元の絵のまま
 3. `prep.py /tmp/scans ../../app/textures print_<id>`
 4. 部屋の `pack.json` に `"materials": { "print": { "map": "print_<id>" } }`
 

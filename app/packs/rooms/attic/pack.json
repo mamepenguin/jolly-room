@@ -1,0 +1,105 @@
+{
+ "id": "attic",
+ "extends": "../diorama/pack.json",
+ "glb": "room.glb",
+ "materialsFile": "materials.json",
+ "light": "light/light.json",
+ "places": {"pouf": {"at": [-1.07, 0.38, 1.6], "yawDeg": 105}, "bedEdge": {"at": [1.55, 0.575, -0.9], "yawDeg": -56}},
+ "walk": {
+  "stand": {
+   "table": [0.85, -0.05],
+   "tableSide": [0.7, 0.95],
+   "desk": [1.5, 0.78],
+   "pouf": [-1.4, 1.1],
+   "hobby": [-1.62, 0.9],
+   "bed": [1.08, -1.05],
+   "bedEdge": [1.08, -1.05],
+   "nightstand": [1.1, -1.45],
+   "shelf": [-0.55, -1.45],
+   "door": [-1.72, -1.6],
+   "window": [2.28, 0.28],
+   "rod": null,
+   "photos": [1.12, -1.45]
+  },
+  "tight": ["window", "photos", "nightstand", "shelf", "door", "bed", "desk"],
+  "hub": [0.83, -0.35],
+  "perch": {"bed": {"at": [1.8, 0.54, -1.05], "yaw": -90}},
+  "direct": [
+   ["bed", "bedEdge"],
+   ["bed", "table"],
+   ["table", "door"],
+   ["table", "shelf"],
+   ["door", "shelf"],
+   ["pouf", "hobby"],
+   ["desk", "window"],
+   ["table", "desk"], ["table", "window"], ["table", "tableSide"], ["tableSide", "desk"], ["tableSide", "window"],
+   ["photos", "bed"], ["photos", "bedEdge"], ["nightstand", "bed"], ["nightstand", "bedEdge"], ["photos", "nightstand"],
+   ["door", "bed"], ["door", "bedEdge"], ["door", "photos"], ["door", "nightstand"], ["door", "pouf"], ["door", "hobby"], ["shelf", "bed"], ["shelf", "bedEdge"], ["shelf", "photos"], ["shelf", "nightstand"], ["shelf", "pouf"], ["shelf", "hobby"],
+   ["pouf", "bed"], ["pouf", "bedEdge"], ["pouf", "photos"], ["pouf", "nightstand"], ["hobby", "bed"], ["hobby", "bedEdge"], ["hobby", "photos"], ["hobby", "nightstand"]
+  ],
+  "face": {"photos": 135, "rod": null},
+  "via": {
+   "photos": null, "nightstand": null, "bed": null, "bedEdge": null, "rod": null, "desk": null,
+   "window": [[1.05, 0.28]],
+   "door": [[0.66, -1.15], [-1.15, -1.25]],
+   "shelf": [[0.66, -1.15]],
+   "pouf": [[0.66, -1.15], [-1.17, -1.15], [-1.17, 0.2], [-1.17, 0.75]],
+   "hobby": [[0.66, -1.15], [-1.17, -1.15], [-1.17, 0.2], [-1.17, 0.75]]
+  }
+ },
+ "interior": {"eye": [-0.1, 1.15, 0.1], "lo": [-4.0, 0.0, -2.25], "hi": [2.8, 3.45, 3.9]},
+ "fall": {"shelter": {"lo": [-2.95, -0.4, -2.45], "hi": [3.0, 3.7, 2.4]}},
+ "cutaway": [
+  {
+   "axis": "x",
+   "beyond": 3.05,
+   "nodes": ["Walls_Right", "Window", "Window_Glass", "Prop_bookSill", "Prop_mugSill", "Season_Chime"]
+  },
+  {"axis": "z", "beyond": -2.5, "nodes": ["Walls_Back", "Gable_Glass", "Wall_Painting", "Door", "Corkboard", "Memory_Board"]}
+ ],
+ "props": {
+  "spoon": {"at": [-0.462, 0.567, 0.63]},
+  "cup": {"at": [-0.025, 0.56, 0.647]},
+  "shell": {"on": {"place": "nightstand", "kind": "stand", "offset": [0.2, 0.52, 0.5]}},
+  "book": {"at": [-0.2, 0.561, 0.58]},
+  "mug": {"at": [-0.482, 0.565, 1.097]},
+  "rod": null,
+  "bookSill": {"on": {"place": "window", "kind": "stand", "offset": [0, 0.9, 0.5]}},
+  "mugSill": {"on": {"place": "window", "kind": "stand", "offset": [-0.232, 0.9, 0.48]}}
+ },
+ "framing": {"boxes": {"breakfast": [[-1.0, 0, -0.6], [2.6, 2, 1.1]]}},
+ "keepsakes": {"board": {"at": [-0.52, 0.9, -1.8]}},
+ "photos": {"board": {"at": [2.08, 1.62, -2.215]}},
+ "worn": {"Prop_Guitar": {"at": [-0.03, 0.32, 0.462], "rot": [-6, 2, 24], "solid": [{"at": [0, 0, 0], "half": [0.2, 0.13, 0.04]}, {"at": [0.33, 0, 0.03], "half": [0.16, 0.03, 0.016]}]}},
+ "decorations": {"daisies": null},
+ "ground": {
+  "y": -0.42, "rise": 0.17,
+  "rects": [[-2.86, -2.43, 2.98, 2.51]],
+  "walls": [["x", 2.88, -2.41, 2.51, 1.75], ["z", -2.33, -2.86, 2.98, 2.6], ["x", -2.84, -2.41, 2.49, 0], ["z", 2.49, -2.84, 2.98, 0]],
+  "path": [[-1.66, -2.57], [-2.25, -3.75], [-3.9, -4.15], [-5.6, -3.1], [-7.0, -1.1], [-9.8, 1.6]],
+  "trees": {"at": [[-5.9, -4.4, 2.7, 23], [8.4, 0.1, 2.5, 126]]},
+  "shrubs": {"at": [[-6.17, -0.82, 0.75, 0], [5.37, 2.4, 0.7, 57], [5.68, 3.4, 0.52, 172], [-4.96, 4.0, 0.5, 210], [0.05, 6.1, 0.46, 300]]},
+  "hide": []
+ },
+ "snowCover": {"from": 0.35, "season": {"winter": 0.4}, "show": [], "hide": []},
+ "mist": null,
+ "targets": {"calendar": null, "clock": null, "plant": null},
+ "words": {"guitar": "ウクレレ", "strum": "ぽろりん"},
+ "targetsLabel": {"corner": "柱時計", "hobby": "イーゼル", "lean": "ウクレレ", "pouf": "座布団", "calendar": null, "clock": null, "plant": null},
+ "roles": {
+  "places": {
+   "rod": null,
+   "bed": {"close": {"lie": {"azimuthDeg": -10, "elevationDeg": 44}}, "closeFor": {"sleep": {"azimuthDeg": -10, "elevationDeg": 44}}},
+   "bedEdge": {"arms": {"guitar": {"armL.lift": 0.83, "armL.out": {"base": -0.25, "waves": [[0.03, 1.1, 0.4]]}, "elbowL.bend": 0.79, "elbowL.in": {"base": 0.43, "waves": [[0.05, 1.1, 0.4]]}, "armR.lift": {"base": 1.04, "waves": [[0.04, 3.2, 0]]}, "armR.out": -0.57, "elbowR.bend": {"base": 0.0, "waves": [[0.12, 3.2, 0.3]]}, "elbowR.in": 0.32}}},
+   "pouf": {"name": "テーブル脇のクッション", "seat": ["drink", "rest"], "close": {"seat": {"azimuthDeg": -60, "elevationDeg": 14}}},
+   "hobby": {"name": "イーゼル", "stand": ["hobby"], "arms": null, "close": {"stand": {"azimuthDeg": -32, "elevationDeg": 12}}}
+  },
+  "props": {"rod": null, "mug": {"can": ["drink"], "near": ["pouf"]}}
+ },
+ "touch": [
+  {"at": [-0.2, 0.53, 0.95], "half": [0.49, 0.034, 0.49], "round": 0.49},
+  {"at": [2.42, 0.72, 1.567], "half": [0.38, 0.02, 0.8]},
+  {"at": [-0.685, 0.55, -0.12], "half": [0.026, 0.03, 0.2], "round": 0.025},
+  {"at": [0.285, 0.55, -0.12], "half": [0.026, 0.03, 0.2], "round": 0.025}
+ ]
+}

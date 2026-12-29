@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { overlay, presetUnder } from '../app/js/core/overlay.js';
+import { fillPeople } from '../app/js/core/people.js';
 import { fitPreset } from '../app/js/core/preset.js';
 import { readPack } from '../scripts/packs.mjs';
 
@@ -96,6 +97,8 @@ Object.assign(slips, {
   'a mood for an event there is not': [{ moods: { eventBuffs: { petted: 'petted' } } }, 'petted'],
   'a face with a part there is not': [{ moods: { moods: { happy: { expr: { 'mouth.smile': 0.5 } } } } }, 'mouth.smile'],
   'a loop as the answer to a tap': [{ 'activities+': [{ id: 'window', 'ways+': [{ ...WAY, tap: { clip: 'gazeOut', lines: ['a'] } }] }] }, 'tap.clip', 'gazeOut'],
+  'a loop as the answer to petting': [{ 'activities+': [{ id: 'window', 'ways+': [{ ...WAY, tap: { pet: 'gazeOut', lines: ['a'] } }] }] }, 'tap.pet', 'gazeOut'],
+  'an answer to petting there is not': [{ 'activities+': [{ id: 'window', 'ways+': [{ ...WAY, tap: { pet: 'nodd', lines: ['a'] } }] }] }, 'tap.pet', 'nodd'],
   'a thing carried off that is not held': [{ motion: { errands: { teaWindow: { carry: 'spoon' } } } }, 'teaWindow', 'holdCup'],
   'a book carried in one hand': [{ motion: { errands: { teaWindow: { carry: 'book' } } } }, 'teaWindow.carry'],
   'a book put away by a clip that does not': [{ motion: { errands: { readWindow: { stow: 'turnPage' } } } }, 'readWindow.stow', 'turnPage'],
@@ -145,6 +148,7 @@ const made = {
 const PEOPLE = { people: [{ id: 'user', call: 'みどりさん' }] };
 const told = (lines, more) => ({ id: 'a', date: '2026-01-01', text: 't', lines, ...more });
 const said = (line) => ({ reactions: { 'character+': [{ id: 'read', 'lines+': [line] }] } });
+good['a word of one\'s own in a line'] = { words: { top: 'こま' }, ...said('{top}を回す') };
 good['how often older memories come up'] = { memories: { old: 0.5, keep: 2 } };
 Object.assign(slips, {
   'a share of older memories over one': [{ memories: { old: 1.5 } }, 'memories.old'],
@@ -239,9 +243,18 @@ const jobs = [
   const { packs } = JSON.parse(fs.readFileSync(path.join(ROOT, 'app/instances/jolly.json'), 'utf8')), at = (k) => readPack(path.resolve(ROOT, 'app/instances', packs[k]));
   const character = at('character'), behavior = at('behavior'), { bends, ...stiff } = character.rig, zones = Object.keys(bends).filter((k) => k !== 'arms');
   const fit = (rig) => fitPreset({ behavior, character: { ...character, rig }, room: at('room') }).behavior.motion.clips;
-  // a clip with "stow" only takes back the lean of the pose it starts from
-  const bending = Object.entries(behavior.motion.clips).filter(([, c]) => !c.stow && Object.keys(c.tracks).some((k) => zones.includes(k.split('.')[0]))).map(([n]) => n), now = fit(stiff);
+  // a clip with "stow" only takes back the lean of the pose it starts from, and on the way the body is the walk's: there only the face is left
+  const going = behavior.motion.going.pick.map(([n]) => n);
+  const bending = Object.entries(behavior.motion.clips).filter(([n, c]) => !c.stow && !going.includes(n) && Object.keys(c.tracks).some((k) => zones.includes(k.split('.')[0]))).map(([n]) => n), now = fit(stiff);
   check('a body that cannot bend still tilts, nods and reads', bending.length > 2 && bending.every((n) => Object.keys(now[n].tracks).some((k) => k.startsWith('body.'))) && now.read.tracks['book.pitch'].length === 6, bending.filter((n) => !Object.keys(now[n].tracks).some((k) => k.startsWith('body.'))).join());
+  const alive = Object.entries(behavior.motion.clips).filter(([, c]) => c.alive), stirs = (c) => Object.keys(c.alive).some((k) => zones.includes(k.split('.')[0]));
+  check('one that cannot bend holds a thing without what its trunk would do meanwhile', alive.length > 2 && alive.some(([, c]) => stirs(c)) && !alive.some(([n]) => stirs(now[n])), alive.map(([n]) => n).join());
+  check('on the way it looks about with the face alone', going.length > 2 && going.every((n) => !Object.keys(now[n].tracks).some((k) => k.startsWith('body.')) && Object.keys(now[n].tracks).some((k) => /^(gaze|eyes|mouth)/.test(k))), going.join());
+  // on a stiff body, a lean of one's own in a clip of the kit's: one with "unbent" and one without
+  const leaning = (n, tracks) => { const own = { motion: { clips: { [n]: { tracks } } } }; return fitPreset({ behavior: presetUnder(behavior, own, overlay(behavior, own)), character: { ...character, rig: stiff }, room: at('room') }).behavior.motion.clips[n].tracks['body.pitch']; };
+  const mine = [[0, 0], [1, -0.25], [2, 0]];
+  for (const n of ['nod', 'lookUp']) check(`a lean of one's own in ${n} stays as it is written`, JSON.stringify(leaning(n, { 'body.pitch': mine })) === JSON.stringify(mine), leaning(n, { 'body.pitch': mine }));
+  check('and one taken out stays out', leaning('lookUp', { 'body.pitch': null }) === undefined, leaning('lookUp', { 'body.pitch': null }));
   // arms measured for another body bring the hand to a face that stays where it was
   const arm = [[0, 1], [1, 1.1], [3, 1]], kit = behavior.preset.motion.clips.bite.tracks, leans = (c) => Object.keys(c.tracks).some((k) => zones.includes(k.split('.')[0]));
   const biting = (tracks) => {
@@ -267,6 +280,11 @@ const jobs = [
   const gone = day({ 'activities-': ['outing'], outings: null });
   check('the taps go also where the walk was taken out with the outing', !gone.outings && taps(gone) === '0,0', taps(gone));
   check('a walk written in a pack of one\'s own is not left out', Boolean(day({ 'activities-': ['outing'], outings: { minutes: 5 } }).outings), '');
+}
+{
+  const line = '{guitar}を弾く。{strum}', behavior = { id: 'd', words: { guitar: 'ギター', strum: 'ぽろろん' }, lines: [line] };
+  const says = (room) => fillPeople({ behavior, room: { id: 'r', ...room } }).packs.behavior.lines[0];
+  check('a word of the day is filled in, and the room has its own for what stands there', says({}) === 'ギターを弾く。ぽろろん' && says({ words: { guitar: '三味線', strum: 'べべん' } }) === '三味線を弾く。べべん', `${says({})} ${says({ words: { guitar: '三味線' } })}`);
 }
 // verify_memory, in a copy of the app: a change of "people" alone must not leave the day with a name nobody has
 {

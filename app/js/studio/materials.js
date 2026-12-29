@@ -657,7 +657,7 @@ export class MaterialLibrary {
   #spot() {
     return new THREE.ShaderMaterial({
       vertexShader: VERTEX, uniforms: { ...this.shared, uvScale: { value: 1 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
-      fragmentShader: `varying vec2 vUv0; varying vec3 vW, vN, vC0, vC1, vC2, vC3, vC4, vC5; void main() { vec3 e = max(max(max(vC0, vC1), max(vC2, vC3)), max(vC4, vC5)); gl_FragColor = vec4(e * 0.9 + 0.12, (1.0 - smoothstep(0.35, 1.0, vUv0.x)) * smoothstep(0.12, 0.40, dot(normalize(vN), normalize(cameraPosition - vW)))); }`,
+      fragmentShader: `varying vec2 vUv0; varying vec3 vW, vN, vC0, vC1, vC2, vC3, vC4, vC5; void main() { vec3 e = max(max(max(vC0, vC1), max(vC2, vC3)), max(vC4, vC5)); gl_FragColor = vec4(e * 0.9 + 0.12, 0.65 * (1.0 - smoothstep(0.1, 1.0, vUv0.x)) * smoothstep(0.12, 0.40, dot(normalize(vN), normalize(cameraPosition - vW)))); }`,
     });
   }
 

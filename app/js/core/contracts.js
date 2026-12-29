@@ -35,7 +35,8 @@ export function checkContracts({ instance: I, character: CP, room: RP, behavior:
     if (a.arrive) lineList(a.arrive.lines, `${at}.arrive.lines`);
     if (a.tap) {
       lineList(a.tap.lines, `${at}.tap.lines`);
-      for (const c of [a.tap.clip ?? []].flat()) if (!BP.motion.clips[c]) throw new Error(`${at}.tap.clip "${c}" is not a clip of the behaviour pack`);
+      for (const k of ['clip', 'pet']) for (const c of [a.tap[k] ?? []].flat()) if (!BP.motion.clips[c]) throw new Error(`${at}.tap.${k} "${c}" is not a clip of the behaviour pack`);
+      for (const c of [a.tap.pet ?? []].flat()) if (BP.motion.clips[c].loop) throw new Error(`${at}.tap.pet "${c}" is a loop; an answer needs a length`);
     }
     for (const k of Object.keys(a.effects)) if (!needs.includes(k)) throw new Error(`${at}.effects.${k} is not a need of day.needs`);
   }

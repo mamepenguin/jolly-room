@@ -55,11 +55,11 @@ def write(path, data):
     return len(data)
 
 
-def stale(d, layers, layout, pieces):
+def stale(d, layers, layout, pieces, standing):
     """What was not baked, or baked on other shapes than those that were exported."""
     p = f'{SRC}/{d}/marks.json'
     marks = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
-    return [f'{d}: {n}' for n in layers if n not in marks or marks[n]['layout'] != layout or marks[n]['pieces'] != pieces], {marks[n]['spp'] for n in layers if n in marks}
+    return [f'{d}: {n}' for n in layers if n not in marks or marks[n]['layout'] != layout or marks[n]['pieces'] != pieces or marks[n].get('standing', {}) != standing], {marks[n]['spp'] for n in layers if n in marks}
 
 
 def bare(job):
@@ -106,13 +106,13 @@ if __name__ == '__main__':
     mp = f'{DST}/index.json'
     old = json.load(open(mp, encoding='utf-8')) if os.path.exists(mp) else {}
     layers, low = shapes['layers'], shapes['roomFrom']
-    suns = shapes['suns']
+    suns, standing = shapes['suns'], shapes.get('standing', {})
     todo = [(k, p, s['at'], low, layers, suns, m.get('shade', False)) for k, s in shapes['slots'].items() for p, m in s['pieces'].items() if not m.get('empty') and (not ONLY or f'{k}={p}' in ONLY)]
-    checks = [stale('none', layers, shapes['layout'], {})] + [stale(f'{k}={p}', layers, shapes['layout'], {f'{k}={p}': shapes['slots'][k]['pieces'][p]['layout']}) for k, p, *_ in todo]
+    checks = [stale('none', layers, shapes['layout'], {}, standing)] + [stale(f'{k}={p}', layers, shapes['layout'], {f'{k}={p}': shapes['slots'][k]['pieces'][p]['layout']}, standing) for k, p, *_ in todo]
     if old and ONLY and old['layout'] != shapes['layout']:
         raise SystemExit('the room is laid out anew: every piece has to be baked and packed again, not only ' + ', '.join(ONLY))
     if wrong := [w for c, _ in checks for w in c]:
-        raise SystemExit('not baked on the shapes that were exported (studio.py bake --set ...):\n  ' + '\n  '.join(wrong))
+        raise SystemExit('not baked on the shapes that were exported (studio.py bake --set ...' + (f'; where only {", ".join(standing)} moved, with --only' if standing else '') + '):\n  ' + '\n  '.join(wrong))
     if len(spp := set().union(*(s for _, s in checks))) > 1:
         raise SystemExit(f'baked with different numbers of samples, whose grain does not cancel: {sorted(spp)}')
     with ProcessPoolExecutor(4) as ex:

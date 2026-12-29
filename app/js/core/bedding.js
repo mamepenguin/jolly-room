@@ -67,7 +67,7 @@ export function makeBedding({ quilt, walking, foot, character }) {
       beside = clamp(beside + (by ? dt / 0.45 : -dt / STAGES.make.grab));
       if (!beside) return;
       const on = sm(0, 1, beside), add = (c, v) => { ch[c] = (ch[c] ?? 0) + v * on; };
-      for (const l of arms) { const a = l.split('.')[0], e = a.replace('arm', 'elbow'); add(l, 0.55); add(`${a}.out`, -0.4); add(`${e}.bend`, 0.7); add(`${e}.in`, 0.9); }
+      for (const l of arms) { const a = l.split('.')[0], e = a.replace('arm', 'elbow'); add(l, 0.55); add(`${a}.out`, -0.47); add(`${e}.bend`, 0.7); add(`${e}.in`, 0.9); }
     },
     /** Lays the move on the channels: arms, feet: the lift and leg channels, [left, right]; legs: rad its pose has them at. */
     pose(stage, t, ch, arms, feet, legs) {

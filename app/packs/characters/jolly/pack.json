@@ -110,10 +110,11 @@
   "gaze": [0.014, 0.009],
   "mouth": "Mouth",
   "mouthOpen": 2.6,
+  "mouthSad": [0.66, 0.45],
   "head": "Head_Top",
   "pivots": { "seat": "Seat", "stand": "Feet", "lie": "Chest" },
   "walk": { "legs": ["legL.swing", "legR.swing"], "arms": ["armL.lift", "armR.lift"] },
-  "twitch": ["armL.lift", "armR.lift"],
+  "twitch": [],
   "hands": { "L": { "anchor": "Hand_L", "offset": [-0.03, 0, 0.05] }, "R": { "anchor": "Hand_R", "offset": [0.03, 0, 0.05] } },
   "absent": ["earL.flick", "earL.fold", "earR.flick", "earR.fold"]
  },

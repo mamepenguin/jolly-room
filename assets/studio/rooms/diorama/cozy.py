@@ -93,32 +93,6 @@ def guitar(b, m):
         put(tube([Vector((-0.084, -d - 0.0130, z2)), Vector((0.463, -d - 0.0095, z)), pegs[order[k]]], 0.0007 + 0.00012 * k, 4, cap=False), 'guitar_string', lm=0.2)
 
 
-def guitar_rest():
-    """In its stand at the foot of the bed."""
-    b = Builder('Prop_Guitar_Rest', (1.70, 0.455, 0), lm=0.8, default_visible=True)
-    lean = Matrix.Translation((0, 0, 0.192 * GUITAR)) @ Matrix.Rotation(math.radians(-14), 4, 'X') @ Matrix.Rotation(math.radians(4), 4, 'Y') @ Matrix.Rotation(math.radians(-90), 4, 'Y')
-    guitar(b, lean)
-    floor_shade(b, 0.50)
-    # the stand: a post behind the back, two feet to the front with a cradle, one to the rear
-    w = 'wood_dark'
-    hub = Vector((0.0, 0.118, 0.300))
-    for s in (-1, 1):
-        b.add(tube(smooth_path([hub, (s * 0.075, 0.070, 0.155), (s * 0.135, -0.055, 0.010)], 5), 0.0085, 10), w, lm=0.6)
-        b.add(tube(smooth_path([(s * 0.100, 0.016, 0.082), (s * 0.100, -0.030, 0.062), (s * 0.100, -0.072, 0.058), (s * 0.100, -0.084, 0.082)], 4), 0.0065, 10), w, lm=0.4)
-        b.add(tube([(s * 0.100, -0.020, 0.0665), (s * 0.100, -0.066, 0.0600)], 0.0098, 10), 'plastic_black', lm=0.3)
-    b.add(tube(smooth_path([hub, (0, 0.140, 0.170), (0, 0.190, 0.010)], 5), 0.0085, 10), w, lm=0.6)
-    b.add(tube([hub, (0, 0.128, 0.42)], 0.0075, 10), w, lm=0.6)
-    b.add(tube([(-0.055, 0.112, 0.42), (0.055, 0.112, 0.42)], 0.0105, 10), 'plastic_black', lm=0.4)
-    return b
-
-
-def guitar_played():
-    """In the player's frame: origin at the middle of the body, neck to the player's left."""
-    b = Builder('Prop_Guitar', lm=0, default_visible=False)
-    guitar(b, Matrix.Identity(4))
-    return b
-
-
 def fringe(b, pts, out, length, mat, seed=1, gap=0.026):
     """Knotted tassels along pts; out(i) is the way they leave the cloth."""
     rnd = random.Random(seed)
@@ -279,8 +253,8 @@ def blanket_worn():
 
 
 def notebook():
-    """Open on the desk, a pencil in the fold."""
-    b = Builder('Prop_Notebook', (1.600, -1.49, 0.0), -90, lm=0.7, default_visible=False)
+    """Open on the desk beside the keyboard, over the end of the ruler, a pencil in the fold."""
+    b = Builder('Prop_Notebook', (1.685, -1.915, 0.0035), -110, lm=0.7, default_visible=False, marked=(1.600, -1.49, 0.0, 0, 0, math.radians(-90)))
     z = 0.74
     b.add(pad(0.262, 0.182, 0.007, 0.003, 4).at(0, 0, z), 'notebook_cover')
     for s in (-1, 1):
@@ -300,5 +274,5 @@ def notebook():
     b.add(tube([(0.004, 0.088, z + 0.010), (0.003, 0.02, z + 0.0125), (0.006, -0.085, z + 0.0115), (0.012, -0.112, z + 0.0015)], 0.0016, 5), 'ribbon_red', lm=0.2)
     m = Matrix.Translation((0.070, -0.022, z + 0.0225)) @ Matrix.Rotation(math.radians(38), 4, 'Z') @ Matrix.Rotation(math.radians(90), 4, 'Y')
     b.add(tube([(0, 0, -0.062), (0, 0, 0.050)], 0.0036, 6).xf(m), 'pencil', lm=0.3)
-    b.add(lathe([(0.0036, 0.0), (0.0009, 0.013), (0, 0.016)], 8).at(z=0.050).xf(m), 'guitar_top', lm=0.2)
+    b.add(lathe([(0.0036, 0.0), (0.0009, 0.013), (0, 0.016)], 8).at(z=0.050).xf(m), 'pencil_wood', lm=0.2)
     return b

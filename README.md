@@ -52,7 +52,7 @@ AI エージェント（Claude Code など）でこのフォルダーを開き�
 | 変えたいもの | 見本 | 変え方 | 要るもの |
 |---|---|---|---|
 | 毛、家具、壁の色 | `app/packs/characters/mint` `app/packs/rooms/mint` | JSON を数行 | なし |
-| 椅子、本棚、机、ベッドを別の物に | `app/packs/furniture/diorama` | コマンド 1 つ（`scripts/furnish.py`） | Python |
+| 部屋（木の部屋、屋根裏、ロフト、ガラスの部屋）と、色、家具 | `app/packs/furniture` | コマンド 1 つ（`scripts/pick_room.py`） | Python |
 | 名前 | `app/instances/mint.json` | JSON を数行 | なし |
 | 起きる時刻、好きなこと、セリフ | `app/packs/behaviors/late-riser` | JSON | なし |
 | 日記と写真、記念の品 | `app/packs/memories/sample-diary` | JSON と写真 | なし |

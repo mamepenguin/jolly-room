@@ -71,17 +71,17 @@ export async function loadCharacter(pack) {
   if (bends) {
     limbs.bendY = perLimb((_, i) => (arm(i) ? bends.arms : limbs.limbFrom.value[i].y));
     Object.assign(limbs, bends.uniforms);
-    const top = new THREE.Group(), arms = new THREE.Group();
-    top.name = 'Bend_Top'; arms.name = 'Bend_Arms';
+    const top = new THREE.Group(), arms = ['L', 'R'].map(() => new THREE.Group());
+    top.name = 'Bend_Top'; arms.forEach((o, i) => { o.name = `Bend_Arm_${'LR'[i]}`; });
     const carried = (o) => match.eyes.test(o.name) || match.eyeHighlights.test(o.name) || o.name === pack.rig.mouth || o.name.startsWith(names.accessoryPrefix)
       || /^Ear_/.test(o.name) || (o.name.startsWith(names.anchorPrefix) && o.position.y >= bends.top);
     for (const o of [...root.children]) {
-      if (/^Joint_Arm_/.test(o.name)) arms.add(o);
+      if (/^Joint_Arm_/.test(o.name)) arms['LR'.indexOf(o.name.at(-1))].add(o);
       else if (carried(o)) top.add(o);
     }
-    root.add(top, arms);
+    root.add(top, ...arms);
     root.updateMatrixWorld(true);
-    nodes = [[top, bends.top], [arms, bends.arms]];
+    nodes = [[top, bends.top], ...arms.map((o) => [o, bends.arms])];
   }
   const own = new THREE.Matrix4(), far = new THREE.Vector3(), m = new THREE.Matrix4();
   // from the root's frame to the frame of the bent trunk each joint hangs on
@@ -166,18 +166,24 @@ export async function loadCharacter(pack) {
     return lib.loaded();
   }
 
+  let worn = new Set(Object.keys(accessories).filter((n) => accessories[n].visible));
   /** Lays the pile flat where something worn presses on it: fur.pressedBy.<name>, [[x, y, z, radius], ...] at most four worn at a time, a rod with its other end behind: [..., x, y, z]. */
   function flatten() {
-    const flat = Object.keys(accessories).filter((n) => accessories[n].visible).flatMap((n) => pack.fur.pressedBy?.[n] ?? []);
+    const flat = [...worn].flatMap((n) => pack.fur.pressedBy?.[n] ?? []);
     for (const { uniforms: u } of coats) u.press.value.forEach((v, i) => {
       const [x, y, z, r, ...to] = flat[i] ?? [0, 0, 0, 0];
       v.set(x, y, z, r); u.pressTo.value[i].set(...(to.length ? to : [x, y, z]));
     });
   }
 
-  /** Bends the trunk: { <zone of rig.bends>: { pitch, roll, yaw } } in rad. */
-  function bend(angles) {
+  /** Bends the trunk: { <zone of rig.bends>: { pitch, roll, yaw } } in rad; `rides`: 0-1, how far each arm (left, right) goes with the top of it. */
+  function bend(angles, rides = [0, 0]) {
     bends.set(angles);
+    rides.forEach((ride, side) => {
+      const y = THREE.MathUtils.lerp(bends.arms, bends.top, ride);
+      nodes[1 + side][1] = y;
+      JOINTS.forEach((name, i) => { if (arm(i) && name.endsWith('LR'[side])) limbs.bendY.value[i] = y; });
+    });
     for (const [node, y] of nodes) bends.frame(y, m).decompose(node.position, node.quaternion, node.scale);
     unbent.forEach((u, i) => bends.frame(limbs.bendY.value[i], u).invert());
   }
@@ -185,8 +191,13 @@ export async function loadCharacter(pack) {
   const p = new THREE.Vector3();
   return {
     root, anchors, accessories, pack, match, light, bones,
-    ...(bends && { bend, straighten: bends.straighten, shoulders: nodes[1][0] }),
-    setAccessories(on) { for (const [name, node] of Object.entries(accessories)) node.visible = Boolean(on[name]); flatten(); },
+    ...(bends && { bend, straighten: bends.straighten, shoulders: { L: nodes[1][0], R: nodes[2][0] } }),
+    /** What is worn, by name; `put(node, on)` shows or hides each. */
+    setAccessories(on, put = (node, is) => { node.visible = is; }) {
+      worn = new Set(Object.keys(accessories).filter((n) => on[n]));
+      for (const [name, node] of Object.entries(accessories)) put(node, worn.has(name));
+      flatten();
+    },
     setLook() {},
     /** While `o` is worn the arms lie over it: how much nearer than they are they are drawn (m, left and right). */
     layArmsOver(o, [L, R]) { under.push([o, L, R]); },

@@ -245,6 +245,86 @@
   "normal": true,
   "size": 0.6
  },
+ "picture_cypresses": {
+  "alpha": false,
+  "mean": [
+   0.22,
+   0.247,
+   0.202
+  ],
+  "normal": false,
+  "size": 1
+ },
+ "picture_harvesters": {
+  "alpha": false,
+  "mean": [
+   0.3191,
+   0.2038,
+   0.1133
+  ],
+  "normal": false,
+  "size": 1
+ },
+ "picture_hill": {
+  "alpha": false,
+  "mean": [
+   0.5046,
+   0.6157,
+   0.5493
+  ],
+  "normal": false,
+  "size": 1
+ },
+ "picture_leaves": {
+  "alpha": false,
+  "mean": [
+   0.8295,
+   0.7915,
+   0.677
+  ],
+  "normal": false,
+  "size": 1
+ },
+ "picture_moon": {
+  "alpha": false,
+  "mean": [
+   0.0804,
+   0.1073,
+   0.1625
+  ],
+  "normal": false,
+  "size": 1
+ },
+ "picture_shapes": {
+  "alpha": false,
+  "mean": [
+   0.7027,
+   0.5449,
+   0.3999
+  ],
+  "normal": false,
+  "size": 1
+ },
+ "picture_wave": {
+  "alpha": false,
+  "mean": [
+   0.6577,
+   0.6274,
+   0.5176
+  ],
+  "normal": false,
+  "size": 1
+ },
+ "picture_whale": {
+  "alpha": false,
+  "mean": [
+   0.0483,
+   0.1227,
+   0.1864
+  ],
+  "normal": false,
+  "size": 1
+ },
  "print": {
   "alpha": false,
   "half": true,

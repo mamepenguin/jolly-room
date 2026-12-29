@@ -21,7 +21,7 @@
    "earL": { "node": "Ear_L", "axes": { "flick": ["z", -1, -0.3, 0.35], "fold": ["x", 1, -0.25, 0.35] } },
    "earR": { "node": "Ear_R", "axes": { "flick": ["z", 1, -0.3, 0.35], "fold": ["x", 1, -0.25, 0.35] } }
   },
-  "twitch": ["earL.flick", "earR.flick", "armL.lift", "armR.lift"],
+  "twitch": ["earL.flick", "earR.flick"],
   "absent": null
  },
  "adapt": 0.4

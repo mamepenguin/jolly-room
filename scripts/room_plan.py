@@ -149,7 +149,7 @@ def main(room, out, inst=None):
         floor = hi[1] < 0.02 and name.startswith('Floor')
         if hi[1] < 0.0 or lo[1] > 1.9 or (hi[0] - lo[0]) * (hi[2] - lo[2]) > 40 or not floor and hi[1] < 0.02:
             continue
-        stands = name not in walls and hi[1] > 0.14 and not name.startswith('Prop_')
+        stands = name not in walls and hi[1] > 0.14 and (not name.startswith('Prop_') or lo[1] < 0.02)
         sat = any(lo[0] < x < hi[0] and lo[2] < z < hi[2] and lo[1] < y < hi[1] + 0.15 for x, y, z in seats)
         if stands:
             stood.append((name, t.reshape(-1, 3)))

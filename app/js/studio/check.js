@@ -63,7 +63,7 @@ export function checkRoom(pack, room) {
     if (S.drawn !== 'out' && S.drawn !== 'seat') bad(`${where}.drawn is "out" or "seat"`);
     if (S.outDeg !== undefined && !Number.isFinite(S.outDeg)) bad(`${where}.outDeg is a number of degrees`);
     const off = Math.hypot(origin[0] - seat[0], origin[1] - seat[1]);
-    if (off > SWIVEL_OFF) bad(`${where}: the origin of ${S.node} is ${off.toFixed(2)} m from under the seat; it turns about its origin`);
+    if (off > SWIVEL_OFF) bad(`${where}: the origin of ${S.node} is ${off.toFixed(2)} m from under the anchor of the seat; it turns about its origin`);
   }
   for (const n of [...(pack.snowCover?.show ?? []), ...(pack.snowCover?.hide ?? [])]) if (!nodes.has(n)) bad(`snowCover names ${n}, not in the GLB`);
   (pack.cutaway ?? []).forEach((c, i) => { for (const n of c.nodes) if (!nodes.has(n)) bad(`cutaway[${i}] names ${n}, not in the GLB or the props`); });

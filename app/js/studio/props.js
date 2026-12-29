@@ -7,6 +7,7 @@
 //     return { object, parts?: { name: (0-1) => void }, tick?: () => void, steam?: [x, y, z] }; } };
 // A material is a name of materials.json or an inline spec of the same form.
 import * as THREE from 'three';
+import { makeBook } from './book.js';
 import { ownBox } from './contact.js';
 
 const deg = (v) => v.map(THREE.MathUtils.degToRad);
@@ -108,43 +109,7 @@ export const SHAPES = {
     return { object: g };
   },
 
-  // the spine along z at x = 0: the left half on x < 0; the right half lies on it (open 0) or beside
-  // it (open 1); page 0..1 turns one leaf across
-  book(P, m) {
-    const [w, d, t] = P.size;
-    const cover = m(P.cover), paper = m({ ...P.paper, twoSided: true });
-    const g = new THREE.Group();
-    const half = (s, name) => {
-      const h = new THREE.Group(); h.name = name;
-      const c = mesh(roundBox(w, 0.004, d, 0.0016, 2), cover, `${name}_Cover`); c.position.set(s * w / 2, 0.002, 0);
-      const pg = new THREE.BoxGeometry(w - 0.008, t - 0.004, d - 0.012, 12, 1, 1);
-      const pp = pg.attributes.position;
-      // the block swells towards the gutter, as an open book's pages do
-      for (let i = 0; i < pp.count; i++) if (pp.getY(i) > 0) { const u = (s * pp.getX(i) + (w - 0.008) / 2) / (w - 0.008); pp.setY(i, pp.getY(i) + 0.007 * Math.sin(Math.min(1, u * 2.4) * Math.PI) * (u < 0.42 ? 1 : 0)); }
-      pg.computeVertexNormals();
-      const p = mesh(pg, paper, `${name}_Pages`); p.position.set(s * (w / 2 - 0.002), 0.004 + (t - 0.004) / 2, 0);
-      h.add(c, p);
-      return h;
-    };
-    const hinge = new THREE.Group(); hinge.name = 'Book_Hinge'; hinge.add(half(1, 'Book_Right'));
-    const leaf = new THREE.Group(); leaf.name = 'Book_Leaf'; leaf.position.y = t + 0.001;
-    const sg = new THREE.PlaneGeometry(w - 0.01, d - 0.014, 14, 1); sg.rotateX(-Math.PI / 2); sg.translate((w - 0.01) / 2, 0, 0);
-    const sheet = mesh(sg, paper, 'Book_Sheet'); sheet.userData.thin = true; leaf.add(sheet);
-    const rest = sg.attributes.position.array.slice();
-    g.add(half(-1, 'Book_Left'), hinge, leaf);
-    let open = 0, page = 0;
-    const pose = () => {
-      hinge.rotation.z = Math.PI * (1 - open); hinge.position.y = (1 - open) * 2 * t;
-      leaf.visible = open > 0.6;
-      leaf.rotation.z = Math.PI * page;
-      const p = sg.attributes.position, k = Math.sin(Math.PI * page) * 0.22;
-      for (let i = 0; i < p.count; i++) { const x = rest[i * 3] / w; p.setY(i, rest[i * 3 + 1] - k * w * x * x); }
-      p.needsUpdate = true;
-    };
-    pose();
-    const clamp01 = (v) => Math.min(1, Math.max(0, v));
-    return { object: g, parts: { open: (v) => { open = clamp01(v); pose(); }, page: (v) => { page = clamp01(v); pose(); } } };
-  },
+  book: (P, m) => makeBook(P, m, { mesh, roundBox }),
 
   // along +y from its butt; the line and its float hang plumb from the tip whatever the rod's angle
   rod(P, m) {
@@ -287,6 +252,13 @@ export function buildProps(pack, { root, scene, lib, frameOf, own = {} }) {
   const material = (s) => {
     const key = typeof s === 'string' ? s : JSON.stringify(s);
     if (!seen.has(key)) seen.set(key, typeof s === 'string' ? lib.get(s, false) : lib.surface(s, false));
+    return seen.get(key);
+  };
+  // a picture drawn the first time it is asked for, in the colour of `s`
+  material.drawn = (name, draw, s) => {
+    if (!seen.has(draw)) seen.set(draw, draw());
+    const key = `${name}|${JSON.stringify(s)}`;
+    if (!seen.has(key)) { const m = lib.picture(seen.get(draw), s); m.uniforms.mapGain.value.copy(m.uniforms.color.value); seen.set(key, m); }
     return seen.get(key);
   };
   for (const [name, P] of Object.entries(pack.props ?? {})) {

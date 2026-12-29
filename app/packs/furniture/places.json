@@ -1,9 +1,10 @@
 {
+ "like": { "plaster": "wallpaper", "linen_mustard": "linen_curtain", "cabinet": "paint_white" },
  "follow": { "floor_shade": "floor" },
  "places": {
   "wall": {
    "name": "壁",
-   "materials": ["wallpaper"],
+   "materials": ["wallpaper", "plaster"],
    "surfaces": {
     "stripe": { "name": "壁紙", "map": "wallpaper", "size": 0.62, "spec": null, "sheen": null, "normal": 0.8, "rough": 0.95 },
     "paint": { "name": "塗り壁", "map": "paint", "size": null, "spec": null, "sheen": null, "normal": 0.6, "rough": 0.95 },
@@ -16,6 +17,14 @@
    "surfaces": {
     "wood": { "name": "木", "map": "veneer", "size": null, "spec": null, "sheen": null, "normal": 0.5, "rough": 0.7 },
     "paint": { "name": "塗装", "map": "paint", "size": null, "spec": null, "sheen": null, "normal": 0.25, "rough": 0.7 }
+   }
+  },
+  "door": {
+   "name": "ドア",
+   "materials": ["wood_door"],
+   "surfaces": {
+    "wood": { "name": "木目", "map": "veneer", "size": null, "spec": null, "sheen": null, "normal": 0.7, "rough": 0.6 },
+    "paint": { "name": "塗装", "map": "paint", "size": null, "spec": 0.35, "sheen": null, "normal": 0.7, "rough": 0.55 }
    }
   },
   "floor": {
@@ -51,8 +60,43 @@
    }
   },
   "rug": { "name": "ラグ", "materials": ["rug"], "surfaces": {} },
+  "rug2": { "name": "ラグの2色目", "materials": ["rug_ring"], "surfaces": {} },
+  "rug3": { "name": "ラグの3色目", "slot": "table", "materials": { "round": ["rug_edge"], "square": ["rug_edge"], "drum": [], "stump": ["rug_edge"] }, "surfaces": {} },
   "quilt": { "name": "布団", "materials": ["duvet_blue"], "surfaces": {} },
-  "curtain": { "name": "カーテン", "materials": ["linen_curtain"], "surfaces": {} },
-  "wood": { "name": "木の家具", "materials": ["wood_oak", "wood_table", "wood_dark"], "surfaces": {} }
+  "curtain": { "name": "カーテン", "materials": ["linen_curtain", "linen_mustard"], "surfaces": {} },
+  "wood": { "name": "木の家具", "materials": ["wood_oak", "wood_table", "wood_dark"], "surfaces": {} },
+  "cushion": {
+   "name": "クッション",
+   "slot": "pouf",
+   "materials": {
+    "knit": ["knit_pouf"], "zabuton": ["zabuton"], "leather": ["pouf_leather"], "beans": ["pouf_beans"], "ottoman": ["pouf_velvet"], "straw": ["pouf_straw"],
+    "mushroom": ["pouf_cap"], "macaron": ["pouf_macaron"], "toys": [], "books": [], "tea": ["tea_lacquer"], "cat": ["cat_bed"], "none": []
+   },
+   "surfaces": {}
+  },
+  "leaning": {
+   "name": "楽器など",
+   "slot": "lean",
+   "materials": {
+    "guitar": ["guitar_top"], "eguitar": ["eguitar_body"], "ukulele": ["uke_body"], "shamisen": ["shamisen_cloth"], "skateboard": ["skate_wheel"], "umbrellas": ["umbrella_a"], "none": []
+   },
+   "swatches": ["#2f5f9a", "#f2ecdc", "#a8322a", "#4f9c98", "#c98f2e", "#1f1f21"],
+   "surfaces": {}
+  },
+  "picture": {
+   "name": "絵",
+   "materials": ["picture"],
+   "hung": true,
+   "surfaces": {
+    "hill": { "name": "丘", "map": "picture_hill" },
+    "shapes": { "name": "かたち", "map": "picture_shapes" },
+    "leaves": { "name": "葉", "map": "picture_leaves" },
+    "moon": { "name": "月と海", "map": "picture_moon" },
+    "whale": { "name": "くじら", "map": "picture_whale" },
+    "wave": { "name": "神奈川沖浪裏", "map": "picture_wave" },
+    "cypresses": { "name": "糸杉のある麦畑", "map": "picture_cypresses" },
+    "harvesters": { "name": "穀物の収穫", "map": "picture_harvesters" }
+   }
+  }
  }
 }

@@ -1,8 +1,10 @@
-// Brings a room made with an earlier kit up to this kit's engine, guides, textures and sample days (app/packs/behaviors). Characters, rooms,
+// Brings a room made with an earlier kit up to this kit's engine, guides, textures and sample days (app/packs/behaviors). Characters,
 // memories, the days of one's own and everything else in it stay; a day of one's own that gives a list whole is made to say only what it
 // changes in the sample below, so that what the kit adds there comes in.
 //   node NEW_KIT/scripts/update_room.mjs PROJECT [--dry] [--over]
 // PROJECT = the folder the room was made in. --dry only says what would be done. Needs only Node.
+// A room of the kit that the project has not comes in whole. One that it has is renewed only if nobody lives in it and nothing in it was
+// changed; else it stays, and looks as it did.
 // It stops, with nothing written, at a file of the kit's that was changed by hand; --over replaces those too.
 // What it replaces is kept in PROJECT/before-update-N. kit/known.json holds the git hash of every such file this kit ever had.
 import { createHash } from 'node:crypto';
@@ -36,7 +38,11 @@ const TABLES = ['app/textures/textures.json', 'app/textures/half/made.json'];
 const both = (was, now) => { const next = { ...JSON.parse(was), ...JSON.parse(now) }; return isDeepStrictEqual(next, JSON.parse(was)) ? was : Buffer.from(`${JSON.stringify(next, null, 1)}\n`); };
 
 const known = JSON.parse(read(KIT, KNOWN)), plan = [], edited = [];
+// known too, but not to be replaced like the engine: the rooms, below, and who lives in them
+const LIVED = /^app\/(packs\/rooms|instances)\//;
+const ROOMS = 'app/packs/rooms/', roomOf = (n) => (n.startsWith(ROOMS) ? n.split('/')[3] : null);
 for (const [n, hashes] of Object.entries(known)) {
+  if (LIVED.test(n)) continue;
   const was = read(TO, n), now = read(KIT, n);
   if (!now && !(was && ENGINE.test(n))) continue;
   if (was && TABLES.includes(n)) { const next = both(was, now); if (next !== was) plan.push({ n, was, next }); continue; }
@@ -70,6 +76,36 @@ function withWords(own, below, then) {
   }
   return mine && !isDeepStrictEqual(out, mine) ? { ...own, reactions: { ...own.reactions, actions: out } } : own;
 }
+// lines of the sample that name the instrument by its word since version 23: one taken out by its old text is still taken out
+const REWORDED = { 'ぽろろん♪': '{strum}♪', '静かな曲、ぽろんって弾こう': '静かな曲、{strum}って弾こう', 'ぽろん、って弾いてみよ': '{strum}、って弾いてみよ' };
+const stillOut = (v, key = '') => (Array.isArray(v) ? v.map((x) => (key.endsWith('-') && Object.hasOwn(REWORDED, x) ? REWORDED[x] : stillOut(x)))
+  : v !== null && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stillOut(x, k)])) : v);
+const json = (n) => JSON.parse(read(TO, n)), samples = new Set(Object.keys(known).map(roomOf).filter(Boolean));
+/** A room of the project with those it lies on. */
+const downFrom = (n, to) => { const b = to && path.posix.join(path.posix.dirname(n), to); return !b ? [] : [roomOf(b), ...(read(TO, b) ? downFrom(b, json(b).extends) : [])]; };
+const opens = `app/instances/${read(TO, PAGE).toString('utf8').match(OPENS)?.[2]}.json`;
+const before = JSON.parse(read(TO, KNOWN) ?? '{}'), ofKit = (n) => [...(known[n] ?? []), ...(before[n] ?? [])].includes(hash(read(TO, n)));
+// a sample that is as it came lives there for nobody, unless the page opens it
+const lived = new Set([
+  ...walk('app/instances').filter((n) => n.endsWith('.json') && (n === opens || !ofKit(n))).flatMap((n) => downFrom(n, json(n).packs?.room)),
+  ...walk('app/packs/rooms').filter((n) => n.endsWith('/pack.json') && !samples.has(roomOf(n))).flatMap((n) => downFrom(n, json(n).extends)),
+]);
+// the state of the rooms that were brought whole is in no release: the project's own list keeps it
+const whole = Object.fromEntries(Object.keys(known).filter(roomOf).map((n) => [n, [...new Set([...known[n], ...(before[n] ?? [])])]])), stay = [];
+for (const r of samples) {
+  const has = walk(ROOMS + r), files = Object.keys(known).filter((n) => roomOf(n) === r && read(KIT, n));
+  if (!files.includes(`${ROOMS}${r}/room.glb`)) continue;
+  const swaps = [...new Set([...files, ...has])].map((n) => {
+    const was = read(TO, n), raw = read(KIT, n);
+    if (!raw || was?.equals(raw) || !n.endsWith('/pack.json') || !JSON.parse(raw).extends) return { n, was, next: raw };
+    // the room below it may stay as it was in an earlier kit: this one comes with all it takes from there
+    return { n, was, next: Buffer.from(`${text(laid(n, (f) => read(KIT, f)))}\n`) };
+  }).filter((p) => !p.next || !p.was?.equals(p.next));
+  if (!swaps.length) continue;
+  if (has.length && (lived.has(r) || !has.every(ofKit))) { stay.push(r); continue; }
+  plan.push(...swaps);
+  for (const { n, next } of swaps) if (next && !whole[n].includes(hash(next))) whole[n] = [...whole[n], hash(next)];
+}
 const days = [], untold = [], after = (n) => plan.find((p) => p.n === n)?.next ?? read(TO, n);
 for (const n of walk('app/packs/behaviors').filter((f) => f.endsWith('/pack.json') && !known[f])) {
   try {
@@ -77,7 +113,7 @@ for (const n of walk('app/packs/behaviors').filter((f) => f.endsWith('/pack.json
     if (!pack.extends) continue;
     const { extends: from, ...own } = pack, low = path.posix.join(path.posix.dirname(n), from), below = laid(low, (f) => read(TO, f));
     // told against a sample that was changed by hand, what one's own day shares with it would be gone with the change
-    const by = under(n).find((f) => edited.includes(f)), signs = by ? own : bySigns(own, below), next = withWords(signs, below, laid(low, after));
+    const by = under(n).find((f) => edited.includes(f)), signs = by ? own : bySigns(own, below), next = stillOut(withWords(signs, below, laid(low, after)));
     if (by) untold.push(`${n}: it stands on ${by}, which was changed by hand; what of that is still wanted goes into this file`);
     if (!isDeepStrictEqual(unordered(overlay(below, signs)), unordered(overlay(below, own)))) throw new Error('it would not come to the same');
     if (isDeepStrictEqual(next, own)) { laid(n, after); continue; }
@@ -101,11 +137,12 @@ if (!dry) {
   const put = (rel, b) => { const p = path.join(TO, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, b); };
   for (const { n, was } of olds) put(`${KEEP}/${n}`, was);
   for (const { n, next } of plan) if (next) put(n, next); else fs.rmSync(path.join(TO, n));
-  put(KNOWN, read(KIT, KNOWN));
+  put(KNOWN, Buffer.from(`${JSON.stringify({ ...known, ...whole }, null, 0)}\n`));
   // to go back: the old files to their places, and these away
   put(`${KEEP}/new-files.txt`, plan.filter((p) => !p.was).map((p) => `${p.n}\n`).join(''));
 }
 for (const p of plan) console.log(days.includes(p) ? 'retold  ' : p.next ? (p.was ? 'replaced' : 'new     ') : 'removed ', p.n);
+for (const r of stay) console.log(`stays as it was, as somebody lives in it or it was changed: ${ROOMS}${r}`);
 for (const w of untold) console.log(`left as it is, look at it: ${w}`);
 console.log(`${dry ? 'would go' : 'went'} from version ${from} to ${to}, ${plan.length} files${olds.length ? `; the old ones ${dry ? 'would be' : 'are'} in ${KEEP}/` : ''}\n`);
 console.log(all.filter((c) => c.v > from).map((c) => c.text).join('\n\n'));

@@ -29,6 +29,7 @@ import { makeKeepsakeItems, checkKeepsakeItems } from './keepsake.js';
 import { resolveRoles } from './roles.js';
 import { canCarry, checkOutings, makeOutingRecord, outingLine } from './outing.js';
 import { checkBirds } from './birds.js';
+import { makeCap } from './cap.js';
 import { canDeliver, checkParcels } from './parcel.js';
 import { makeBirdwatch } from './birdwatch.js';
 import { cardSpot, clearSpot } from './cardspot.js';
@@ -142,7 +143,8 @@ try {
 document.title = I.title;
 document.getElementById('btn-closer').textContent = I.ui.closer;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+// the finished picture is laid over the whole canvas: it has no edges left to smooth
+const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -526,17 +528,18 @@ const effectiveHour = () => Math.floor(effectiveMinute() / 60);
 // stays on: the rest goes on on arrival.
 let leaving = null;       // { hour, act } where the current walk started
 let appliedHour = null;   // the hour applyHour last showed
-function applyAccessories(hour) {
+function applyAccessories(hour, gently = false) {
+  const put = (node, on) => room.put(node, on, gently);
   if (ACC_OVERRIDE !== null) {
     const on = ACC_OVERRIDE.split(',').map((n) => n.trim().toLowerCase());
     character.setAccessories(Object.fromEntries(
-      Object.keys(character.accessories).map((n) => [n, on.includes(n.toLowerCase())])));
+      Object.keys(character.accessories).map((n) => [n, on.includes(n.toLowerCase())])), put);
     return;
   }
   const ctx = conditionContext(hour, placedAct?.id, placedAct?.way);
   const also = leaving && conditionContext(leaving.hour, leaving.act.id, leaving.act.way);
   character.setAccessories(Object.fromEntries(
-    Object.entries(CP.accessories ?? {}).map(([name, cond]) => [name, holds(cond, ctx) && (!also || holds(cond, also))])));
+    Object.entries(CP.accessories ?? {}).map(([name, cond]) => [name, holds(cond, ctx) && (!also || holds(cond, also))])), put);
 }
 
 // Likewise the room: a state of both activities holds while walking; the new one's on arrival.
@@ -604,7 +607,7 @@ const LINE_ROOM = 16;
 function overPhoto(px, py, w, h) {
   const top = document.getElementById('time-display').getBoundingClientRect().bottom + 8;
   const above = py - CARD_GAP - h;
-  return [Math.min(window.innerWidth - w - 8, Math.max(8, px - w / 2)), above >= top ? above : py + CARD_GAP];
+  return [Math.min(window.innerWidth - w - 8, Math.max(8, px - w / 2)), above >= top ? above : Math.max(top, py + CARD_GAP)];
 }
 /** Where a box is on screen, { left, top, right, bottom }; `matrix` when it is not of the world. */
 function rectOf({ min, max }, matrix = null, view = camera) {
@@ -856,20 +859,20 @@ function transitionToAct(hour, act, { instant = false } = {}) {
   } else if (moves) {
     // a walk under way keeps the activity it left; an errand's walk has left none
     leaving ??= { hour: appliedHour, act: prev };
-    room.setState(shared(leaving.act.roomState, act.roomState));
-    applyAccessories(hour);
+    room.setState(shared(leaving.act.roomState, act.roomState), true);
+    applyAccessories(hour, true);
     director.goTo(act, () => {
       leaving = null;
-      room.setState(placedAct.roomState ?? []);
-      applyAccessories(effectiveHour());
+      room.setState(placedAct.roomState ?? [], true);
+      applyAccessories(effectiveHour(), true);
       if (closeUp) goClose();
     });
   } else if (director.walking) {
     // another activity at the walk's goal: the arrival applies the room and accessories
     director.setActivity(act);
   } else {
-    room.setState(act.roomState ?? []);
-    applyAccessories(hour);
+    room.setState(act.roomState ?? [], true);
+    applyAccessories(hour, true);
     director.setActivity(act);
   }
   return moves;
@@ -1069,9 +1072,12 @@ function fitPixels() {
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
 
+// a new size has emptied the canvas: the next refresh has to draw it, or the page shows through
+let emptied = false;
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   fitPixels();
+  emptied = true;
   postfx?.resize();
   if (room && character) {
     computeHome();
@@ -1250,15 +1256,15 @@ installHooks({
       placedAct = a;
       moodSystem.recordActivity(a.id, a.way);
       if (moves) {
-        room.setState(shared(prev?.roomState, a.roomState));
-        applyAccessories(effectiveHour());
+        room.setState(shared(prev?.roomState, a.roomState), true);
+        applyAccessories(effectiveHour(), true);
         director.goTo(a, () => {
-          room.setState(placedAct.roomState ?? []);
-          applyAccessories(effectiveHour());
+          room.setState(placedAct.roomState ?? [], true);
+          applyAccessories(effectiveHour(), true);
         });
       } else {
-        room.setState(a.roomState ?? []);
-        applyAccessories(effectiveHour());
+        room.setState(a.roomState ?? [], true);
+        applyAccessories(effectiveHour(), true);
         director.setActivity(a);
       }
     },
@@ -1990,19 +1996,24 @@ const nearest = () => Math.min(...[controls.target, characterGroup.getWorldPosit
 for (const type of ['pointerdown', 'pointermove', 'pointerup', 'touchmove', 'wheel']) window.addEventListener(type, () => room?.ease?.touch(), { capture: true, passive: true });
 const fingers = new Set();
 let wasStalled = false, refit = false;
+const cap = makeCap();
 window.addEventListener('pointerdown', (e) => fingers.add(e.pointerId), { capture: true, passive: true });
 for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => fingers.delete(e.pointerId), { capture: true, passive: true });
-function animate() {
+function animate(now) {
   requestAnimationFrame(animate);
   if (!furnished) return;
   // asked at every refresh, also the ones left out below: it goes by the rate of the screen
   const stalled = room?.stall?.holds(performance.now(), { view: camera.position.toArray(), held: fingers.size > 0, far: nearest(), walking: Boolean(director?.walking), measuring: room.parts.running });
   if (stalled && !wasStalled && room.pace.rested()) refit = true;
   wasStalled = stalled;
-  if (room?.ease?.skip(performance.now() / 1000, camGoal.active || room.pace.busy || room.parts.running)) return;
+  // the ease first: it takes the uneven pauses the cap leaves at 90 Hz for a device that is late, and would end its rest
+  // the parts are measured without the cap: what one costs would not show at 60 frames a second
+  const leftOut = room?.ease?.skip(performance.now() / 1000, camGoal.active || room.pace.busy || room.parts.running) || (cap.skip(now) && !room?.parts?.running);
+  if (leftOut && !emptied) return;
   // a frame after the tab was hidden would otherwise jump the motion ahead
   const since = clock.getDelta();
   if (stalled) return;
+  emptied = false;
   // resizing clears the canvas: only in a frame that draws it again
   if (refit) { refit = false; fitPixels(); postfx.resize(); }
   const resting = room?.ease?.resting ?? false;
@@ -2056,4 +2067,4 @@ function animate() {
   }
 }
 update();
-animate();
+animate(performance.now());

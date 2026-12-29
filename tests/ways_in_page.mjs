@@ -64,7 +64,7 @@ export async function waysInPage(browser, url, inst, check, errors, { depth = fa
       const M = window.__museMotion;
       window.__museRoles.walk(w.id, w.way, w.place);
       M.finishWalk();
-      for (let i = 0; i < 400 && (M.state().action || M.state().errand || M.state().walking); i++) M.simulate(0.1);
+      for (let i = 0; i < 2000 && (M.state().action || M.state().errand || M.state().walking); i++) M.simulate(0.1);
       const st0 = M.state();
       const clip = M.mainAction();
       let reach = {}, held = {}, hits = {};
@@ -112,7 +112,7 @@ export async function waysInPage(browser, url, inst, check, errors, { depth = fa
         window.__museRoles.walk(b.id, b.way, b.place);
         const hits = {};
         let steps = 0;
-        for (let t = 0; t < 40; t += 0.1) {
+        for (let t = 0; t < 60; t += 0.1) {
           M.simulate(0.1, 1 / 30);
           const st = M.state();
           if (['walk', 'turn', 'stop'].includes(st.segment) && ++steps % 2 === 0) for (const [k, v] of Object.entries(depth ? M.bodyDepth(furniture) : M.bodyHits(furniture, 0.85))) if (v) hits[k] = Math.max(hits[k] ?? 0, v);

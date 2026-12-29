@@ -1,8 +1,28 @@
 // The kit's own days ("preset": true in pack.json) are renewed with the kit, while the characters and rooms they are used with are not. What a
 // preset says of a place, a pose, a joint or an activity that is not there is left out here; the same slip in a pack of one's own still stops the page.
+import { sampleTrack } from './animator.js';
 import { channelsOf } from './channels.js';
 import { holdsOf, resolveRoles } from './roles.js';
 
+const STIFF = 0.6;   // of what the back and the head turn, a body without either turns as a whole
+
+/** What a clip that bends the trunk does on one that does not: "body.*" channels, but for those that are `own`. */
+function upright(tracks, own) {
+  const out = {}, has = (part) => Object.keys(tracks).some((ch) => part.test(ch));
+  // the arms go with the back and not with the head: a hand on a table would sink into it with every nod
+  const zones = has(/^(arm|elbow)/) && has(/^spine\./) ? ['spine'] : ['spine', 'head'];
+  for (const axis of ['pitch', 'roll', 'yaw'].filter((a) => !own(`body.${a}`))) {
+    const bent = zones.map((zone) => tracks[`${zone}.${axis}`]).filter((t) => t !== undefined);
+    if (!bent.length) continue;
+    const parts = [[tracks[`body.${axis}`] ?? 0, 1], ...bent.map((t) => [t, STIFF])], waving = parts.filter(([t]) => t.waves);
+    const still = parts.filter(([t]) => !t.waves), times = [...new Set(still.flatMap(([t]) => (Array.isArray(t) ? t.map(([at]) => at) : [])))].sort((a, b) => a - b);
+    const sum = (at) => +still.reduce((all, [t, k]) => all + k * sampleTrack(t, at), 0).toFixed(3);
+    out[`body.${axis}`] = waving.length
+      ? { base: sum(0) + waving.reduce((all, [t, k]) => all + k * (t.base ?? 0), 0), waves: waving.flatMap(([t, k]) => t.waves.map(([amp, ...rest]) => [amp * k, ...rest])) }
+      : times.length ? times.map((at) => [at, sum(at)]) : sum(0);
+  }
+  return out;
+}
 
 /**
  * @param {{ behavior: object, character: object, room: object }} packs  behavior.preset: the preset under it, or itself, laid out; behavior.written: see presetUnder (overlay.js)
@@ -36,16 +56,20 @@ export function fitPreset({ behavior, character: C, room: R }) {
 
   const channels = new Set(channelsOf(C.rig));
   for (const [n, s] of Object.entries(M.props ?? {})) if (s.single && s.hand !== 'both' && theirs(s.single)) { delete s.single; left.push(`motion.props.${n}.single`); }
+  const offers = (prop, what) => (what === 'single' ? prop?.single : what === 'steady' ? prop?.hand === 'both' : prop);
   for (const [n, c] of Object.entries(M.clips)) {
+    const was = P.motion.clips[n], other = (ch) => JSON.stringify(c.tracks[ch]) !== JSON.stringify(was?.tracks[ch]);
+    const own = (ch) => written[n]?.includes(ch) || other(ch);
     if (c.unbent) {
-      const was = P.motion.clips[n], other = (ch) => JSON.stringify(c.tracks[ch]) !== JSON.stringify(was?.tracks[ch]);
-      const own = (ch) => written[n]?.includes(ch) || other(ch);
       // arms of one's own were measured to where the face is on a trunk that stays upright
-      const upright = was && Object.keys(c.unbent).some((ch) => /^(arm|elbow)/.test(ch) && other(ch));
-      if (upright) for (const ch of Object.keys(c.tracks)) if (/^(spine|head)\./.test(ch) && !own(ch)) delete c.tracks[ch];
-      if (upright || !C.rig.bends) for (const [ch, keys] of Object.entries(c.unbent)) if (!(ch in c.tracks) || !own(ch)) c.tracks[ch] = keys;
+      const toldUpright = was && Object.keys(c.unbent).some((ch) => /^(arm|elbow)/.test(ch) && other(ch));
+      if (toldUpright) for (const ch of Object.keys(c.tracks)) if (/^(spine|head)\./.test(ch) && !own(ch)) delete c.tracks[ch];
+      if (toldUpright || !C.rig.bends) for (const [ch, keys] of Object.entries(c.unbent)) if (!(ch in c.tracks) || !own(ch)) c.tracks[ch] = keys;
+    } else if (!C.rig.bends && was && !c.stow && !M.going?.pick?.some(([g]) => g === n)) {
+      // one with "stow" only takes back the lean of a pose, which this body has not; on the way the walk has the body
+      Object.assign(c.tracks, upright(c.tracks, own));
     }
-    keys(c.tracks, P.motion.clips[n]?.tracks, (ch) => channels.has(ch) || (ch.endsWith('.single') ? M.props?.[ch.split('.')[0]]?.single : M.props?.[ch.split('.')[0]]), `motion.clips.${n}.tracks`);
+    for (const k of ['tracks', 'alive']) keys(c[k], P.motion.clips[n]?.[k], (ch) => channels.has(ch) || offers(M.props?.[ch.split('.')[0]], ch.split('.')[1]), `motion.clips.${n}.${k}`);
   }
 
   const under = (id, way) => { const a = P.activities.find((x) => x.id === id); return way === undefined ? a : a?.ways?.find((w) => w.id === way); };

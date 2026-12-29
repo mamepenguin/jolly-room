@@ -1,7 +1,17 @@
 {
- "layout": "372813c16083",
+ "layout": "e32d844cfbd2",
+ "standing": {
+  "Prop_Notebook": [
+   1.685,
+   -1.915,
+   0.0035,
+   0.0,
+   0.0,
+   -1.9199
+  ]
+ },
  "atlas": 2048,
- "roomFrom": 640,
+ "roomFrom": 672,
  "layers": [
   "sky",
   "morning",
@@ -37,6 +47,15 @@
   2.36
  ],
  "materials": {
+  "floor_shade": {
+   "map": "floor_oak",
+   "color": "#c08850",
+   "rough": 0.62,
+   "spec": 0.9,
+   "normal": 0.8,
+   "vertexColor": true,
+   "fade": true
+  },
   "wood_oak": {
    "map": "oak",
    "color": "#b87c48",
@@ -90,6 +109,12 @@
    "sheen": 0.25,
    "twoSided": true,
    "normal": 0.8
+  },
+  "pillow": {
+   "map": "linen",
+   "color": "#f6f1e8",
+   "rough": 1.0,
+   "sheen": 0.15
   },
   "chair_blue": {
    "map": "chairwool",
@@ -330,6 +355,48 @@
    "rough": 0.04,
    "coat": true
   },
+  "guitar_side": {
+   "map": "cherry",
+   "color": "#7d4322",
+   "rough": 0.4,
+   "normal": 0.2,
+   "size": 0.5
+  },
+  "guitar_top": {
+   "map": "veneer",
+   "color": "#dda55e",
+   "rough": 0.36,
+   "normal": 0.15,
+   "size": 0.45,
+   "coat": true
+  },
+  "guitar_neck": {
+   "map": "cherry",
+   "color": "#56311d",
+   "rough": 0.42,
+   "normal": 0.2,
+   "size": 0.5
+  },
+  "guitar_dark": {
+   "color": "#1d120c",
+   "rough": 0.4
+  },
+  "guitar_binding": {
+   "color": "#efe0bf",
+   "rough": 0.35
+  },
+  "guitar_fret": {
+   "color": "#b4ab98",
+   "rough": 0.5,
+   "spec": 1.6,
+   "fine": 0.001
+  },
+  "guitar_string": {
+   "color": "#e3dccb",
+   "rough": 0.3,
+   "metal": 1.0,
+   "fine": 0.001
+  },
   "throw_yarn": {
    "color": "#e8d8bb",
    "rough": 1.0,
@@ -384,6 +451,141 @@
    "color": "#9fb9bd",
    "rough": 0.85,
    "normal": 0.25
+  },
+  "pencil_wood": {
+   "map": "veneer",
+   "color": "#dda55e",
+   "rough": 0.36,
+   "normal": 0.15,
+   "size": 0.45,
+   "coat": true
+  },
+  "eguitar_body": {
+   "color": "#a8322a",
+   "rough": 0.22,
+   "coat": true
+  },
+  "uke_body": {
+   "map": "veneer",
+   "color": "#4f9c98",
+   "size": 0.45,
+   "rough": 0.35,
+   "normal": 0.15,
+   "coat": true
+  },
+  "shamisen_wood": {
+   "map": "cherry",
+   "color": "#6a2f22",
+   "size": 0.5,
+   "rough": 0.32,
+   "normal": 0.15,
+   "coat": true
+  },
+  "shamisen_skin": {
+   "color": "#efe6d2",
+   "rough": 0.6
+  },
+  "shamisen_cloth": {
+   "map": "kasuri",
+   "color": "#4d3a72",
+   "rough": 1.0
+  },
+  "shamisen_cord": {
+   "color": "#d9772e",
+   "rough": 0.8
+  },
+  "shamisen_string": {
+   "color": "#ecd98f",
+   "rough": 0.5
+  },
+  "skate_wheel": {
+   "color": "#e8dfc8",
+   "rough": 0.5
+  },
+  "umbrella_pot": {
+   "map": "ceramic",
+   "color": "#3f7186",
+   "rough": 0.25
+  },
+  "umbrella_a": {
+   "map": "linen",
+   "color": "#8f2f35",
+   "rough": 0.7
+  },
+  "umbrella_b": {
+   "map": "linen",
+   "color": "#c98f2e",
+   "rough": 0.7
+  },
+  "pouf_leather": {
+   "map": "leather",
+   "color": "#a35f32",
+   "size": 0.5,
+   "rough": 0.5
+  },
+  "pouf_stitch": {
+   "color": "#e9d9b8",
+   "rough": 0.9
+  },
+  "pouf_beans": {
+   "map": "linen",
+   "color": "#6d8ba3",
+   "rough": 1.0,
+   "sheen": 0.2
+  },
+  "pouf_velvet": {
+   "map": "velvet",
+   "color": "#b0533f",
+   "rough": 0.9,
+   "sheen": 0.5
+  },
+  "pouf_straw": {
+   "map": "wicker",
+   "color": "#d3b175",
+   "rough": 1.0
+  },
+  "pouf_twine": {
+   "color": "#8a6a3c",
+   "rough": 1.0
+  },
+  "pouf_cap": {
+   "map": "terry",
+   "color": "#b5322c",
+   "rough": 1.0,
+   "sheen": 0.3
+  },
+  "pouf_cream": {
+   "map": "terry",
+   "color": "#f0e6d2",
+   "rough": 1.0,
+   "sheen": 0.2
+  },
+  "pouf_macaron": {
+   "map": "terry",
+   "color": "#e6a5ab",
+   "rough": 1.0,
+   "sheen": 0.3
+  },
+  "tea_lacquer": {
+   "color": "#5e1f1a",
+   "rough": 0.25,
+   "coat": true
+  },
+  "tea_green": {
+   "color": "#8f9a4a",
+   "rough": 0.12
+  },
+  "cat_bed": {
+   "map": "boucle",
+   "color": "#8fa39a",
+   "rough": 1.0,
+   "sheen": 0.3
+  },
+  "plush_cat": {
+   "map": "terry",
+   "color": "#8d8783",
+   "rough": 1.0,
+   "shell": "plush"
   }
  },
  "slots": {
@@ -437,19 +639,19 @@
      "scale": {
       "sky": 1.07617,
       "morning_sun": 1.00293,
-      "morning": 0.19664,
-      "forenoon_sun": 1.09277,
-      "forenoon": 0.3685,
+      "morning": 0.19639,
+      "forenoon_sun": 1.09082,
+      "forenoon": 0.36892,
       "noon_sun": 1.15039,
-      "noon": 0.43714,
+      "noon": 0.43658,
       "afternoon_sun": 1.17285,
-      "afternoon": 0.36246,
-      "evening_sun": 1.11523,
-      "evening": 0.32877,
-      "lamps": 0.2218,
-      "soft": 0.52393,
-      "fairy": 0.23345,
-      "monitor": 0.14263
+      "afternoon": 0.36302,
+      "evening_sun": 1.11621,
+      "evening": 0.32849,
+      "lamps": 0.22166,
+      "soft": 0.52588,
+      "fairy": 0.2332,
+      "monitor": 0.14242
      }
     },
     "wood": {
@@ -487,21 +689,21 @@
       }
      ],
      "scale": {
-      "sky": 0.98047,
-      "morning_sun": 1.10059,
-      "morning": 0.21633,
-      "forenoon_sun": 1.09668,
-      "forenoon": 0.35685,
+      "sky": 0.97607,
+      "morning_sun": 1.09863,
+      "morning": 0.21675,
+      "forenoon_sun": 1.0957,
+      "forenoon": 0.35657,
       "noon_sun": 1.22168,
-      "noon": 0.42554,
+      "noon": 0.42615,
       "afternoon_sun": 1.28223,
-      "afternoon": 0.36555,
-      "evening_sun": 1.16016,
-      "evening": 0.33326,
-      "lamps": 0.20032,
+      "afternoon": 0.36604,
+      "evening_sun": 1.16211,
+      "evening": 0.33337,
+      "lamps": 0.20018,
       "soft": 0.4707,
-      "fairy": 0.22461,
-      "monitor": 0.13652
+      "fairy": 0.22489,
+      "monitor": 0.13659
      }
     },
     "round": {
@@ -540,20 +742,20 @@
       }
      ],
      "scale": {
-      "sky": 0.97314,
-      "morning_sun": 1.13965,
+      "sky": 0.97266,
+      "morning_sun": 1.1377,
       "morning": 0.61038,
       "forenoon_sun": 1.14746,
-      "forenoon": 0.76097,
+      "forenoon": 0.76044,
       "noon_sun": 1.20508,
-      "noon": 0.74233,
-      "afternoon_sun": 1.08301,
-      "afternoon": 0.70343,
-      "evening_sun": 1.06055,
-      "evening": 0.52671,
-      "lamps": 0.19911,
-      "soft": 0.51855,
-      "fairy": 0.23853,
+      "noon": 0.74177,
+      "afternoon_sun": 1.08398,
+      "afternoon": 0.70359,
+      "evening_sun": 1.05762,
+      "evening": 0.52587,
+      "lamps": 0.19934,
+      "soft": 0.52002,
+      "fairy": 0.23877,
       "monitor": 0.14375
      }
     },
@@ -592,21 +794,21 @@
       }
      ],
      "scale": {
-      "sky": 0.95703,
-      "morning_sun": 0.99951,
+      "sky": 0.96094,
+      "morning_sun": 0.99854,
       "morning": 0.1999,
-      "forenoon_sun": 1.12109,
-      "forenoon": 0.36075,
-      "noon_sun": 1.10547,
-      "noon": 0.4269,
-      "afternoon_sun": 1.16895,
-      "afternoon": 0.3678,
-      "evening_sun": 1.4043,
-      "evening": 0.3313,
-      "lamps": 0.19258,
-      "soft": 0.47681,
-      "fairy": 0.22798,
-      "monitor": 0.12999
+      "forenoon_sun": 1.12012,
+      "forenoon": 0.36134,
+      "noon_sun": 1.10645,
+      "noon": 0.42673,
+      "afternoon_sun": 1.16797,
+      "afternoon": 0.36725,
+      "evening_sun": 1.40137,
+      "evening": 0.33186,
+      "lamps": 0.19288,
+      "soft": 0.47656,
+      "fairy": 0.22742,
+      "monitor": 0.13034
      }
     },
     "rattan": {
@@ -645,20 +847,20 @@
       }
      ],
      "scale": {
-      "sky": 1.05859,
-      "morning_sun": 1.18066,
-      "morning": 0.22493,
-      "forenoon_sun": 1.2207,
-      "forenoon": 0.36836,
-      "noon_sun": 1.17285,
-      "noon": 0.42944,
-      "afternoon_sun": 1.28223,
-      "afternoon": 0.38362,
-      "evening_sun": 1.27344,
-      "evening": 0.32793,
-      "lamps": 0.19743,
-      "soft": 0.46899,
-      "fairy": 0.22811,
+      "sky": 1.05371,
+      "morning_sun": 1.18164,
+      "morning": 0.22501,
+      "forenoon_sun": 1.21973,
+      "forenoon": 0.3686,
+      "noon_sun": 1.17383,
+      "noon": 0.42822,
+      "afternoon_sun": 1.28027,
+      "afternoon": 0.3838,
+      "evening_sun": 1.27246,
+      "evening": 0.32821,
+      "lamps": 0.19724,
+      "soft": 0.47095,
+      "fairy": 0.22854,
       "monitor": 0.13413
      }
     },
@@ -698,21 +900,21 @@
       }
      ],
      "scale": {
-      "sky": 0.99902,
-      "morning_sun": 1.13281,
-      "morning": 0.1926,
-      "forenoon_sun": 1.51172,
-      "forenoon": 0.35713,
-      "noon_sun": 1.11328,
-      "noon": 0.43628,
-      "afternoon_sun": 1.18066,
-      "afternoon": 0.37678,
-      "evening_sun": 1.18555,
-      "evening": 0.34337,
-      "lamps": 0.21552,
-      "soft": 0.51688,
-      "fairy": 0.24785,
-      "monitor": 0.13624
+      "sky": 1.00293,
+      "morning_sun": 1.12988,
+      "morning": 0.19263,
+      "forenoon_sun": 1.51074,
+      "forenoon": 0.35657,
+      "noon_sun": 1.1123,
+      "noon": 0.43408,
+      "afternoon_sun": 1.17969,
+      "afternoon": 0.37762,
+      "evening_sun": 1.18652,
+      "evening": 0.34393,
+      "lamps": 0.21605,
+      "soft": 0.51716,
+      "fairy": 0.24763,
+      "monitor": 0.13638
      }
     }
    }
@@ -740,21 +942,21 @@
       "brass"
      ],
      "scale": {
-      "sky": 0.83611,
-      "morning_sun": 1.07715,
-      "morning": 0.45933,
+      "sky": 0.83442,
+      "morning_sun": 1.08008,
+      "morning": 0.45876,
       "forenoon_sun": 1.08105,
-      "forenoon": 0.43574,
-      "noon_sun": 1.57812,
+      "forenoon": 0.43518,
+      "noon_sun": 1.57324,
       "noon": 0.48066,
-      "afternoon_sun": 1.36816,
-      "afternoon": 0.39895,
-      "evening_sun": 1.54395,
-      "evening": 0.34309,
-      "lamps": 2.12256,
-      "soft": 0.23149,
-      "fairy": 0.30154,
-      "monitor": 0.04851
+      "afternoon_sun": 1.37207,
+      "afternoon": 0.39928,
+      "evening_sun": 1.54199,
+      "evening": 0.34197,
+      "lamps": 2.1248,
+      "soft": 0.23177,
+      "fairy": 0.3021,
+      "monitor": 0.04861
      }
     },
     "white": {
@@ -768,20 +970,20 @@
       "ceramic"
      ],
      "scale": {
-      "sky": 0.8698,
-      "morning_sun": 1.15625,
-      "morning": 0.45442,
+      "sky": 0.86924,
+      "morning_sun": 1.1543,
+      "morning": 0.45434,
       "forenoon_sun": 1.0752,
       "forenoon": 0.54468,
-      "noon_sun": 1.16699,
-      "noon": 0.58295,
-      "afternoon_sun": 1.46973,
+      "noon_sun": 1.16406,
+      "noon": 0.58286,
+      "afternoon_sun": 1.47168,
       "afternoon": 0.49302,
-      "evening_sun": 1.38184,
-      "evening": 0.39234,
-      "lamps": 2.46846,
+      "evening_sun": 1.37891,
+      "evening": 0.39233,
+      "lamps": 2.46707,
       "soft": 0.23837,
-      "fairy": 0.33907,
+      "fairy": 0.33888,
       "monitor": 0.04878
      }
     },
@@ -797,21 +999,21 @@
       "linen_sage"
      ],
      "scale": {
-      "sky": 0.82151,
-      "morning_sun": 1.13379,
-      "morning": 0.35749,
-      "forenoon_sun": 1.22559,
+      "sky": 0.82207,
+      "morning_sun": 1.13672,
+      "morning": 0.35796,
+      "forenoon_sun": 1.23145,
       "forenoon": 0.36274,
-      "noon_sun": 1.13184,
-      "noon": 0.42844,
-      "afternoon_sun": 1.2207,
-      "afternoon": 0.38436,
-      "evening_sun": 1.1748,
-      "evening": 0.32654,
-      "lamps": 1.67478,
-      "soft": 0.23022,
-      "fairy": 0.26546,
-      "monitor": 0.04748
+      "noon_sun": 1.12988,
+      "noon": 0.42872,
+      "afternoon_sun": 1.22168,
+      "afternoon": 0.3838,
+      "evening_sun": 1.17773,
+      "evening": 0.32605,
+      "lamps": 1.67921,
+      "soft": 0.22994,
+      "fairy": 0.2649,
+      "monitor": 0.04759
      }
     },
     "flat": {
@@ -825,21 +1027,21 @@
       "steel"
      ],
      "scale": {
-      "sky": 0.84341,
-      "morning_sun": 1.02441,
+      "sky": 0.84397,
+      "morning_sun": 1.02539,
       "morning": 0.60701,
-      "forenoon_sun": 1.04883,
-      "forenoon": 0.53794,
-      "noon_sun": 1.08984,
-      "noon": 0.61092,
+      "forenoon_sun": 1.0498,
+      "forenoon": 0.53812,
+      "noon_sun": 1.08887,
+      "noon": 0.61094,
       "afternoon_sun": 1.09668,
-      "afternoon": 0.52643,
-      "evening_sun": 1.31055,
-      "evening": 0.41749,
-      "lamps": 2.25171,
-      "soft": 0.2343,
-      "fairy": 0.33944,
-      "monitor": 0.04864
+      "afternoon": 0.52638,
+      "evening_sun": 1.31348,
+      "evening": 0.41696,
+      "lamps": 2.24048,
+      "soft": 0.23416,
+      "fairy": 0.34028,
+      "monitor": 0.04868
      }
     },
     "cube": {
@@ -860,21 +1062,21 @@
       "terracotta"
      ],
      "scale": {
-      "sky": 0.78711,
-      "morning_sun": 1.06738,
-      "morning": 0.3996,
-      "forenoon_sun": 1.11719,
-      "forenoon": 0.44006,
-      "noon_sun": 1.06934,
-      "noon": 0.50238,
-      "afternoon_sun": 1.17383,
-      "afternoon": 0.38829,
-      "evening_sun": 1.35059,
-      "evening": 0.34,
-      "lamps": 2.00801,
-      "soft": 0.21643,
-      "fairy": 0.30968,
-      "monitor": 0.04706
+      "sky": 0.78955,
+      "morning_sun": 1.06543,
+      "morning": 0.3998,
+      "forenoon_sun": 1.11914,
+      "forenoon": 0.43967,
+      "noon_sun": 1.06445,
+      "noon": 0.50228,
+      "afternoon_sun": 1.17285,
+      "afternoon": 0.38801,
+      "evening_sun": 1.34961,
+      "evening": 0.34084,
+      "lamps": 2.01475,
+      "soft": 0.21716,
+      "fairy": 0.31024,
+      "monitor": 0.04702
      }
     },
     "tansu": {
@@ -891,21 +1093,21 @@
       "gift"
      ],
      "scale": {
-      "sky": 0.83386,
-      "morning_sun": 1.16211,
-      "morning": 0.35993,
-      "forenoon_sun": 1.13574,
-      "forenoon": 0.39531,
-      "noon_sun": 1.16895,
-      "noon": 0.44555,
-      "afternoon_sun": 1.10547,
-      "afternoon": 0.38408,
-      "evening_sun": 1.34473,
+      "sky": 0.8333,
+      "morning_sun": 1.16016,
+      "morning": 0.35902,
+      "forenoon_sun": 1.13379,
+      "forenoon": 0.39475,
+      "noon_sun": 1.17188,
+      "noon": 0.44488,
+      "afternoon_sun": 1.10449,
+      "afternoon": 0.38464,
+      "evening_sun": 1.3457,
       "evening": 0.33916,
-      "lamps": 2.1001,
-      "soft": 0.22896,
+      "lamps": 2.10571,
+      "soft": 0.22868,
       "fairy": 0.29929,
-      "monitor": 0.04657
+      "monitor": 0.04661
      }
     }
    }
@@ -935,21 +1137,21 @@
       "targetsLabel.corner": "\u5927\u304d\u306a\u9262\u690d\u3048"
      },
      "scale": {
-      "sky": 0.89731,
-      "morning_sun": 1.29883,
-      "morning": 0.33909,
-      "forenoon_sun": 1.18555,
-      "forenoon": 0.4149,
-      "noon_sun": 1.10254,
-      "noon": 0.46875,
-      "afternoon_sun": 1.21582,
-      "afternoon": 0.39645,
-      "evening_sun": 1.23242,
-      "evening": 0.31276,
-      "lamps": 0.12606,
-      "soft": 0.36134,
-      "fairy": 0.18165,
-      "monitor": 0.07258
+      "sky": 0.89619,
+      "morning_sun": 1.30078,
+      "morning": 0.33886,
+      "forenoon_sun": 1.1875,
+      "forenoon": 0.41421,
+      "noon_sun": 1.10547,
+      "noon": 0.46872,
+      "afternoon_sun": 1.21777,
+      "afternoon": 0.39702,
+      "evening_sun": 1.23145,
+      "evening": 0.31223,
+      "lamps": 0.12655,
+      "soft": 0.36162,
+      "fairy": 0.18193,
+      "monitor": 0.07244
      }
     },
     "tent": {
@@ -967,21 +1169,21 @@
       "targetsLabel.corner": "\u30c6\u30f3\u30c8"
      },
      "scale": {
-      "sky": 0.89214,
+      "sky": 0.89158,
       "morning_sun": 1.14551,
-      "morning": 0.39952,
+      "morning": 0.3998,
       "forenoon_sun": 1.01855,
-      "forenoon": 0.41525,
-      "noon_sun": 1.0332,
-      "noon": 0.49919,
-      "afternoon_sun": 1.06348,
-      "afternoon": 0.38184,
-      "evening_sun": 1.10645,
-      "evening": 0.38599,
-      "lamps": 0.09974,
-      "soft": 0.38184,
-      "fairy": 0.19703,
-      "monitor": 0.06893
+      "forenoon": 0.41597,
+      "noon_sun": 1.03613,
+      "noon": 0.49908,
+      "afternoon_sun": 1.06641,
+      "afternoon": 0.38232,
+      "evening_sun": 1.10547,
+      "evening": 0.38623,
+      "lamps": 0.09997,
+      "soft": 0.38212,
+      "fairy": 0.19717,
+      "monitor": 0.069
      }
     },
     "clock": {
@@ -1002,21 +1204,21 @@
       "targetsLabel.corner": "\u67f1\u6642\u8a08"
      },
      "scale": {
-      "sky": 0.98096,
-      "morning_sun": 1.16211,
-      "morning": 0.23851,
-      "forenoon_sun": 1.14746,
-      "forenoon": 0.38575,
-      "noon_sun": 1.08398,
-      "noon": 0.46161,
-      "afternoon_sun": 1.17285,
-      "afternoon": 0.33607,
-      "evening_sun": 1.14453,
-      "evening": 0.26757,
-      "lamps": 0.11649,
-      "soft": 0.41665,
-      "fairy": 0.21422,
-      "monitor": 0.07791
+      "sky": 0.98047,
+      "morning_sun": 1.15918,
+      "morning": 0.23889,
+      "forenoon_sun": 1.15039,
+      "forenoon": 0.38549,
+      "noon_sun": 1.0791,
+      "noon": 0.46157,
+      "afternoon_sun": 1.17188,
+      "afternoon": 0.33551,
+      "evening_sun": 1.14648,
+      "evening": 0.26785,
+      "lamps": 0.11638,
+      "soft": 0.41637,
+      "fairy": 0.21394,
+      "monitor": 0.07784
      }
     },
     "none": {
@@ -1075,33 +1277,33 @@
       ],
       "to": [
        [
-        -1.208097,
+        -1.207015,
         -0.0,
-        2545.697112
+        2543.418476
        ],
        [
         0.0,
-        -1.208097,
-        1130.655938
+        -1.207015,
+        1162.21779
        ]
       ]
      },
      "scale": {
-      "sky": 1.08984,
-      "morning_sun": 1.17285,
+      "sky": 1.08789,
+      "morning_sun": 1.16992,
       "morning": 0.28287,
-      "forenoon_sun": 1.30566,
-      "forenoon": 0.46157,
+      "forenoon_sun": 1.30664,
+      "forenoon": 0.46017,
       "noon_sun": 1.07324,
-      "noon": 0.57668,
-      "afternoon_sun": 1.20312,
+      "noon": 0.57781,
+      "afternoon_sun": 1.20117,
       "afternoon": 0.39404,
-      "evening_sun": 1.09375,
-      "evening": 0.33018,
-      "lamps": 0.10416,
-      "soft": 0.76816,
-      "fairy": 0.20383,
-      "monitor": 0.21619
+      "evening_sun": 1.09277,
+      "evening": 0.32989,
+      "lamps": 0.10437,
+      "soft": 0.76911,
+      "fairy": 0.20411,
+      "monitor": 0.21497
      }
     },
     "square": {
@@ -1138,32 +1340,32 @@
       "to": [
        [
         0.0,
-        -1.089136,
-        478.832676
+        -1.08816,
+        478.405169
        ],
        [
-        -1.089136,
+        -1.088161,
         -0.0,
-        2967.132659
+        2997.049485
        ]
       ]
      },
      "scale": {
-      "sky": 1.05664,
+      "sky": 1.05371,
       "morning_sun": 1.09473,
       "morning": 0.34534,
-      "forenoon_sun": 0.96826,
+      "forenoon_sun": 0.96631,
       "forenoon": 0.5249,
       "noon_sun": 1.15137,
-      "noon": 0.58005,
-      "afternoon_sun": 0.99854,
-      "afternoon": 0.50004,
-      "evening_sun": 1.24121,
-      "evening": 0.34365,
-      "lamps": 0.09504,
-      "soft": 0.67383,
-      "fairy": 0.19445,
-      "monitor": 0.22107
+      "noon": 0.58076,
+      "afternoon_sun": 1.0,
+      "afternoon": 0.49948,
+      "evening_sun": 1.24023,
+      "evening": 0.34337,
+      "lamps": 0.09462,
+      "soft": 0.67529,
+      "fairy": 0.19447,
+      "monitor": 0.2229
      }
     },
     "drum": {
@@ -1199,32 +1401,32 @@
       "to": [
        [
         -0.0,
-        -1.163957,
-        482.769112
+        -1.162914,
+        482.338079
        ],
        [
-        -1.163957,
+        -1.162914,
         -0.0,
-        3097.965358
+        3127.764991
        ]
       ]
      },
      "scale": {
-      "sky": 0.97217,
-      "morning_sun": 1.20312,
-      "morning": 0.2722,
-      "forenoon_sun": 1.09375,
-      "forenoon": 0.40918,
-      "noon_sun": 1.26855,
-      "noon": 0.53564,
-      "afternoon_sun": 1.04297,
-      "afternoon": 0.3728,
-      "evening_sun": 1.14551,
-      "evening": 0.33439,
-      "lamps": 0.09953,
-      "soft": 0.67773,
-      "fairy": 0.22559,
-      "monitor": 0.20622
+      "sky": 0.9707,
+      "morning_sun": 1.19824,
+      "morning": 0.27262,
+      "forenoon_sun": 1.09766,
+      "forenoon": 0.41113,
+      "noon_sun": 1.26758,
+      "noon": 0.5376,
+      "afternoon_sun": 1.04395,
+      "afternoon": 0.37305,
+      "evening_sun": 1.14355,
+      "evening": 0.33383,
+      "lamps": 0.09973,
+      "soft": 0.67822,
+      "fairy": 0.22545,
+      "monitor": 0.20594
      }
     },
     "stump": {
@@ -1261,31 +1463,31 @@
       ],
       "to": [
        [
-        -0.146794,
-        -1.044493,
-        748.299807
+        -0.146662,
+        -1.043558,
+        747.630959
        ],
        [
-        -1.044493,
-        0.146794,
-        2889.588033
+        -1.043558,
+        0.146662,
+        2919.574321
        ]
       ]
      },
      "scale": {
       "sky": 1.0127,
-      "morning_sun": 1.32422,
+      "morning_sun": 1.31836,
       "morning": 0.25999,
       "forenoon_sun": 1.13672,
-      "forenoon": 0.40601,
-      "noon_sun": 1.24805,
+      "forenoon": 0.40747,
+      "noon_sun": 1.24512,
       "noon": 0.53613,
-      "afternoon_sun": 1.08496,
-      "afternoon": 0.36792,
-      "evening_sun": 1.0791,
+      "afternoon_sun": 1.08105,
+      "afternoon": 0.36865,
+      "evening_sun": 1.08105,
       "evening": 0.3147,
-      "lamps": 0.10858,
-      "soft": 0.71484,
+      "lamps": 0.10886,
+      "soft": 0.7168,
       "fairy": 0.20917,
       "monitor": 0.21226
      }
@@ -1299,13 +1501,13 @@
    "at": [
     0,
     400,
-    512,
-    240
+    464,
+    272
    ],
    "default": "white",
    "pieces": {
     "white": {
-     "layout": "abeafc3bae34",
+     "layout": "c39a112d31f4",
      "materials": [
       "paint_white",
       "plastic_dark",
@@ -1313,25 +1515,25 @@
       "brass"
      ],
      "scale": {
-      "sky": 0.84033,
-      "morning_sun": 0.81787,
-      "morning": 0.09315,
-      "forenoon_sun": 0.75684,
-      "forenoon": 0.12187,
-      "noon_sun": 0.87793,
-      "noon": 0.20573,
-      "afternoon_sun": 0.98096,
-      "afternoon": 0.65361,
-      "evening_sun": 1.21777,
-      "evening": 0.7168,
-      "lamps": 0.05773,
-      "soft": 0.36892,
-      "fairy": 0.1627,
-      "monitor": 2.80859
+      "sky": 0.85742,
+      "morning_sun": 0.82275,
+      "morning": 0.09546,
+      "forenoon_sun": 0.77295,
+      "forenoon": 0.12213,
+      "noon_sun": 0.87744,
+      "noon": 0.21333,
+      "afternoon_sun": 1.19629,
+      "afternoon": 0.63806,
+      "evening_sun": 1.2959,
+      "evening": 0.72282,
+      "lamps": 0.05924,
+      "soft": 0.34229,
+      "fairy": 0.16509,
+      "monitor": 2.81641
      }
     },
     "trestle": {
-     "layout": "792de38efe53",
+     "layout": "91181e66a569",
      "materials": [
       "wood_oak",
       "paint_white",
@@ -1339,73 +1541,73 @@
       "plastic_white"
      ],
      "scale": {
-      "sky": 0.87256,
-      "morning_sun": 0.94434,
-      "morning": 0.06833,
-      "forenoon_sun": 0.75098,
-      "forenoon": 0.09398,
-      "noon_sun": 1.00293,
-      "noon": 0.19068,
-      "afternoon_sun": 1.05957,
-      "afternoon": 0.44922,
-      "evening_sun": 1.26562,
-      "evening": 0.48762,
-      "lamps": 0.0589,
-      "soft": 0.35498,
-      "fairy": 0.15835,
-      "monitor": 2.79688
+      "sky": 0.87744,
+      "morning_sun": 0.9248,
+      "morning": 0.06594,
+      "forenoon_sun": 0.75195,
+      "forenoon": 0.09251,
+      "noon_sun": 0.97266,
+      "noon": 0.19316,
+      "afternoon_sun": 1.06445,
+      "afternoon": 0.44164,
+      "evening_sun": 1.27539,
+      "evening": 0.47814,
+      "lamps": 0.05517,
+      "soft": 0.33887,
+      "fairy": 0.15411,
+      "monitor": 2.82422
      }
     },
     "walnut": {
-     "layout": "b11b073ff8a8",
+     "layout": "e62f16c72e68",
      "materials": [
       "wood_dark",
       "brass"
      ],
      "scale": {
-      "sky": 0.8833,
-      "morning_sun": 0.93408,
-      "morning": 0.07307,
-      "forenoon_sun": 0.82275,
-      "forenoon": 0.10683,
-      "noon_sun": 0.92578,
-      "noon": 0.20847,
-      "afternoon_sun": 0.96875,
-      "afternoon": 0.42058,
-      "evening_sun": 1.17871,
-      "evening": 0.52525,
-      "lamps": 0.05777,
-      "soft": 0.34546,
-      "fairy": 0.15652,
-      "monitor": 2.82227
+      "sky": 0.86523,
+      "morning_sun": 0.93457,
+      "morning": 0.07582,
+      "forenoon_sun": 0.75635,
+      "forenoon": 0.10825,
+      "noon_sun": 0.90723,
+      "noon": 0.20271,
+      "afternoon_sun": 1.00586,
+      "afternoon": 0.42507,
+      "evening_sun": 1.08008,
+      "evening": 0.51365,
+      "lamps": 0.06246,
+      "soft": 0.36475,
+      "fairy": 0.15807,
+      "monitor": 2.82031
      }
     },
     "slab": {
-     "layout": "b6c2ed546efd",
+     "layout": "aed68a9b687b",
      "materials": [
       "paint_white",
       "plastic_dark"
      ],
      "scale": {
-      "sky": 0.90771,
-      "morning_sun": 0.81543,
-      "morning": 0.09133,
-      "forenoon_sun": 0.92432,
-      "forenoon": 0.10738,
-      "noon_sun": 0.95898,
-      "noon": 0.18685,
-      "afternoon_sun": 1.03516,
-      "afternoon": 0.45933,
-      "evening_sun": 1.08008,
-      "evening": 0.54916,
-      "lamps": 0.06182,
-      "soft": 0.33972,
-      "fairy": 0.16747,
-      "monitor": 2.81445
+      "sky": 0.84814,
+      "morning_sun": 0.81201,
+      "morning": 0.14207,
+      "forenoon_sun": 0.79736,
+      "forenoon": 0.10872,
+      "noon_sun": 0.95312,
+      "noon": 0.20608,
+      "afternoon_sun": 0.96387,
+      "afternoon": 0.46887,
+      "evening_sun": 1.02344,
+      "evening": 0.54243,
+      "lamps": 0.05938,
+      "soft": 0.34955,
+      "fairy": 0.16528,
+      "monitor": 2.82227
      }
     },
     "pipe": {
-     "layout": "2f15fc903623",
+     "layout": "25642e15ebb8",
      "materials": [
       "wood_table",
       "iron_black",
@@ -1413,46 +1615,46 @@
       "paper"
      ],
      "scale": {
-      "sky": 0.8916,
-      "morning_sun": 0.93213,
-      "morning": 0.07085,
-      "forenoon_sun": 0.84473,
-      "forenoon": 0.10117,
-      "noon_sun": 1.03711,
-      "noon": 0.19824,
-      "afternoon_sun": 1.25586,
-      "afternoon": 0.44806,
-      "evening_sun": 1.28711,
-      "evening": 0.50222,
-      "lamps": 0.06261,
-      "soft": 0.34058,
-      "fairy": 0.16467,
-      "monitor": 2.80078
+      "sky": 0.86133,
+      "morning_sun": 0.92139,
+      "morning": 0.06851,
+      "forenoon_sun": 0.75244,
+      "forenoon": 0.09658,
+      "noon_sun": 0.98828,
+      "noon": 0.19323,
+      "afternoon_sun": 1.07227,
+      "afternoon": 0.45624,
+      "evening_sun": 1.18164,
+      "evening": 0.5093,
+      "lamps": 0.0605,
+      "soft": 0.33057,
+      "fairy": 0.16312,
+      "monitor": 2.80469
      }
     },
     "round": {
-     "layout": "af03028775eb",
+     "layout": "9a35d05a94fa",
      "materials": [
       "wood_oak",
       "paint_blue",
       "velvet_mustard"
      ],
      "scale": {
-      "sky": 0.89795,
-      "morning_sun": 0.79102,
-      "morning": 0.06749,
-      "forenoon_sun": 0.06519,
-      "forenoon": 0.09588,
+      "sky": 0.89502,
+      "morning_sun": 0.79053,
+      "morning": 0.067,
+      "forenoon_sun": 0.06058,
+      "forenoon": 0.09707,
       "noon_sun": 0.94238,
-      "noon": 0.21026,
-      "afternoon_sun": 1.01367,
-      "afternoon": 0.46157,
-      "evening_sun": 1.12695,
-      "evening": 0.53241,
-      "lamps": 0.05822,
-      "soft": 0.38379,
-      "fairy": 0.15414,
-      "monitor": 2.79883
+      "noon": 0.20131,
+      "afternoon_sun": 1.02246,
+      "afternoon": 0.46606,
+      "evening_sun": 1.05957,
+      "evening": 0.53257,
+      "lamps": 0.0535,
+      "soft": 0.34058,
+      "fairy": 0.15091,
+      "monitor": 2.80859
      }
     }
    }
@@ -1462,88 +1664,88 @@
     "Bed"
    ],
    "at": [
-    512,
+    464,
     400,
-    672,
-    240
+    592,
+    272
    ],
    "default": "oak",
    "pieces": {
     "oak": {
-     "layout": "f490558881e7",
+     "layout": "4fb006266f35",
      "materials": [
       "wood_oak"
      ],
      "scale": {
-      "sky": 0.85889,
-      "morning_sun": 0.61621,
+      "sky": 0.8667,
+      "morning_sun": 0.6123,
       "morning": 0.10894,
-      "forenoon_sun": 0.87109,
-      "forenoon": 0.24881,
-      "noon_sun": 1.14844,
-      "noon": 0.53344,
-      "afternoon_sun": 1.02051,
-      "afternoon": 0.73588,
-      "evening_sun": 1.06348,
-      "evening": 0.7322,
-      "lamps": 1.18032,
-      "soft": 0.269,
-      "fairy": 0.31726,
-      "monitor": 0.11764
+      "forenoon_sun": 0.86719,
+      "forenoon": 0.19738,
+      "noon_sun": 1.1543,
+      "noon": 0.52699,
+      "afternoon_sun": 1.04395,
+      "afternoon": 0.76873,
+      "evening_sun": 1.14551,
+      "evening": 0.77131,
+      "lamps": 1.07139,
+      "soft": 0.27318,
+      "fairy": 0.3153,
+      "monitor": 0.11687
      }
     },
     "iron": {
-     "layout": "9e17e5a9d321",
+     "layout": "5daf898059ea",
      "materials": [
       "iron_white",
       "wood_oak",
       "brass"
      ],
      "scale": {
-      "sky": 0.92969,
-      "morning_sun": 0.61621,
-      "morning": 0.11062,
-      "forenoon_sun": 1.00684,
-      "forenoon": 0.32175,
-      "noon_sun": 1.29395,
-      "noon": 0.71875,
-      "afternoon_sun": 1.26758,
-      "afternoon": 0.86138,
-      "evening_sun": 1.33008,
-      "evening": 0.77715,
-      "lamps": 0.85464,
-      "soft": 0.2988,
-      "fairy": 0.37329,
-      "monitor": 0.11287
+      "sky": 0.90088,
+      "morning_sun": 0.61182,
+      "morning": 0.1022,
+      "forenoon_sun": 1.07812,
+      "forenoon": 0.32091,
+      "noon_sun": 1.21973,
+      "noon": 0.72436,
+      "afternoon_sun": 1.29199,
+      "afternoon": 0.87322,
+      "evening_sun": 1.3457,
+      "evening": 0.7833,
+      "lamps": 0.8917,
+      "soft": 0.29508,
+      "fairy": 0.36938,
+      "monitor": 0.11247
      }
     },
     "padded": {
-     "layout": "4e1102a6f65f",
+     "layout": "d626f23638be",
      "materials": [
       "velvet_teal",
       "wood_oak",
       "wood_dark"
      ],
      "scale": {
-      "sky": 0.89551,
-      "morning_sun": 0.61377,
-      "morning": 0.1123,
-      "forenoon_sun": 0.87158,
-      "forenoon": 0.20068,
-      "noon_sun": 1.06641,
-      "noon": 0.44954,
-      "afternoon_sun": 1.12109,
-      "afternoon": 0.7527,
-      "evening_sun": 1.06543,
-      "evening": 0.75749,
-      "lamps": 1.11125,
-      "soft": 0.27894,
-      "fairy": 0.32146,
-      "monitor": 0.10999
+      "sky": 0.94729,
+      "morning_sun": 0.61328,
+      "morning": 0.11062,
+      "forenoon_sun": 0.86963,
+      "forenoon": 0.19397,
+      "noon_sun": 1.1084,
+      "noon": 0.45203,
+      "afternoon_sun": 1.16309,
+      "afternoon": 0.72268,
+      "evening_sun": 1.13867,
+      "evening": 0.74473,
+      "lamps": 1.03882,
+      "soft": 0.27781,
+      "fairy": 0.32428,
+      "monitor": 0.10388
      }
     },
     "box": {
-     "layout": "2c73a1ccb93b",
+     "layout": "0c684236ab28",
      "materials": [
       "wood_dark",
       "wood_oak",
@@ -1551,71 +1753,71 @@
       "plastic_dark"
      ],
      "scale": {
-      "sky": 0.86963,
-      "morning_sun": 0.61621,
-      "morning": 0.11174,
-      "forenoon_sun": 0.87158,
-      "forenoon": 0.20908,
-      "noon_sun": 0.99463,
-      "noon": 0.51172,
-      "afternoon_sun": 0.98193,
-      "afternoon": 0.67162,
-      "evening_sun": 1.07129,
-      "evening": 0.64403,
-      "lamps": 1.1792,
-      "soft": 0.25339,
-      "fairy": 0.2868,
-      "monitor": 0.11125
+      "sky": 0.85059,
+      "morning_sun": 0.6123,
+      "morning": 0.08897,
+      "forenoon_sun": 0.86865,
+      "forenoon": 0.18127,
+      "noon_sun": 0.97314,
+      "noon": 0.51807,
+      "afternoon_sun": 0.9751,
+      "afternoon": 0.66765,
+      "evening_sun": 1.08105,
+      "evening": 0.66976,
+      "lamps": 1.16797,
+      "soft": 0.25391,
+      "fairy": 0.29227,
+      "monitor": 0.1051
      }
     },
     "canopy": {
-     "layout": "8af030fa603f",
+     "layout": "ca333d5945d0",
      "materials": [
       "wood_oak",
       "linen_curtain",
       "velvet_mustard"
      ],
      "scale": {
-      "sky": 0.96143,
-      "morning_sun": 1.05273,
-      "morning": 0.15524,
-      "forenoon_sun": 0.95117,
-      "forenoon": 0.34449,
-      "noon_sun": 1.00488,
-      "noon": 0.54736,
-      "afternoon_sun": 0.93945,
-      "afternoon": 0.79342,
-      "evening_sun": 1.06543,
-      "evening": 0.82432,
-      "lamps": 0.79118,
-      "soft": 0.27838,
-      "fairy": 0.73896,
-      "monitor": 0.11994
+      "sky": 0.96289,
+      "morning_sun": 0.99268,
+      "morning": 0.16003,
+      "forenoon_sun": 1.00879,
+      "forenoon": 0.34302,
+      "noon_sun": 1.11523,
+      "noon": 0.56121,
+      "afternoon_sun": 0.96729,
+      "afternoon": 0.7959,
+      "evening_sun": 1.21191,
+      "evening": 0.82568,
+      "lamps": 0.83313,
+      "soft": 0.27374,
+      "fairy": 0.76416,
+      "monitor": 0.12219
      }
     },
     "rattan": {
-     "layout": "12967e894bdc",
+     "layout": "90d2358d1357",
      "materials": [
       "wood_table",
       "wood_oak",
       "wicker"
      ],
      "scale": {
-      "sky": 0.86084,
-      "morning_sun": 0.61572,
-      "morning": 0.11006,
-      "forenoon_sun": 1.02832,
-      "forenoon": 0.20538,
-      "noon_sun": 1.10938,
-      "noon": 0.51896,
-      "afternoon_sun": 1.12891,
-      "afternoon": 0.76155,
-      "evening_sun": 1.15137,
-      "evening": 0.74756,
-      "lamps": 0.72352,
-      "soft": 0.26462,
-      "fairy": 0.34692,
-      "monitor": 0.10964
+      "sky": 0.86182,
+      "morning_sun": 0.61279,
+      "morning": 0.11062,
+      "forenoon_sun": 1.03125,
+      "forenoon": 0.20481,
+      "noon_sun": 1.1582,
+      "noon": 0.53123,
+      "afternoon_sun": 1.28906,
+      "afternoon": 0.74311,
+      "evening_sun": 1.24707,
+      "evening": 0.753,
+      "lamps": 0.80624,
+      "soft": 0.26602,
+      "fairy": 0.34906,
+      "monitor": 0.11104
      }
     }
    }
@@ -1625,19 +1827,20 @@
     "Pouf"
    ],
    "at": [
-    1184,
+    1056,
     400,
-    288,
-    240
+    272,
+    272
    ],
    "default": "knit",
    "pieces": {
     "knit": {
-     "layout": "854420a82f82",
+     "layout": "9c5b3a67bfe6",
      "materials": [
       "knit_pouf"
      ],
      "says": {
+      "targetsLabel.pouf": "\u7de8\u307f\u30af\u30c3\u30b7\u30e7\u30f3",
       "roles.places.pouf": {
        "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
        "seat": [
@@ -1661,25 +1864,25 @@
       }
      },
      "scale": {
-      "sky": 1.02734,
-      "morning_sun": 1.00391,
-      "morning": 0.39307,
-      "forenoon_sun": 1.00488,
-      "forenoon": 0.56743,
-      "noon_sun": 1.02539,
-      "noon": 0.57959,
-      "afternoon_sun": 1.00195,
-      "afternoon": 0.50373,
-      "evening_sun": 1.00293,
-      "evening": 0.38692,
-      "lamps": 0.05057,
-      "soft": 0.66877,
-      "fairy": 0.14712,
-      "monitor": 0.12439
+      "sky": 1.04785,
+      "morning_sun": 1.00293,
+      "morning": 0.39952,
+      "forenoon_sun": 1.01172,
+      "forenoon": 0.56647,
+      "noon_sun": 1.03125,
+      "noon": 0.58057,
+      "afternoon_sun": 1.00684,
+      "afternoon": 0.50391,
+      "evening_sun": 1.00586,
+      "evening": 0.39138,
+      "lamps": 0.05078,
+      "soft": 0.66821,
+      "fairy": 0.15683,
+      "monitor": 0.12433
      }
     },
     "zabuton": {
-     "layout": "6bba19571643",
+     "layout": "0831f3e884b5",
      "materials": [
       "zabuton_plain",
       "throw_yarn",
@@ -1687,6 +1890,7 @@
       "zabuton_warm"
      ],
      "says": {
+      "targetsLabel.pouf": "\u5ea7\u5e03\u56e3",
       "roles.places.pouf": {
        "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
        "seat": [
@@ -1710,27 +1914,444 @@
       }
      },
      "scale": {
-      "sky": 1.13035,
-      "morning_sun": 1.07715,
-      "morning": 0.33248,
-      "forenoon_sun": 0.99756,
-      "forenoon": 0.44498,
-      "noon_sun": 1.30371,
-      "noon": 0.47757,
-      "afternoon_sun": 1.34863,
-      "afternoon": 0.46488,
-      "evening_sun": 1.40625,
-      "evening": 0.35657,
-      "lamps": 0.05131,
-      "soft": 0.68113,
-      "fairy": 0.14515,
-      "monitor": 0.13076
+      "sky": 1.14726,
+      "morning_sun": 1.0791,
+      "morning": 0.33643,
+      "forenoon_sun": 1.05762,
+      "forenoon": 0.44059,
+      "noon_sun": 1.08203,
+      "noon": 0.47786,
+      "afternoon_sun": 1.29688,
+      "afternoon": 0.45905,
+      "evening_sun": 1.28809,
+      "evening": 0.37172,
+      "lamps": 0.05619,
+      "soft": 0.68337,
+      "fairy": 0.16172,
+      "monitor": 0.13168
+     }
+    },
+    "leather": {
+     "layout": "7e25ddb47d80",
+     "materials": [
+      "pouf_leather",
+      "pouf_stitch"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u9769\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     },
+     "scale": {
+      "sky": 1.08301,
+      "morning_sun": 1.08301,
+      "morning": 0.34141,
+      "forenoon_sun": 1.06836,
+      "forenoon": 0.51183,
+      "noon_sun": 1.11719,
+      "noon": 0.53076,
+      "afternoon_sun": 1.16309,
+      "afternoon": 0.42592,
+      "evening_sun": 1.11719,
+      "evening": 0.32652,
+      "lamps": 0.05959,
+      "soft": 0.67383,
+      "fairy": 0.15326,
+      "monitor": 0.12561
+     }
+    },
+    "beans": {
+     "layout": "38a12fe60876",
+     "materials": [
+      "pouf_beans"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u30d3\u30fc\u30ba\u30af\u30c3\u30b7\u30e7\u30f3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     },
+     "scale": {
+      "sky": 1.10938,
+      "morning_sun": 1.13086,
+      "morning": 0.27374,
+      "forenoon_sun": 1.15918,
+      "forenoon": 0.45596,
+      "noon_sun": 1.23047,
+      "noon": 0.50244,
+      "afternoon_sun": 1.27637,
+      "afternoon": 0.40317,
+      "evening_sun": 1.17578,
+      "evening": 0.2771,
+      "lamps": 0.06609,
+      "soft": 0.69292,
+      "fairy": 0.15335,
+      "monitor": 0.13416
+     }
+    },
+    "ottoman": {
+     "layout": "3451ac1f6b28",
+     "materials": [
+      "pouf_velvet",
+      "wood_dark"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u30b9\u30c4\u30fc\u30eb",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     },
+     "scale": {
+      "sky": 1.02344,
+      "morning_sun": 1.00293,
+      "morning": 0.25353,
+      "forenoon_sun": 1.02344,
+      "forenoon": 0.41669,
+      "noon_sun": 1.07812,
+      "noon": 0.46313,
+      "afternoon_sun": 1.18359,
+      "afternoon": 0.3765,
+      "evening_sun": 1.05078,
+      "evening": 0.24937,
+      "lamps": 0.05722,
+      "soft": 0.64014,
+      "fairy": 0.16276,
+      "monitor": 0.13245
+     }
+    },
+    "straw": {
+     "layout": "119db0310369",
+     "materials": [
+      "pouf_straw"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u308f\u3089\u306e\u5ea7",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     },
+     "scale": {
+      "sky": 1.2376,
+      "morning_sun": 1.33203,
+      "morning": 0.37032,
+      "forenoon_sun": 1.41992,
+      "forenoon": 0.46095,
+      "noon_sun": 1.28809,
+      "noon": 0.4703,
+      "afternoon_sun": 1.22754,
+      "afternoon": 0.42829,
+      "evening_sun": 1.24805,
+      "evening": 0.37426,
+      "lamps": 0.05927,
+      "soft": 0.74795,
+      "fairy": 0.18264,
+      "monitor": 0.14458
+     }
+    },
+    "mushroom": {
+     "layout": "a818b2a588dd",
+     "materials": [
+      "pouf_cap",
+      "pouf_cream"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u304d\u306e\u3053\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     },
+     "scale": {
+      "sky": 1.1582,
+      "morning_sun": 1.08203,
+      "morning": 0.48648,
+      "forenoon_sun": 1.08789,
+      "forenoon": 0.67364,
+      "noon_sun": 1.17773,
+      "noon": 0.57965,
+      "afternoon_sun": 1.17285,
+      "afternoon": 0.59827,
+      "evening_sun": 1.03125,
+      "evening": 0.47701,
+      "lamps": 0.06386,
+      "soft": 0.70977,
+      "fairy": 0.1481,
+      "monitor": 0.13232
+     }
+    },
+    "macaron": {
+     "layout": "6f09b7fd3c62",
+     "materials": [
+      "pouf_macaron",
+      "pouf_cream"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u30de\u30ab\u30ed\u30f3\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     },
+     "scale": {
+      "sky": 0.98242,
+      "morning_sun": 1.08594,
+      "morning": 0.69334,
+      "forenoon_sun": 1.04883,
+      "forenoon": 0.8917,
+      "noon_sun": 1.0166,
+      "noon": 0.78728,
+      "afternoon_sun": 1.13281,
+      "afternoon": 0.56489,
+      "evening_sun": 1.10938,
+      "evening": 0.48905,
+      "lamps": 0.07111,
+      "soft": 0.5957,
+      "fairy": 0.18418,
+      "monitor": 0.13806
+     }
+    },
+    "toys": {
+     "layout": "6e087ebefc71",
+     "materials": [
+      "wood_oak",
+      "pouf_twine",
+      "wood_dark",
+      "plastic_white",
+      "plastic_black"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u304a\u3082\u3061\u3083\u7bb1",
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     },
+     "scale": {
+      "sky": 1.09863,
+      "morning_sun": 1.13086,
+      "morning": 0.32035,
+      "forenoon_sun": 1.10352,
+      "forenoon": 0.43743,
+      "noon_sun": 1.48633,
+      "noon": 0.4714,
+      "afternoon_sun": 1.23047,
+      "afternoon": 0.41411,
+      "evening_sun": 1.29199,
+      "evening": 0.31996,
+      "lamps": 0.05047,
+      "soft": 0.64182,
+      "fairy": 0.13825,
+      "monitor": 0.12659
+     }
+    },
+    "books": {
+     "layout": "5dea493bec20",
+     "materials": [
+      "book",
+      "paper",
+      "plastic_black",
+      "ceramic",
+      "soil",
+      "leaf"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u7a4d\u3093\u3060\u672c",
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     },
+     "scale": {
+      "sky": 0.96631,
+      "morning_sun": 1.30469,
+      "morning": 0.26941,
+      "forenoon_sun": 1.0293,
+      "forenoon": 0.38127,
+      "noon_sun": 1.27344,
+      "noon": 0.45581,
+      "afternoon_sun": 1.17188,
+      "afternoon": 0.38921,
+      "evening_sun": 1.46289,
+      "evening": 0.33916,
+      "lamps": 0.06335,
+      "soft": 0.65361,
+      "fairy": 0.16411,
+      "monitor": 0.13168
+     }
+    },
+    "tea": {
+     "layout": "c232cd44b3da",
+     "materials": [
+      "tea_lacquer",
+      "ceramic",
+      "tea_green",
+      "pencil_wood"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u304a\u8336\u306e\u304a\u81b3",
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     },
+     "scale": {
+      "sky": 1.11631,
+      "morning_sun": 1.11621,
+      "morning": 0.25823,
+      "forenoon_sun": 1.34863,
+      "forenoon": 0.41245,
+      "noon_sun": 1.37598,
+      "noon": 0.46803,
+      "afternoon_sun": 1.20703,
+      "afternoon": 0.39206,
+      "evening_sun": 1.13184,
+      "evening": 0.30226,
+      "lamps": 0.05353,
+      "soft": 0.6604,
+      "fairy": 0.14601,
+      "monitor": 0.12964
+     }
+    },
+    "cat": {
+     "layout": "4a295c554a97",
+     "materials": [
+      "cat_bed",
+      "pouf_cream",
+      "plush_cat",
+      "pouf_macaron",
+      "wood_dark",
+      "plush_light",
+      "pillow"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u7720\u308b\u732b\u306e\u306c\u3044\u3050\u308b\u307f",
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     },
+     "scale": {
+      "sky": 1.11712,
+      "morning_sun": 1.28809,
+      "morning": 0.32738,
+      "forenoon_sun": 1.36816,
+      "forenoon": 0.47673,
+      "noon_sun": 1.42773,
+      "noon": 0.54692,
+      "afternoon_sun": 1.17285,
+      "afternoon": 0.47205,
+      "evening_sun": 1.29492,
+      "evening": 0.3392,
+      "lamps": 0.05088,
+      "soft": 0.61936,
+      "fairy": 0.15947,
+      "monitor": 0.12494
      }
     },
     "none": {
      "materials": [],
      "empty": true,
      "says": {
+      "targetsLabel.pouf": "\u30c6\u30fc\u30d6\u30eb\u306e\u8107",
       "roles.places.pouf": null,
       "roles.props.mug": null
      }
@@ -1742,15 +2363,15 @@
     "Hobby"
    ],
    "at": [
-    1472,
+    1328,
     400,
-    576,
-    240
+    480,
+    272
    ],
    "default": "telescope",
    "pieces": {
     "telescope": {
-     "layout": "b88c5d2fe275",
+     "layout": "0c4f55ece124",
      "materials": [
       "wood_dark",
       "lacquer_blue",
@@ -1789,25 +2410,25 @@
       }
      },
      "scale": {
-      "sky": 1.04004,
-      "morning_sun": 1.36719,
-      "morning": 0.19373,
-      "forenoon_sun": 1.1377,
-      "forenoon": 0.32877,
-      "noon_sun": 1.08887,
-      "noon": 0.38678,
-      "afternoon_sun": 1.08594,
-      "afternoon": 0.3035,
-      "evening_sun": 1.16309,
-      "evening": 0.23317,
-      "lamps": 0.04394,
-      "soft": 0.90012,
-      "fairy": 0.13336,
-      "monitor": 0.10915
+      "sky": 1.08594,
+      "morning_sun": 1.23242,
+      "morning": 0.1917,
+      "forenoon_sun": 1.3457,
+      "forenoon": 0.32846,
+      "noon_sun": 1.09668,
+      "noon": 0.38492,
+      "afternoon_sun": 1.11035,
+      "afternoon": 0.30335,
+      "evening_sun": 1.19727,
+      "evening": 0.23345,
+      "lamps": 0.04814,
+      "soft": 0.89731,
+      "fairy": 0.13385,
+      "monitor": 0.1095
      }
     },
     "globe": {
-     "layout": "060832de1e1f",
+     "layout": "42b7f2ee1382",
      "materials": [
       "wood_table",
       "plastic_white",
@@ -1829,25 +2450,25 @@
       }
      },
      "scale": {
-      "sky": 1.00977,
-      "morning_sun": 1.28516,
-      "morning": 0.31907,
-      "forenoon_sun": 1.19043,
-      "forenoon": 0.41557,
-      "noon_sun": 1.23535,
-      "noon": 0.44613,
-      "afternoon_sun": 1.16504,
-      "afternoon": 0.33467,
-      "evening_sun": 1.25781,
-      "evening": 0.26335,
-      "lamps": 0.05344,
+      "sky": 0.99658,
+      "morning_sun": 1.22754,
+      "morning": 0.33124,
+      "forenoon_sun": 1.42773,
+      "forenoon": 0.43852,
+      "noon_sun": 1.43848,
+      "noon": 0.45343,
+      "afternoon_sun": 1.16797,
+      "afternoon": 0.34449,
+      "evening_sun": 1.19922,
+      "evening": 0.26886,
+      "lamps": 0.05847,
       "soft": 0.72852,
-      "fairy": 0.12761,
-      "monitor": 0.09729
+      "fairy": 0.12508,
+      "monitor": 0.0957
      }
     },
     "easel": {
-     "layout": "602d65d246f5",
+     "layout": "a3f272dbd8de",
      "materials": [
       "wood_oak",
       "velvet_mustard",
@@ -1873,25 +2494,25 @@
       }
      },
      "scale": {
-      "sky": 1.12866,
-      "morning_sun": 1.2832,
-      "morning": 0.23907,
-      "forenoon_sun": 1.30664,
-      "forenoon": 0.37734,
-      "noon_sun": 1.18652,
-      "noon": 0.43434,
-      "afternoon_sun": 1.15234,
-      "afternoon": 0.31519,
-      "evening_sun": 1.15234,
-      "evening": 0.22522,
-      "lamps": 0.04208,
-      "soft": 0.75469,
-      "fairy": 0.12538,
-      "monitor": 0.10571
+      "sky": 1.13259,
+      "morning_sun": 1.14648,
+      "morning": 0.23444,
+      "forenoon_sun": 1.08008,
+      "forenoon": 0.37482,
+      "noon_sun": 1.0791,
+      "noon": 0.4337,
+      "afternoon_sun": 1.27832,
+      "afternoon": 0.31782,
+      "evening_sun": 1.14648,
+      "evening": 0.2273,
+      "lamps": 0.04306,
+      "soft": 0.75974,
+      "fairy": 0.12896,
+      "monitor": 0.10627
      }
     },
     "sewing": {
-     "layout": "7e8448ff4c46",
+     "layout": "868845171da5",
      "materials": [
       "wood_table",
       "brass",
@@ -1921,25 +2542,25 @@
       }
      },
      "scale": {
-      "sky": 1.11125,
-      "morning_sun": 1.17969,
-      "morning": 0.2371,
-      "forenoon_sun": 1.18359,
-      "forenoon": 0.39475,
-      "noon_sun": 1.54395,
-      "noon": 0.45866,
-      "afternoon_sun": 1.23535,
-      "afternoon": 0.30771,
-      "evening_sun": 1.48242,
-      "evening": 0.23752,
-      "lamps": 0.04983,
-      "soft": 0.6921,
-      "fairy": 0.12957,
-      "monitor": 0.10248
+      "sky": 1.11462,
+      "morning_sun": 1.19238,
+      "morning": 0.24088,
+      "forenoon_sun": 1.12402,
+      "forenoon": 0.39278,
+      "noon_sun": 1.17773,
+      "noon": 0.46129,
+      "afternoon_sun": 1.17969,
+      "afternoon": 0.31257,
+      "evening_sun": 1.28906,
+      "evening": 0.23795,
+      "lamps": 0.05334,
+      "soft": 0.69011,
+      "fairy": 0.12283,
+      "monitor": 0.10171
      }
     },
     "workbench": {
-     "layout": "b80082cd467b",
+     "layout": "6b1a72d76f94",
      "materials": [
       "wood_oak",
       "wood_table",
@@ -1966,25 +2587,25 @@
       }
      },
      "scale": {
-      "sky": 1.04297,
-      "morning_sun": 1.05859,
-      "morning": 0.28132,
-      "forenoon_sun": 1.07227,
-      "forenoon": 0.40569,
-      "noon_sun": 1.14648,
-      "noon": 0.46044,
-      "afternoon_sun": 1.06445,
-      "afternoon": 0.32147,
-      "evening_sun": 1.18945,
-      "evening": 0.23191,
-      "lamps": 0.03712,
+      "sky": 1.125,
+      "morning_sun": 1.0791,
+      "morning": 0.28862,
+      "forenoon_sun": 1.0459,
+      "forenoon": 0.41974,
+      "noon_sun": 1.17676,
+      "noon": 0.47365,
+      "afternoon_sun": 1.20605,
+      "afternoon": 0.33383,
+      "evening_sun": 1.17871,
+      "evening": 0.24449,
+      "lamps": 0.03713,
       "soft": 0.67607,
-      "fairy": 0.11406,
-      "monitor": 0.10205
+      "fairy": 0.11638,
+      "monitor": 0.10346
      }
     },
     "record": {
-     "layout": "93c3efd312ee",
+     "layout": "0b0693f5d324",
      "materials": [
       "wood_dark",
       "wood_table",
@@ -2010,25 +2631,25 @@
       }
      },
      "scale": {
-      "sky": 1.06353,
-      "morning_sun": 1.19434,
-      "morning": 0.26714,
-      "forenoon_sun": 1.17285,
-      "forenoon": 0.38071,
-      "noon_sun": 1.12305,
-      "noon": 0.43746,
-      "afternoon_sun": 1.17285,
-      "afternoon": 0.32113,
-      "evening_sun": 1.21484,
-      "evening": 0.21338,
-      "lamps": 0.03978,
-      "soft": 0.66934,
-      "fairy": 0.12238,
-      "monitor": 0.10171
+      "sky": 1.04102,
+      "morning_sun": 1.19141,
+      "morning": 0.2685,
+      "forenoon_sun": 1.22363,
+      "forenoon": 0.38156,
+      "noon_sun": 1.10938,
+      "noon": 0.43862,
+      "afternoon_sun": 1.02637,
+      "afternoon": 0.32338,
+      "evening_sun": 1.17676,
+      "evening": 0.22261,
+      "lamps": 0.04032,
+      "soft": 0.67046,
+      "fairy": 0.12431,
+      "monitor": 0.10255
      }
     },
     "piano": {
-     "layout": "975dc9e89f1c",
+     "layout": "cfd6bbb41be0",
      "materials": [
       "wood_oak",
       "paint_white",
@@ -2057,25 +2678,25 @@
       }
      },
      "scale": {
-      "sky": 1.16797,
-      "morning_sun": 1.11816,
-      "morning": 0.40317,
-      "forenoon_sun": 1.13281,
-      "forenoon": 0.46817,
-      "noon_sun": 1.24902,
-      "noon": 0.54374,
-      "afternoon_sun": 1.12598,
-      "afternoon": 0.37159,
-      "evening_sun": 1.17285,
-      "evening": 0.28046,
-      "lamps": 0.04904,
-      "soft": 0.73616,
-      "fairy": 0.12704,
-      "monitor": 0.10192
+      "sky": 1.0918,
+      "morning_sun": 1.09766,
+      "morning": 0.36667,
+      "forenoon_sun": 1.0166,
+      "forenoon": 0.46494,
+      "noon_sun": 1.20312,
+      "noon": 0.53851,
+      "afternoon_sun": 0.99316,
+      "afternoon": 0.37573,
+      "evening_sun": 1.29004,
+      "evening": 0.25676,
+      "lamps": 0.05026,
+      "soft": 0.71945,
+      "fairy": 0.1222,
+      "monitor": 0.1022
      }
     },
     "aquarium": {
-     "layout": "484181a6a498",
+     "layout": "7e738f3e9553",
      "materials": [
       "wood_oak",
       "wood_dark",
@@ -2104,25 +2725,25 @@
       }
      },
      "scale": {
-      "sky": 1.14158,
-      "morning_sun": 1.17383,
-      "morning": 0.3386,
-      "forenoon_sun": 1.14062,
-      "forenoon": 0.49976,
-      "noon_sun": 1.1875,
-      "noon": 0.59278,
-      "afternoon_sun": 1.20215,
-      "afternoon": 0.39238,
-      "evening_sun": 1.20215,
-      "evening": 0.24047,
-      "lamps": 0.05068,
-      "soft": 0.72942,
-      "fairy": 0.13659,
-      "monitor": 0.10248
+      "sky": 1.14102,
+      "morning_sun": 1.13965,
+      "morning": 0.32344,
+      "forenoon_sun": 1.19531,
+      "forenoon": 0.47039,
+      "noon_sun": 1.27051,
+      "noon": 0.55862,
+      "afternoon_sun": 1.21777,
+      "afternoon": 0.37819,
+      "evening_sun": 1.19531,
+      "evening": 0.23942,
+      "lamps": 0.05956,
+      "soft": 0.73335,
+      "fairy": 0.1347,
+      "monitor": 0.10371
      }
     },
     "coffee": {
-     "layout": "e0c974c25317",
+     "layout": "b9773db39a30",
      "materials": [
       "wood_oak",
       "plastic_dark",
@@ -2158,25 +2779,25 @@
       }
      },
      "scale": {
-      "sky": 1.0791,
-      "morning_sun": 1.19531,
-      "morning": 0.25802,
-      "forenoon_sun": 1.29883,
-      "forenoon": 0.39587,
-      "noon_sun": 1.23828,
-      "noon": 0.46775,
-      "afternoon_sun": 1.31836,
-      "afternoon": 0.32025,
-      "evening_sun": 1.27246,
-      "evening": 0.21394,
-      "lamps": 0.04461,
-      "soft": 0.78052,
-      "fairy": 0.11588,
-      "monitor": 0.10557
+      "sky": 1.05371,
+      "morning_sun": 1.32324,
+      "morning": 0.25986,
+      "forenoon_sun": 1.27637,
+      "forenoon": 0.39924,
+      "noon_sun": 1.30371,
+      "noon": 0.47126,
+      "afternoon_sun": 1.29688,
+      "afternoon": 0.31923,
+      "evening_sun": 1.32227,
+      "evening": 0.21542,
+      "lamps": 0.03899,
+      "soft": 0.80522,
+      "fairy": 0.11364,
+      "monitor": 0.10508
      }
     },
     "plush": {
-     "layout": "b507e7513865",
+     "layout": "e3e518bd55c1",
      "materials": [
       "plush",
       "plush_light",
@@ -2201,21 +2822,21 @@
       }
      },
      "scale": {
-      "sky": 1.13428,
-      "morning_sun": 1.34473,
-      "morning": 0.38464,
-      "forenoon_sun": 1.31543,
-      "forenoon": 0.49108,
-      "noon_sun": 1.3125,
-      "noon": 0.50411,
-      "afternoon_sun": 1.40918,
-      "afternoon": 0.44725,
-      "evening_sun": 1.35938,
-      "evening": 0.38452,
-      "lamps": 0.03934,
-      "soft": 0.72437,
-      "fairy": 0.11957,
-      "monitor": 0.09161
+      "sky": 1.13091,
+      "morning_sun": 1.27051,
+      "morning": 0.38244,
+      "forenoon_sun": 1.23145,
+      "forenoon": 0.50431,
+      "noon_sun": 1.23145,
+      "noon": 0.51114,
+      "afternoon_sun": 1.39746,
+      "afternoon": 0.44691,
+      "evening_sun": 1.45508,
+      "evening": 0.38359,
+      "lamps": 0.03924,
+      "soft": 0.67578,
+      "fairy": 0.12147,
+      "monitor": 0.09326
      }
     },
     "thin": {
@@ -2287,23 +2908,667 @@
      }
     }
    }
+  },
+  "lean": {
+   "nodes": [
+    "Lean",
+    "Prop_Guitar_Rest",
+    "Prop_Guitar"
+   ],
+   "at": [
+    1808,
+    400,
+    240,
+    272
+   ],
+   "default": "guitar",
+   "pieces": {
+    "guitar": {
+     "layout": "70764c01bf50",
+     "materials": [
+      "wood_dark",
+      "plastic_black",
+      "guitar_side",
+      "guitar_top",
+      "guitar_binding",
+      "guitar_dark",
+      "guitar_neck",
+      "guitar_fret",
+      "steel",
+      "guitar_string",
+      "floor_shade"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u30ae\u30bf\u30fc",
+      "words": {
+       "guitar": "\u30ae\u30bf\u30fc",
+       "strum": "\u307d\u308d\u308d\u3093"
+      },
+      "worn.Prop_Guitar": {
+       "anchor": "Seat",
+       "at": [
+        -0.06,
+        0.289,
+        0.466
+       ],
+       "rot": [
+        -6,
+        -3,
+        19
+       ],
+       "solid": [
+        {
+         "at": [
+          0,
+          0,
+          0
+         ],
+         "half": [
+          0.24,
+          0.165,
+          0.045
+         ]
+        },
+        {
+         "at": [
+          0.4,
+          0,
+          0.038
+         ],
+         "half": [
+          0.21,
+          0.036,
+          0.016
+         ]
+        }
+       ],
+       "armsOver": [
+        0,
+        0.08
+       ]
+      },
+      "states.playingGuitar": {
+       "show": [
+        "Prop_Guitar"
+       ],
+       "hide": [
+        "Prop_Guitar_Rest"
+       ]
+      },
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "guitar",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": {
+       "guitar": {
+        "armL.lift": 0.93,
+        "armL.out": {
+         "base": -0.29,
+         "waves": [
+          [
+           0.03,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "elbowL.bend": 0.62,
+        "elbowL.in": {
+         "base": -0.11,
+         "waves": [
+          [
+           0.05,
+           1.1,
+           0.4
+          ]
+         ]
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 0.86699,
+      "morning_sun": 1.13574,
+      "morning": 0.08402,
+      "forenoon_sun": 0.87256,
+      "forenoon": 0.12782,
+      "noon_sun": 0.6167,
+      "noon": 0.21534,
+      "afternoon_sun": 1.07324,
+      "afternoon": 0.58114,
+      "evening_sun": 1.10352,
+      "evening": 0.60869,
+      "lamps": 0.11939,
+      "soft": 0.26318,
+      "fairy": 0.21612,
+      "monitor": 0.10767
+     }
+    },
+    "eguitar": {
+     "layout": "ab286f38def4",
+     "materials": [
+      "wood_dark",
+      "plastic_black",
+      "eguitar_body",
+      "plastic_white",
+      "steel",
+      "guitar_top",
+      "guitar_dark",
+      "guitar_binding",
+      "guitar_fret",
+      "guitar_string",
+      "floor_shade"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u30a8\u30ec\u30ad\u30ae\u30bf\u30fc",
+      "words": {
+       "guitar": "\u30a8\u30ec\u30ad\u30ae\u30bf\u30fc",
+       "strum": "\u3058\u3083\u3089\u3093"
+      },
+      "worn.Prop_Guitar": {
+       "anchor": "Seat",
+       "at": [
+        -0.06,
+        0.289,
+        0.466
+       ],
+       "rot": [
+        -6,
+        -4,
+        19
+       ],
+       "solid": [
+        {
+         "at": [
+          0,
+          0,
+          0
+         ],
+         "half": [
+          0.24,
+          0.165,
+          0.045
+         ]
+        },
+        {
+         "at": [
+          0.4,
+          0,
+          0.038
+         ],
+         "half": [
+          0.21,
+          0.036,
+          0.016
+         ]
+        }
+       ],
+       "armsOver": [
+        0,
+        0.08
+       ]
+      },
+      "states.playingGuitar": {
+       "show": [
+        "Prop_Guitar"
+       ],
+       "hide": [
+        "Prop_Guitar_Rest"
+       ]
+      },
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "guitar",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": {
+       "guitar": {
+        "armL.lift": 0.97,
+        "armL.out": {
+         "base": -0.29,
+         "waves": [
+          [
+           0.03,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "elbowL.bend": 0.54,
+        "elbowL.in": {
+         "base": -0.12,
+         "waves": [
+          [
+           0.05,
+           1.1,
+           0.4
+          ]
+         ]
+        }
+       }
+      }
+     },
+     "scale": {
+      "sky": 0.84229,
+      "morning_sun": 1.13672,
+      "morning": 0.31935,
+      "forenoon_sun": 1.09766,
+      "forenoon": 0.16117,
+      "noon_sun": 0.6167,
+      "noon": 0.24033,
+      "afternoon_sun": 1.17676,
+      "afternoon": 0.61108,
+      "evening_sun": 1.24805,
+      "evening": 0.62834,
+      "lamps": 0.12025,
+      "soft": 0.29957,
+      "fairy": 0.23444,
+      "monitor": 0.11195
+     }
+    },
+    "ukulele": {
+     "layout": "b1d1c5b9b60c",
+     "materials": [
+      "wood_dark",
+      "plastic_black",
+      "uke_body",
+      "guitar_binding",
+      "guitar_dark",
+      "plastic_white",
+      "guitar_neck",
+      "guitar_fret",
+      "steel",
+      "floor_shade"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u30a6\u30af\u30ec\u30ec",
+      "words": {
+       "guitar": "\u30a6\u30af\u30ec\u30ec",
+       "strum": "\u307d\u308d\u308a\u3093"
+      },
+      "worn.Prop_Guitar": {
+       "anchor": "Seat",
+       "at": [
+        -0.03,
+        0.32,
+        0.462
+       ],
+       "rot": [
+        -6,
+        2,
+        24
+       ],
+       "solid": [
+        {
+         "at": [
+          0,
+          0,
+          0
+         ],
+         "half": [
+          0.2,
+          0.13,
+          0.04
+         ]
+        },
+        {
+         "at": [
+          0.33,
+          0,
+          0.03
+         ],
+         "half": [
+          0.16,
+          0.03,
+          0.016
+         ]
+        }
+       ],
+       "armsOver": [
+        0,
+        0.08
+       ]
+      },
+      "states.playingGuitar": {
+       "show": [
+        "Prop_Guitar"
+       ],
+       "hide": [
+        "Prop_Guitar_Rest"
+       ]
+      },
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "guitar",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": {
+       "guitar": {
+        "armL.lift": 0.83,
+        "armL.out": {
+         "base": -0.25,
+         "waves": [
+          [
+           0.03,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "elbowL.bend": 0.79,
+        "elbowL.in": {
+         "base": 0.43,
+         "waves": [
+          [
+           0.05,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "armR.lift": {
+         "base": 1.04,
+         "waves": [
+          [
+           0.04,
+           3.2,
+           0
+          ]
+         ]
+        },
+        "armR.out": -0.57,
+        "elbowR.bend": {
+         "base": 0.0,
+         "waves": [
+          [
+           0.12,
+           3.2,
+           0.3
+          ]
+         ]
+        },
+        "elbowR.in": 0.32
+       }
+      }
+     },
+     "scale": {
+      "sky": 0.86812,
+      "morning_sun": 0.9624,
+      "morning": 0.06858,
+      "forenoon_sun": 0.95361,
+      "forenoon": 0.146,
+      "noon_sun": 0.625,
+      "noon": 0.2145,
+      "afternoon_sun": 1.11328,
+      "afternoon": 0.59858,
+      "evening_sun": 1.13574,
+      "evening": 0.62834,
+      "lamps": 0.08093,
+      "soft": 0.27388,
+      "fairy": 0.18965,
+      "monitor": 0.10508
+     }
+    },
+    "shamisen": {
+     "layout": "f269cce1a6ce",
+     "materials": [
+      "wood_dark",
+      "plastic_black",
+      "shamisen_wood",
+      "shamisen_skin",
+      "shamisen_cloth",
+      "guitar_binding",
+      "shamisen_cord",
+      "shamisen_string",
+      "floor_shade"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u4e09\u5473\u7dda",
+      "words": {
+       "guitar": "\u4e09\u5473\u7dda",
+       "strum": "\u3079\u3079\u3093"
+      },
+      "worn.Prop_Guitar": {
+       "anchor": "Seat",
+       "at": [
+        -0.1,
+        0.285,
+        0.462
+       ],
+       "rot": [
+        -6,
+        -4,
+        34
+       ],
+       "solid": [
+        {
+         "at": [
+          0,
+          0,
+          0
+         ],
+         "half": [
+          0.12,
+          0.105,
+          0.05
+         ]
+        },
+        {
+         "at": [
+          0.45,
+          0,
+          0.03
+         ],
+         "half": [
+          0.36,
+          0.02,
+          0.02
+         ]
+        }
+       ],
+       "armsOver": [
+        0,
+        0.08
+       ]
+      },
+      "states.playingGuitar": {
+       "show": [
+        "Prop_Guitar"
+       ],
+       "hide": [
+        "Prop_Guitar_Rest"
+       ]
+      },
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "guitar",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": {
+       "guitar": {
+        "armL.lift": 1.01,
+        "armL.out": {
+         "base": -0.38,
+         "waves": [
+          [
+           0.03,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "elbowL.bend": 0.96,
+        "elbowL.in": {
+         "base": 0.15,
+         "waves": [
+          [
+           0.05,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "armR.lift": {
+         "base": 0.97,
+         "waves": [
+          [
+           0.04,
+           2.4,
+           0
+          ]
+         ]
+        },
+        "armR.out": -0.47,
+        "elbowR.bend": {
+         "base": 0.0,
+         "waves": [
+          [
+           0.12,
+           2.4,
+           0.3
+          ]
+         ]
+        },
+        "elbowR.in": 0.31
+       }
+      }
+     },
+     "scale": {
+      "sky": 0.92725,
+      "morning_sun": 1.12891,
+      "morning": 0.10725,
+      "forenoon_sun": 0.86182,
+      "forenoon": 0.12985,
+      "noon_sun": 0.62598,
+      "noon": 0.21562,
+      "afternoon_sun": 1.22656,
+      "afternoon": 0.65607,
+      "evening_sun": 1.3252,
+      "evening": 0.59863,
+      "lamps": 0.11883,
+      "soft": 0.28118,
+      "fairy": 0.2503,
+      "monitor": 0.10051
+     }
+    },
+    "skateboard": {
+     "layout": "04a618f46b4f",
+     "materials": [
+      "plastic_white",
+      "plastic_black",
+      "guitar_top",
+      "steel",
+      "skate_wheel",
+      "wood_oak"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u30b9\u30b1\u30fc\u30c8\u30dc\u30fc\u30c9",
+      "words": null,
+      "worn.Prop_Guitar": null,
+      "states.playingGuitar": null,
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": null
+     },
+     "scale": {
+      "sky": 0.88608,
+      "morning_sun": 1.15625,
+      "morning": 0.2757,
+      "forenoon_sun": 1.03125,
+      "forenoon": 0.17927,
+      "noon_sun": 0.1449,
+      "noon": 0.21975,
+      "afternoon_sun": 1.1748,
+      "afternoon": 0.57612,
+      "evening_sun": 1.2832,
+      "evening": 0.61431,
+      "lamps": 0.09349,
+      "soft": 0.26672,
+      "fairy": 0.22952,
+      "monitor": 0.09686
+     }
+    },
+    "umbrellas": {
+     "layout": "a7fabea39857",
+     "materials": [
+      "umbrella_pot",
+      "steel",
+      "umbrella_a",
+      "wood_table",
+      "umbrella_b"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u5098\u7acb\u3066",
+      "words": null,
+      "worn.Prop_Guitar": null,
+      "states.playingGuitar": null,
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": null
+     },
+     "scale": {
+      "sky": 0.94063,
+      "morning_sun": 0.99268,
+      "morning": 0.08016,
+      "forenoon_sun": 1.10449,
+      "forenoon": 0.15399,
+      "noon_sun": 1.00195,
+      "noon": 0.26125,
+      "afternoon_sun": 1.2998,
+      "afternoon": 0.57463,
+      "evening_sun": 1.28711,
+      "evening": 0.55957,
+      "lamps": 0.1295,
+      "soft": 0.29836,
+      "fairy": 0.24328,
+      "monitor": 0.12769
+     }
+    },
+    "none": {
+     "materials": [],
+     "empty": true,
+     "says": {
+      "targetsLabel.lean": "\u58c1\u304e\u308f",
+      "words": null,
+      "worn.Prop_Guitar": null,
+      "states.playingGuitar": null,
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": null
+     }
+    }
+   }
   }
  },
  "bare": {
-  "sky": 1.14944,
-  "morning": 0.40879,
-  "morning_sun": 1.55176,
-  "forenoon": 0.43027,
-  "forenoon_sun": 1.48535,
-  "noon": 0.51604,
-  "noon_sun": 1.42871,
-  "afternoon": 0.69236,
-  "afternoon_sun": 1.46875,
-  "evening": 0.68702,
-  "evening_sun": 1.66602,
-  "lamps": 4.41807,
-  "soft": 0.56321,
+  "sky": 1.14775,
+  "morning": 0.42065,
+  "morning_sun": 1.5,
+  "forenoon": 0.43602,
+  "forenoon_sun": 1.41992,
+  "noon": 0.51407,
+  "noon_sun": 1.45605,
+  "afternoon": 0.69517,
+  "afternoon_sun": 1.42676,
+  "evening": 0.68674,
+  "evening_sun": 1.43457,
+  "lamps": 4.32598,
+  "soft": 0.56377,
   "fairy": 1.27129,
-  "monitor": 0.9894
+  "monitor": 1.04163
  }
 }

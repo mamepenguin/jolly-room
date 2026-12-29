@@ -21,7 +21,7 @@
 //   __museOuting            the walk: { set(outings keys), returning(), shelf() }
 //   __museBirds             the birds, null where none come: birdwatch.js { here, coming, day(date), call(), let(kind id, seconds), seek(t, hold), ... }
 //   __museSky               the season and weather: { at(date, 'HH:MM'), day(date), now(), room(), hold(s | null), particles(bool) }
-//   __museMotion            the motion: { state(), events, linger(), play(clip), errand(name), props(), tap(x, y), hitAt(x, y), pose(channels), quiet(bool),
+//   __museMotion            the motion: { state(), events, linger(), play(clip), playOver(clip), errand(name), props(), tap(x, y), pet(), hitAt(x, y), pose(channels), quiet(bool),
 //                           screenOf(node), rectOf(node), boxOf(node), bodyHits(parts), bodyDepth(parts), clearance(parts), cuts(node, parts), thaw(), finishWalk(), simulate(s), trace(s) }
 import { bringFind, bringParcel, easiestSlot, planParcel } from './bringing.js';
 
@@ -308,6 +308,7 @@ function surfacePoints(geometry, step) {
     /** { clip, stage, marks } of the prop held through the activity, or null. */
     linger: () => ctx.get().director.linger,
     play: (name) => ctx.get().director.play(name),
+    playOver: (name) => ctx.get().director.playOver(name),
     mainAction: () => ctx.get().director.mainAction,
     errand: (name) => ctx.get().director.runErrand(name),
     /** A clip's length in seconds, 0 for a loop. */
@@ -562,6 +563,7 @@ function surfacePoints(geometry, step) {
       }
       return out;
     },
+    pet() { return ctx.get().director.pet(); },
     tap: (x, y) => ctx.tap(x, y),
     /** What a tap at (x, y) would hit, without reacting. */
     hitAt: (x, y) => { const h = ctx.hit(x, y); return h && { kind: h.kind, id: h.id }; },

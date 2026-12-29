@@ -25,7 +25,7 @@ const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gp
 
 const ways = {
   plain: [[]], eared: [['--body', 'cat', '--paint']], round: [['--body', 'bear']], paint: [['--paint']], own: [['--room']], later: [[], ['--room', 'annex']],
-  guest: [['--room', 'loft']], back: [['--room', 'loft'], ['--room', 'diorama']],
+  guest: [['--room', 'loft']], back: [['--room', 'attic'], ['--room', 'diorama']],
   bare: [['--room', 'loft'], ['without', 'tidy'], ['--room']], owned: [[], ['write'], ['--room', 'loft']],
 };
 const told = {}, OWN = { tree: null, bed: null };
@@ -53,8 +53,8 @@ try {
     check(`prune_pack ${room} as it was copied`, said.includes('nothing to take out'), said);
   }
   const nulls = (id) => Object.keys(read(day(id)).interactions?.targets ?? {}).sort().join(' ');
-  check('a day is silent about what the loft has not', nulls('guest') === 'bookshelf hobby telescope', nulls('guest'));
-  check('and back home it is told what stays silent', /silent +.*hobby/.test(told.back), told.back);
+  check('a day is silent about what the loft has not', nulls('guest') === 'telescope', nulls('guest'));
+  check('and back home it is told what stays silent', /silent +.*calendar/.test(told.back), told.back);
   const kept = Object.keys(read(day('owned')).reactions.targets);
   check('what the owner wrote stays, beside what the loft has not', ['tree', 'bed', 'telescope'].every((k) => kept.includes(k)), kept);
   const room = (id) => read(path.join(at, 'app/instances', `${id}.json`)).packs.room.split('/').at(-2);

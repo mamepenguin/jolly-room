@@ -3,6 +3,7 @@
     python3 scripts/pick_room.py duck --name あひる '[jolly-room room=diorama colors=retro chair=wood shelf=white]'
     python3 scripts/pick_room.py duck '[jolly-room colors=retro floor=herring:#3a3a3c wall=#cfe3da seat=leather]'      single things besides
     python3 scripts/pick_room.py duck '[jolly-room chair=round]'      later: only what is named changes
+    python3 scripts/pick_room.py duck '[jolly-room picture=wave]'     the picture on the wall; for one of your own scripts/wall_picture.py
     python3 scripts/pick_room.py                                      what there is to pick from
 
 In quotes: the shell takes [ ] for its own. Words around the brackets do not matter. Nothing is written if one of the picks is not there.
@@ -21,7 +22,7 @@ import sys
 import packs
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-ROOMS = ('diorama', 'loft')
+ROOMS = ('diorama', 'attic', 'loft', 'glass')
 BASIC = 'basic'
 WORD = '[a-z0-9][a-z0-9-]*'
 HEX = '#[0-9a-f]{6}'
@@ -33,19 +34,30 @@ def read(path):
 
 
 def choices(room):
-    """({slot: pieces}, {id of colours: what they are}, the materials of the furniture, the places to colour one by one) that a room can take."""
-    at = f'app/packs/furniture/{room}'
-    has = lambda n: os.path.exists(f'{ROOT}/{at}/{n}')
-    index = read(f'{at}/index.json') if has('index.json') else {'slots': {}, 'materials': {}}
-    colors = {BASIC: {'colors': {}}, **(read(f'{at}/colors.json') if has('colors.json') else {})} if index['slots'] else {}
-    return {k: list(s['pieces']) for k, s in index['slots'].items()}, colors, index['materials'], read(f'{at}/places.json') if has('places.json') else {'follow': {}, 'places': {}}
+    """({slot: pieces}, {id of colours: what they are}, the materials of the furniture, the places to colour one by one) that a room can take.
+    One table of colours and one of places serve all rooms: a place is offered where the shape of the room is made of it."""
+    at = f'app/packs/furniture/{room}/index.json'
+    if not all(os.path.exists(f'{ROOT}/{n}') for n in (at, f'app/packs/rooms/{room}/room.glb')):
+        return {}, {}, {}, {'follow': {}, 'places': {}}
+    index, says = read(at), read('app/packs/furniture/places.json')
+    made = {m['name'] for m in shape_of(room)['materials']}
+    here = lambda of: {**of, **{n: of[k] for n, k in says['like'].items() if k in of and n in made}}
+    colors = {k: {**c, **{h: here(c[h]) for h in ('colors', 'surfaces') if h in c}} for k, c in read('app/packs/furniture/colors.json').items()}
+    places = {k: p if 'slot' in p else {**p, 'materials': [n for n in p['materials'] if n in made]} for k, p in says['places'].items()}
+    return ({k: list(s['pieces']) for k, s in index['slots'].items()}, {BASIC: {'colors': {}}, **colors}, index['materials'],
+            {'follow': says['follow'], 'places': {k: p for k, p in places.items() if p['materials']}})
+
+
+def shape_of(room):
+    """What the room.glb of a room says of itself."""
+    with open(f'{ROOT}/app/packs/rooms/{room}/room.glb', 'rb') as f:
+        head = f.read(20)
+        return json.loads(f.read(struct.unpack('<I', head[12:16])[0]))
 
 
 def furniture_of(room):
     """(kind, layout) of the furniture that the shape of a room is made for; (None, None) where it takes none."""
-    with open(f'{ROOT}/app/packs/rooms/{room}/room.glb', 'rb') as f:
-        head = f.read(20)
-        says = json.loads(f.read(struct.unpack('<I', head[12:16])[0]))['asset'].get('extras', {})
+    says = shape_of(room)['asset'].get('extras', {})
     return says.get('furniture'), says.get('layout')
 
 
@@ -79,9 +91,9 @@ def lacking(want, slots, colors, places, room):
     there = {**({'colors': list(colors)} if colors else {}), **slots}
     for k, v in want.items():
         if k in places:
-            surface, has = v.split(':')[0], places[k]['surfaces']
-            if not surface.startswith('#') and surface not in has:
-                yield f'{k}={v}: there is {", ".join([*has, "a colour like #cfe3da"])}'
+            surface, has, plain = v.split(':')[0], places[k]['surfaces'], places[k].get('hung')
+            if (not surface.startswith('#') and surface not in has) or (plain and '#' in v):
+                yield f'{k}={v}: there is {", ".join([*has, *([] if plain else ["a colour like #cfe3da"])])}'
         elif k not in there:
             yield f'{k}={v}: the room {room} has no choice of {k}' + (f'; there is {", ".join([*there, *places])}' if there else '')
         elif v not in there[k]:
@@ -181,7 +193,7 @@ def main():
             slots, colors, _, places = choices(r)
             if not slots:
                 continue
-            print(f'room={r}', *(f'   {k}= {" ".join(v)}' for k, v in {**({'colors': colors} if colors else {}), **slots, **{k: [*p['surfaces'], '#colour', *(f'{x}:#colour' for x in list(p['surfaces'])[:1])] for k, p in places['places'].items()}}.items()), sep='\n')
+            print(f'room={r}', *(f'   {k}= {" ".join(v)}' for k, v in {**({'colors': colors} if colors else {}), **slots, **{k: [*p['surfaces'], *([] if p.get('hung') else ['#colour', *(f'{x}:#colour' for x in list(p['surfaces'])[:1])])] for k, p in places['places'].items()}}.items()), sep='\n')
         return
     if not re.fullmatch(WORD, a.id) or a.id in ROOMS:
         raise SystemExit(f'{a.id}: an id is a-z, 0-9 and -, and not the name of a room of the kit')
@@ -193,8 +205,9 @@ def main():
         raise SystemExit(f'nothing was changed: {a.id} lives in app/packs/rooms/{living(a.id)}, a room of its own making, which a pick would leave. '
                          f'Change that room by hand, or leave it first: python3 scripts/start_instance.py {a.id} --name … --room diorama')
     room = want.pop('room', None) or (lies_on(living(a.id)) if made else None)
-    if room not in ROOMS:
-        raise SystemExit(f'room={room or "?"}: there is {", ".join(ROOMS)}')
+    there = [r for r in ROOMS if os.path.exists(f'{ROOT}/app/packs/rooms/{r}/pack.json')]
+    if room not in there:
+        raise SystemExit(f'room={room or "?"}: there is {", ".join(there)}')
     slots, colors, furniture, places = choices(room)
     wrong = list(lacking(want, slots, colors, places['places'], room))
     if wrong:
@@ -212,12 +225,19 @@ def main():
         if furniture_of(shape) != (room, read(f'app/packs/furniture/{room}/index.json')['layout']):
             raise SystemExit(f'nothing was changed: the furniture does not fit the light of app/packs/rooms/{shape}, which is of another version of the kit or was rebuilt. '
                              'See 家具を選ぶ in .claude/skills/new-room/references/room.md')
+    if 'picture' in tints and not fresh and 'picture' not in packs.made_of(f'{ROOT}/app/packs/rooms/{mine}/pack.json'):
+        raise SystemExit(f'nothing was changed: {mine} has the shape of an earlier kit, whose wall has no picture of its own: see 絵と写真を自分の子にする in .claude/skills/new-room/references/textures.md')
     if want:
         furnish.plan(shape, want, f'{ROOT}/app')
     path = f'{ROOT}/app/packs/rooms/{mine}/pack.json'
+    # a picture of one's own goes along to another room
+    hung = read(f'app/packs/rooms/{living(a.id)}/pack.json').get('materials', {}).get('picture', {}) if made else {}
+    hung = hung if hung.get('map', '').startswith('picture_of_') else {}
     if fresh:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        packs.write(path, {'id': mine, 'extends': f'../{room}/pack.json', 'materials': {}})
+        packs.write(path, {'id': mine, 'extends': f'../{room}/pack.json', 'materials': {'picture': hung} if hung and 'picture' in packs.made_of(f'{ROOT}/app/packs/rooms/{room}/pack.json') else {}})
+    if hung and read(f'app/packs/rooms/{mine}/pack.json').get('materials', {}).get('picture', {}).get('map') != hung['map']:
+        print(f'the picture of its own stays in {living(a.id)}: scripts/wall_picture.py hangs it here, if the wall has one')
     name = a.name or read(f'app/instances/{a.id}.json')['name']
     start = subprocess.run([sys.executable, f'{ROOT}/scripts/start_instance.py', a.id, '--name', name, '--room', mine, *(['--body', a.body] if a.body else [])], capture_output=True, text=True)
     if start.returncode:

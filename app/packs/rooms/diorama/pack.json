@@ -7,7 +7,7 @@
  "anchors": { "prefix": "Room_", "frameMin": "Room_Frame_Min", "frameMax": "Room_Frame_Max" },
  "places": {
   "table": { "anchor": "Room_Seat_Table", "offset": [0, 0, 0.15] },
-  "desk": "Room_Seat_Desk",
+  "desk": { "anchor": "Room_Seat_Desk", "offset": [0, 0, 0.04] },
   "bed": "Room_Bed",
   "pouf": { "at": [-1.62, 0.38, 1.1], "yawDeg": 105 },
   "bedEdge": { "at": [1.05, 0.575, -1.45], "yawDeg": -56 }
@@ -26,26 +26,42 @@
    "table": [0.21, -0.55],
    "desk": [1, 0.7],
    "bed": [0.6, -1.6],
-   "rod": [1.65, 0.08],
+   "rod": [1.55, 0.26],
    "door": [-1.61, -2.15],
-   "window": [1.78, 0.15],
-   "shelf": [-0.61, -2],
-   "tableSide": [0.15, 0.45],
-   "photos": [0.55, -1.92],
-   "pouf": [-1.15, 1.35],
+   "window": [1.68, 0.14],
+   "shelf": [-0.61, -1.88],
+   "tableSide": [0.24, 0.45],
+   "photos": [0.32, -1.88],
+   "pouf": [-1.13, 1.41],
    "bedEdge": [0.6, -1.6],
    "hobby": [-1.05, 1.7],
-   "nightstand": [0.6, -2.02]
+   "nightstand": [0.33, -1.94]
   },
-  "hub": [0.45, 0],
-  "direct": [["bed", "bedEdge"], ["bed", "table"], ["table", "door"], ["table", "shelf"], ["door", "shelf"]],
+  "tight": ["window", "rod", "photos", "nightstand", "shelf", "door", "bed", "desk"],
+  "hub": [0.42, -0.08],
+  "direct": [
+   ["bed", "bedEdge"], ["bed", "table"], ["bed", "photos"], ["bed", "nightstand"], ["bed", "shelf"], ["bed", "door"],
+   ["bedEdge", "photos"], ["bedEdge", "nightstand"], ["bedEdge", "shelf"], ["bedEdge", "door"], ["bedEdge", "table"],
+   ["photos", "nightstand"], ["photos", "shelf"], ["photos", "door"], ["photos", "table"],
+   ["nightstand", "shelf"], ["nightstand", "door"], ["nightstand", "table"],
+   ["table", "door"], ["table", "shelf"], ["door", "shelf"], ["table", "tableSide"],
+   ["pouf", "hobby"], ["tableSide", "pouf"], ["tableSide", "hobby"],
+   ["window", "rod"], ["window", "desk"], ["rod", "desk"]
+  ],
   "perch": { "bed": { "at": [1.3, 0.54, -1.6], "yaw": -90 } },
-  "face": { "rod": 180, "door": 180, "window": 90, "shelf": 180, "tableSide": -90, "photos": 180, "hobby": -55, "nightstand": 180, "desk": 90 },
+  "face": { "rod": 172, "door": 180, "window": 90, "shelf": 180, "tableSide": -90, "photos": 180, "hobby": -55, "nightstand": 180, "desk": 90 },
   "via": {
-   "door": [[0.25, -1.3], [0.1, -1.85], [-1.3, -2]],
-   "shelf": [[0.25, -1.3], [0.1, -1.85]],
-   "pouf": [[0.05, 1.42]],
-   "hobby": [[0.05, 1.42]]
+   "door": [[0.36, -1.3], [0.1, -1.82], [-0.85, -1.84], [-1.2, -2.03]],
+   "shelf": [[0.36, -1.3], [0.1, -1.82]],
+   "photos": [[0.36, -1.3]],
+   "nightstand": [[0.36, -1.3]],
+   "bed": [[0.36, -1.3]],
+   "bedEdge": [[0.36, -1.3]],
+   "pouf": [[0.46, 0.45], [0.2, 1.2], [-0.65, 1.55]],
+   "hobby": [[0.46, 0.45], [0.2, 1.2]],
+   "window": [[1.2, 0.08]],
+   "rod": [[1.2, 0.08]],
+   "desk": [[1.12, 0.16]]
   }
  },
  "interior": { "eye": [-0.1, 1.15, 0.1], "lo": [-3.4, 0.0, -2.8], "hi": [2.3, 3.2, 3.9] },
@@ -402,6 +418,8 @@
   "bookshelf": "^(Bookshelf|Shelf_Top|Shelf_Plants)$",
   "corner": "^Corner$",
   "hobby": "^Hobby$",
+  "lean": "^(Lean|Prop_Guitar_Rest)$",
+  "pouf": "^Pouf$",
   "lamp": "^(Floor_Lamp|Nightstand|Nightstand_Lamp)$",
   "desk": "^(Desk|Desk_Things|Monitor_Screen|Office_Chair|Office_Chair_Base)$",
   "table": "^(Table|Prop_Meal)$",
@@ -412,16 +430,19 @@
   "plant": "^Corner_Plant$",
   "slippers": "^(Prop_Slippers_Day|Prop_Slippers_Sleep)$",
   "calendar": "^(Calendar|Calendar_Page)$",
-  "basket": "^(Basket|Pouf)$",
+  "basket": "^Basket$",
   "photos": "^Memory_Photo_\\d+$",
   "keepsakes": "^Keepsake_\\d+$"
  },
+ "words": { "guitar": "ギター", "strum": "ぽろろん" },
  "targetsLabel": {
   "door": "ドア",
   "bed": "ベッド",
   "bookshelf": "本棚",
   "corner": "大きな鉢植え",
   "hobby": "望遠鏡",
+  "lean": "ギター",
+  "pouf": "編みクッション",
   "lamp": "ランプ",
   "desk": "デスク",
   "table": "テーブル",
@@ -481,12 +502,12 @@
     "floatTop": { "color": "#c8322a", "rough": 0.25 },
     "floatBottom": { "color": "#f3efe6", "rough": 0.25 }
    },
-   "at": [2.05, 0, -0.5],
+   "at": [2.05, 0, -0.32],
    "rot": [0, 0, -1],
    "grip": [-0.062, 0.46, 0.045]
   },
   "bookBed": {
-   "size": [0.16, 0.2, 0.016],
+   "size": [0.22, 0.2, 0.013],
    "on": { "place": "bedEdge", "kind": "seat", "offset": [0.36, 0.22, -0.46] },
    "rot": [0, 0, 0],
    "grip": [0, 0.01, 0],
@@ -496,8 +517,8 @@
    "paper": { "color": "#f3ead6", "rough": 0.95 }
   },
   "bookSill": {
-   "size": [0.13, 0.17, 0.016],
-   "on": { "place": "window", "kind": "stand", "offset": [0, 0.95, 0.48] },
+   "size": [0.215, 0.17, 0.012],
+   "on": { "place": "window", "kind": "stand", "offset": [0, 0.95, 0.54] },
    "rot": [0, 0, 0],
    "grip": [0, 0.01, 0],
    "clear": 0.04,
@@ -519,7 +540,7 @@
   "mugSill": {
    "radius": 0.042,
    "height": 0.09,
-   "on": { "place": "window", "kind": "stand", "offset": [-0.232, 0.95, 0.48] },
+   "on": { "place": "window", "kind": "stand", "offset": [-0.232, 0.95, 0.54] },
    "rot": [0, 0, 0],
    "grip": [0.118, 0.05, 0.0],
    "clear": 0.04,
@@ -529,7 +550,7 @@
   },
   "shell": {
    "size": [0.07, 0.035, 0.06],
-   "on": { "place": "nightstand", "kind": "stand", "offset": [0.2, 0.52, 0.5] },
+   "on": { "place": "nightstand", "kind": "stand", "offset": [0.24, 0.52, 0.56] },
    "rot": [0, 0, 0],
    "grip": [0, 0.015, 0],
    "clear": 0.03,
@@ -577,7 +598,8 @@
     "name": "ベッド",
     "seat": ["read", "rest", "guitar", "cozy"],
     "close": { "seat": { "azimuthDeg": 14, "elevationDeg": 12 } },
-    "closeFor": { "guitar": { "azimuthDeg": 14, "elevationDeg": 12 }, "blanket": { "azimuthDeg": 14, "elevationDeg": 12 } }
+    "closeFor": { "guitar": { "azimuthDeg": 14, "elevationDeg": 12 }, "blanket": { "azimuthDeg": 14, "elevationDeg": 12 } },
+    "arms": { "guitar": { "armL.lift": 0.93, "armL.out": { "base": -0.29, "waves": [[0.03, 1.1, 0.4]] }, "elbowL.bend": 0.62, "elbowL.in": { "base": -0.11, "waves": [[0.05, 1.1, 0.4]] } } }
    },
    "bed": {
     "name": "ベッド",
@@ -595,6 +617,21 @@
      "pc": { "azimuthDeg": -52, "elevationDeg": 13 },
      "music": { "azimuthDeg": -52, "elevationDeg": 13 },
      "notebook": { "azimuthDeg": -42, "elevationDeg": 18 }
+    },
+    "arms": {
+     "notebook": {
+      "spine.yaw": -0.38,
+      "head.yaw": { "base": -0.26, "waves": [[0.05, 0.6, 0.4]] },
+      "gaze.x": { "base": -0.45, "waves": [[0.08, 1.3, 0]] },
+      "armR.lift": 1.17,
+      "armR.out": -0.5,
+      "elbowR.bend": { "base": 0.2, "waves": [[0.05, 2.8, 0]] },
+      "elbowR.in": { "base": 0.35, "waves": [[0.06, 4.1, 0.9]] },
+      "armL.lift": 1.08,
+      "armL.out": -0.47,
+      "elbowL.bend": 0.64,
+      "elbowL.in": 0.82
+     }
     }
    },
    "window": {
@@ -660,7 +697,7 @@
   "Prop_Guitar": {
    "anchor": "Seat",
    "at": [-0.06, 0.289, 0.466],
-   "rot": [-6, 2, 19],
+   "rot": [-6, -3, 19],
    "solid": [{ "at": [0, 0, 0], "half": [0.24, 0.165, 0.045] }, { "at": [0.4, 0, 0.038], "half": [0.21, 0.036, 0.016] }],
    "armsOver": [0, 0.08]
   },

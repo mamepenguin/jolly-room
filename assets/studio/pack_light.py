@@ -33,10 +33,13 @@ def layer(name):
     v = np.clip(a / scale, 0, 1) ** (1 / 2.2)
     r = np.random.default_rng(1)
     v = v + (r.random(v.shape[:2])[..., None] - 0.5) / 255
+    if lum.max() < 1e-5:
+        v = np.full_like(v, 8 / 255)          # next to no light: a picture of nothing but black passes for one that never reached the GPU
     im = Image.fromarray((np.clip(v, 0, 1) * 255 + 0.5).astype(np.uint8)[::-1])
     p = f'{DST}/{name}.webp'
     im.save(p, quality=QUALITY, method=5)
-    says = {'file': f'{name}.webp', 'scale': round(scale, 5), 'mean': [round(float(x), 5) for x in a[lum > 0].mean(0)]}
+    mean = a[lum > 0].mean(0) if (lum > 0).any() else (0, 0, 0)          # dark: a layer no lamp of this room belongs to
+    says = {'file': f'{name}.webp', 'scale': round(scale, 5), 'mean': [round(float(x), 5) for x in mean]}
     if os.path.exists(s := f'{SRC}/lm_{name}_sun.npy'):
         with open(f'{DST}/{name}_sun.webp', 'wb') as f:
             f.write(encode_part(sun_part(np.maximum(np.load(s).astype(np.float32), 0), a), QUALITY))

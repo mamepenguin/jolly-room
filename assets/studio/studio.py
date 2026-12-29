@@ -1,7 +1,7 @@
 """Builds, bakes and exports a room.
 
     blender -b --factory-startup -P studio.py -- build  diorama
-    blender -b --factory-startup -P studio.py -- bake   diorama [--spp 128] [--layers sky,lamps] [--probes] [--set none|chair=wood]
+    blender -b --factory-startup -P studio.py -- bake   diorama [--spp 128] [--layers sky,lamps] [--probes] [--set none|chair=wood] [--only Prop_Notebook]
     blender -b --factory-startup -P studio.py -- export diorama
     blender -b --factory-startup -P studio.py -- look   diorama --out x.png [--cam x,y,z --at x,y,z --fov 30] [--layer lamps]
 """
@@ -279,9 +279,10 @@ def bake(room, a):
         bpy.data.objects.remove(o)
     room_obs = [o for o in bpy.data.objects if o.type == 'MESH']
     marks = {'layout': layout([o for o in room_obs if not o.get('slot')], L, R.PROBES), 'spp': a.spp,
-             'pieces': {f'{k}={p}': layout(obs) for (k, p), obs in by_piece(room_obs).items()}}
+             'pieces': {f'{k}={p}': layout(obs) for (k, p), obs in by_piece(room_obs).items()}, 'standing': standing(room_obs)}
     lit = [o for o in room_obs if o.get('lm', 1) > 0]
-    shades = [o for o in room_obs if o.get('slot') and o not in lit]
+    # a thing that is only there while somebody holds it stands at the origin of the room, and must not darken the floor there
+    shades = [o for o in room_obs if o.get('slot') and o not in lit and o.get('default_visible', True)]
     for o in room_obs:
         if o not in lit and o not in shades:
             o.hide_render = True
@@ -292,6 +293,12 @@ def bake(room, a):
     for o in lit:
         o.hide_render = True
     static_without.hide_render = True
+    again = [n for n in a.only.split(',') if n]
+    if lost := [n for n in again if n not in tog]:
+        raise SystemExit(f'--only is for what comes and goes (TOGGLES), not {lost}')
+    before = read_marks(out) if again else {}
+    if other := [n for n in names if again and any(before.get(n, {}).get(k) != marks[k] for k in ('layout', 'pieces', 'spp'))]:
+        raise SystemExit(f'--only goes over a bake of these very shapes and samples, and that of {", ".join(other)} is another: bake it all')
     probes, grid_n = probe_mesh(R.PROBES)
     log('scene ready', len(static.data.polygons), 'faces,', len(probes.data.polygons) // 6, 'probes')
     S = R.ATLAS
@@ -300,8 +307,11 @@ def bake(room, a):
     def lightmap(name, only):
         """The whole atlas under the lights that are on: the room, then each toggle in it."""
         img = image(f'lm_{name}', S, S)
-        bake_into(static, img, 'LM', only)
+        if not again:
+            bake_into(static, img, 'LM', only)
         for n, o in tog.items():
+            if again and n not in again:
+                continue
             was = o.hide_render
             by = [tog[k] for k in beside.get(n, [])]
             for k in [o, *by]:
@@ -315,6 +325,37 @@ def bake(room, a):
         px = pixels(img)
         bpy.data.images.remove(img)
         return px
+
+    def ground(mask):
+        """The texels that the light of `again` goes to: its own charts, and the gaps round them as far as they are nearer than others."""
+        img = image('others', S, S)
+        bpy.context.scene.cycles.samples = 1
+        for o in (static, *(o for n, o in tog.items() if n not in again)):
+            was, o.hide_render = o.hide_render, False
+            bake_into(o, img, 'LM')
+            o.hide_render = was
+        theirs = pixels(img)[..., 0] >= 0
+        bpy.data.images.remove(img)
+        wide = lambda m: np.logical_or.reduce([np.roll(m, (dy, dx), (0, 1)) for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+        ours = mask.copy()
+        for _ in range(6):
+            free = ~(ours | theirs)
+            near = wide(theirs) & free
+            ours, theirs = ours | (wide(ours) & free & ~near), theirs | near
+        return ours
+
+    def keep(file, px):
+        """Saves a picture; with `again`, over the one that is there, if there is one, and only where it is new."""
+        p = os.path.join(out, file)
+        if again and not os.path.exists(p):
+            return
+        if again:
+            old = np.load(p)
+            old[spot] = px[spot]
+            px = old
+        np.save(p, px.astype(np.float16))
+
+    spot = None
 
     def probe_light(name, only, spp):
         n = len(probes.data.polygons)
@@ -340,9 +381,12 @@ def bake(room, a):
             if not a.probes:
                 bpy.context.scene.cycles.samples = spp
                 maps.append(lightmap(name, only))
-            balls.append(probe_light(name, only, spp))
+            if not again:
+                balls.append(probe_light(name, only, spp))
         if maps:
             mask = maps[0][..., 0] >= 0
+            if again and spot is None:
+                spot = ground(mask)
             total, done = 0, []
             for px in maps:                  # apart, so that a soft bounce does not blur the shadows of the direct light
                 px = fill(px, mask, 4)
@@ -351,15 +395,21 @@ def bake(room, a):
                 total = total + px
                 done.append(px)
             if l.get('sun'):
-                np.save(os.path.join(out, f'lm_{name}_sun.npy'), done[0].mean(-1).astype(np.float16))
-            np.save(os.path.join(out, f'lm_{name}.npy'), total.astype(np.float16))
-        np.save(os.path.join(out, f'pr_{name}.npy'), sum(balls).astype(np.float32))
-        if l.get('sun'):
-            np.save(os.path.join(out, f'pr_{name}_sun.npy'), balls[0].astype(np.float32))
-        note_marks(out, name, marks)
+                keep(f'lm_{name}_sun.npy', done[0].mean(-1))
+            keep(f'lm_{name}.npy', total)
+        if not again:
+            np.save(os.path.join(out, f'pr_{name}.npy'), sum(balls).astype(np.float32))
+            if l.get('sun'):
+                np.save(os.path.join(out, f'pr_{name}_sun.npy'), balls[0].astype(np.float32))
+            note_marks(out, name, marks)
+        else:
+            stood = before[name].get('standing', {})
+            note_marks(out, name, {**marks, 'standing': {n: at if n in again else stood.get(n) for n, at in marks['standing'].items()}})
         for o in shown:
             o.hide_render = True
         log('baked', name)
+    if again:
+        return
     valid = np.logical_and.reduce([probe_valid(R.PROBES, o) for o in [static, *shades]])
     np.save(os.path.join(out, 'pr_valid.npy'), valid)
 
@@ -438,6 +488,8 @@ def export_glb(room, a):
         slot = o.get('slot')
         if not slot or first[slot] == o['piece']:
             put(g, o, o['node'] if slot else o.name, root)
+    for slot, s in slots.items():
+        nodes_without(g, s['nodes'], [o for o in obs if o.get('slot') == slot and o['piece'] == first[slot]], root)
     if slots:
         mark = layout([o for o in obs if not o.get('slot')], R.layers(json.loads(bpy.context.scene['lamps'])), R.PROBES)
         g.j['asset']['extras'] = {'furniture': room, 'layout': mark}
@@ -449,22 +501,39 @@ def export_glb(room, a):
     log('wrote', p, os.path.getsize(p) // 1024, 'KB')
 
 
+def nodes_without(g, names, parts, parent=None):
+    """The names of a place that a piece has no shape for: scripts/furnish.py swaps node for node."""
+    for n in names:
+        if n not in {o['node'] for o in parts}:
+            g.node(n, parent=parent)
+
+
+def read_marks(out):
+    p = os.path.join(out, 'marks.json')
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+
+
 def note_marks(out, name, marks):
     """Beside the light of a layer, which shapes it was baked on: pack_furniture.py takes no light of other shapes."""
-    p = os.path.join(out, 'marks.json')
-    old = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
-    json.dump({**old, name: marks}, open(p, 'w', encoding='utf-8'), indent=1)
+    json.dump({**read_marks(out), name: marks}, open(os.path.join(out, 'marks.json'), 'w', encoding='utf-8'), indent=1)
+
+
+def standing(obs):
+    """Where the things stand of which the layout says something else (`marked`): their own light goes by this."""
+    return {o.name: [round(float(v), 4) for v in (*o.location, *o.rotation_euler)] for o in obs if 'marked' in o}
 
 
 def layout(obs, *lit_by):
     """A name for the shapes, where they stand and where their charts lie, and for the lights on them. Furniture whose light
-    was baked for another layout does not fit the room."""
+    was baked for another layout does not fit the room. `marked`: where a thing that comes and goes stood when the furniture was baked;
+    it throws nothing on the furniture, and a room made before it moved still takes the pieces."""
     h = hashlib.sha256(json.dumps(lit_by, sort_keys=True).encode())
     for o in sorted(obs, key=lambda o: o.name):
         u = np.empty(len(o.data.loops) * 2, np.float32); o.data.uv_layers['LM'].data.foreach_get('uv', u)
         v = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v)
         h.update(o.name.encode()); h.update(np.round(u * 65535).astype(np.uint16).tobytes())
-        h.update(np.round(np.concatenate([v, o.location, o.rotation_euler]) * 1e4).astype(np.int32).tobytes())
+        at = list(o['marked']) if 'marked' in o else [*o.location, *o.rotation_euler]
+        h.update(np.round(np.concatenate([v, np.asarray(at, np.float32)]) * 1e4).astype(np.int32).tobytes())
     return h.hexdigest()[:12]
 
 
@@ -558,6 +627,7 @@ def export_furniture(room, R, spec, obs, mark, put):
         g = export.Glb()
         for o in parts:
             put(g, o, o['node'])
+        nodes_without(g, R.SLOTS[k]['nodes'], parts)
         g.save(os.path.join(d, 'shape.glb'))
         np.savez_compressed(os.path.join(d, 'texels.npz'), **texels(parts, R.SLOTS[k]['at'], R.ATLAS))
         touch = R.SLOTS[k].get('touch', {}).get(p)
@@ -572,7 +642,7 @@ def export_furniture(room, R, spec, obs, mark, put):
             slots[k]['pieces'][p]['says'] = says
     used = {m for s in slots.values() for p in s['pieces'].values() for m in p['materials']}
     L = R.layers(json.loads(bpy.context.scene['lamps']))
-    json.dump({'layout': mark, 'atlas': R.ATLAS, 'roomFrom': R.ROOM_FROM, 'layers': list(L), 'suns': [n for n, l in L.items() if l.get('sun')], 'probes': R.PROBES['n'], 'probesFrom': R.PROBES['lo'], 'probesTo': R.PROBES['hi'],
+    json.dump({'layout': mark, 'standing': standing(obs), 'atlas': R.ATLAS, 'roomFrom': R.ROOM_FROM, 'layers': list(L), 'suns': [n for n, l in L.items() if l.get('sun')], 'probes': R.PROBES['n'], 'probesFrom': R.PROBES['lo'], 'probesTo': R.PROBES['hi'],
                'materials': {n: m for n, m in spec.items() if n in used}, 'slots': slots}, open(os.path.join(top, 'shapes.json'), 'w', encoding='utf-8'), indent=1)
 
 
@@ -623,7 +693,7 @@ def look(room, a):
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('cmd'); p.add_argument('room')
-    p.add_argument('--spp', type=int, default=64); p.add_argument('--layers', default=''); p.add_argument('--probes', action='store_true'); p.add_argument('--raw', action='store_true'); p.add_argument('--set', default='')
+    p.add_argument('--spp', type=int, default=64); p.add_argument('--layers', default=''); p.add_argument('--probes', action='store_true'); p.add_argument('--raw', action='store_true'); p.add_argument('--set', default=''); p.add_argument('--only', default='')
     p.add_argument('--out', default='/tmp/look.png'); p.add_argument('--cam', default='-6.0,-9.6,7.2'); p.add_argument('--at', default='0.05,-0.1,0.75')
     p.add_argument('--fov', type=float, default=33); p.add_argument('--res', default='1400x1000'); p.add_argument('--layer', default=''); p.add_argument('--show', default=''); p.add_argument('--hide', default=''); p.add_argument('--backfaces', action='store_true')
     a = p.parse_args(sys.argv[sys.argv.index('--') + 1:])

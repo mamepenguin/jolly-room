@@ -38,13 +38,39 @@ GLB は書き出しのときに `scripts/pack_glb.mjs` が劣化なしで圧縮�
 ```sh
 blender -b --factory-startup -P studio.py -- bake diorama --set none --spp 160
 blender -b --factory-startup -P studio.py -- bake diorama --set chair=wood --spp 160
-uv run --with numpy --with pillow python3 pack_furniture.py diorama            # → app/packs/furniture/diorama/
+uv run --with numpy --with pillow python3 pack_furniture.py diorama            # → app/packs/furniture/diorama/（部屋の名前。attic loft glass も同じ）
 uv run --with numpy --with pillow python3 pack_furniture.py diorama chair=wood # 足した 1 つだけ
 ```
 
 - 先に `export` する。家具の形もそこで書き出される
 - 部屋の側の形を変えたら、家具も全部焼き直し。合わない光は `pack_furniture.py` が断る
 - 光を出す物は家具に入れない。隣の家具の影は写らない
+
+### 家具を別の部屋で使う
+
+`diorama` の家具は `diorama` の座標で書かれている。別の部屋は形のコードを写さず、置き場所ごとに `kit/move.py` の `Move(about=(x, y), to=(x, y), turn=度, lift=m)` を宣言して動かす（`rooms/attic/room.py`）。
+`about` を中心に `turn` だけ回し（上から見て反時計回り）、`about` が `to` に来るように置く。
+
+- `move.slot(D.SLOTS['chair'])`: 置き場所の全部の家具。`touch` の箱も一緒に動く。`says` の寄りの角度はキャラの向きから数えるので、そのまま（`walk.face` と `places` の `yawDeg` は部屋の向きなので `move.yaw()`）
+- `move.builder(F.nightstand())`: 選べない家具や小物 1 つ。`move.anchor()` `move.point()` は `ANCHORS` と電球
+- `move.seen()` `move.floor()` `move.touch()`: `pack.json` の点、歩く点、触れる箱
+- `floor_shade()` を持つ物は、動かしたあと `reshade(b, 床の半幅, 床の半奥行き)`。床の絵をその部屋の板目に合わせる
+- 着る人の座標で書いた物（`cozy.blanket_worn`）は動かさない。ベッドの縁の座る点は、ベッドと同じ `Move` で動かす
+
+### 出し入れする物だけを焼き直す
+
+`TOGGLES` の物を動かしたら、その物の光だけを焼き直せる。ほかの光は `out/` に残っている素データのまま使うので、前の `bake` の結果が要る。
+
+```sh
+blender -b --factory-startup -P studio.py -- bake diorama --spp 160 --only Prop_Notebook
+blender -b --factory-startup -P studio.py -- bake diorama --set none --spp 160 --only Prop_Notebook   # 家具を選べる部屋では、家具の無い光も
+uv run --with numpy --with pillow --with scipy python3 pack_light.py diorama
+uv run --with numpy --with pillow python3 pack_furniture.py diorama none
+```
+
+家具を選べる部屋では、動かす前の置き場所を `marked` に書く。家具の光はその物に左右されないので、前に作った部屋でも同じ家具を使える。
+
+動かす前に焼いた家具の素データは、`pack_furniture.py` が断る。その家具を詰め直すときは、`--set chair=wood --only Prop_Notebook` のように、動かした物だけを焼き直す。
 
 ### 光のレイヤー
 
@@ -123,8 +149,10 @@ blender -b --factory-startup -P figure_look.py -- FIGURE.glb OUT.png ../../app/p
 
 `pickTier()` がスマホ用とデスクトップ用を選ぶ。`?quality=phone` / `?quality=desk` で固定できる。
 キャラに寄っている間だけ、キャラより奥を `focus.js` がレンズのようにぼかす。
-描画が追いつかない端末では `pace.js` が解像度を段階的に下げる（`quality` を固定したときは働かない）。
+描くのは、画面が 120Hz でも毎秒 60 コマまで（`core/cap.js`）。描画が追いつかない端末では `pace.js` が解像度を段階的に下げる（`quality` を固定したときは働かない）。
 
 ## 出典
 
 木・布・岩・苔などのスキャンは Poly Haven（CC0）。壁紙、本の背、写真、編み目の模様は `textures/prep.py` が描く。
+
+壁の絵の 3 枚は、メトロポリタン美術館が著作権なし（パブリックドメイン、CC0）で公開している画像から: 葛飾北斎「神奈川沖浪裏」（[45434](https://www.metmuseum.org/art/collection/search/45434)）、ゴッホ「糸杉のある麦畑」（[436535](https://www.metmuseum.org/art/collection/search/436535)）、ブリューゲル「穀物の収穫」（[435809](https://www.metmuseum.org/art/collection/search/435809)）。額に合わせて端を切ってある。ほかの 5 枚はこのキットのために描いた。

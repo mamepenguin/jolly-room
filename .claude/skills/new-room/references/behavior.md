@@ -27,8 +27,9 @@
 | 個性 | 書く所 | `everyday` の値 | 変えてよい幅 |
 |---|---|---|---|
 | せかせか／のんびり歩く | `motion.walk.speed` と `stepRate` | 0.3 / 1.7 | **2 つを同じ倍率で** 0.8〜1.25 倍。もっと速くするなら、下の `jolly-day` の `walk` を一式で写す |
-| 足を上げて歩く | `motion.walk.lift` | なし | 0.03〜0.07 |
-| 向きを変えるときの足。小刻み／ゆったり | `motion.walk.steps` の `angle` と `time` | 0.62 / 0.42 | 0.4〜0.65 / 0.28〜0.5。歩数の多い子（`stepRate` が 3 くらい）は 0.42 / 0.3 |
+| 足を上げて歩く | `motion.walk.lift` | なし | 0.03〜0.09 |
+| 歩きながら見回す、にこっとする | `motion.going` の `every`（出す動きは `pick`。頭・背中・顔だけの動きに限る） | [1.6, 4.5] | 0.6〜2 倍 |
+| 向きを変えるとき。足踏みする／体をひねる | `motion.walk.steps` の `angle` と `time` | 0.8 / 0.34 | 0.5〜0.95 / 0.28〜0.45。`angle` が大きいほど、足を動かさず体をひねる |
 | ときどき走る | `motion.walk.run`（`jolly-day` のものを写し、走る場面 `odds` と割合 `chance` を変える） | なし | `chance` 0.2〜0.5 |
 | 左右に揺れて歩く | `motion.walk.roll` `twist` | 0.09 / 0.07 | 0.05〜0.13 / 0.03〜0.11 |
 | 弾んで歩く | `motion.walk.bounce` | 0.02 | 0.008〜0.035 |
@@ -89,8 +90,10 @@
 
 ```sh
 python3 scripts/behavior_pack.py duck-day lines                 # 全部
-python3 scripts/behavior_pack.py duck-day lines 釣 ギター つれ     # この言葉を含むもの
+python3 scripts/behavior_pack.py duck-day lines 釣 guitar strum つれ     # この言葉を含むもの。楽器のセリフは {guitar} {strum}
 ```
+
+楽器のセリフは `{guitar}を弾くよ` `{strum}` のように書いてある。`{ }` の中は、部屋に立てかけた楽器の名前と音になる（ARCHITECTURE.md の「言葉 `words`」）。
 
 机の PC の画面に出る会話も、行動パックの `screen.chat`（`[{ "from": "friend" | "me", "text": "…" }]`、4 つまで。1 つ 14 文字くらいまで）。
 
@@ -153,7 +156,7 @@ python3 scripts/behavior_pack.py duck-day lines 釣 ギター つれ     # こ�
 ```
 
 - 値は度ではなくラジアン。`{ "base": 0.1, "waves": [[振れ幅, 速さ, ずれ]] }` と書くと、揺れ続ける動きになる
-- 動かせる所: `body.pitch`（前へ） `body.yaw` `body.roll` `body.y`（上へ） `body.z`（前へ） ／ `spine.pitch` `spine.roll` `spine.yaw`（背中） `head.pitch` `head.roll` `head.yaw`（首。背中と首は、キャラパックに `rig.bends` がある子だけ） ／ `armL.lift` `armL.out` `elbowL.bend` `elbowL.in`（右は `R`） ／ `legL.swing` ／ `earL.flick` `earL.fold`（動く耳だけ） ／ `eyes.open` `eyes.happy` `eyes.wink` `gaze.x` `gaze.y` `mouth.open` `mouth.grin` `blush.boost` ／ 道具 `cup.hold` `cup.pitch` など。腕・脚・耳の範囲はキャラの `rig.parts`
+- 動かせる所: `body.pitch`（前へ） `body.yaw` `body.roll` `body.y`（上へ） `body.z`（前へ） ／ `spine.pitch` `spine.roll` `spine.yaw`（背中） `head.pitch` `head.roll` `head.yaw`（首。背中と首は、キャラパックに `rig.bends` がある子だけ） ／ `armL.lift` `armL.out` `elbowL.bend` `elbowL.in`（右は `R`） ／ `legL.up`（足を上げる m） `legL.x` `legL.z`（横と前へずらす m） `legL.turn` `legL.tip`（つま先を上へ） `legL.swing`（脚を振る。立っていれば、もう片方より大きく振ったほうの足が床から少し上がる） ／ `earL.flick` `earL.fold`（動く耳だけ） ／ `eyes.open` `eyes.happy` `eyes.wink` `gaze.x` `gaze.y` `mouth.open` `mouth.grin` `blush.boost` ／ 道具 `cup.hold` `cup.pitch` など。腕・脚・耳の範囲はキャラの `rig.parts`
 - 始まりと終わりは普段の姿勢（腕の `lift` は 0.05、ほかは 0）に戻す。戻さないと、つなぎ目で跳ねる
 - **手をどこかへ持っていく動き**は、数を勘で入れない。`scripts/arm_ik.py` に点を渡して角度を出す（character.md）
 - 道具は `<道具>.hold` を 0 → 1 → 0。1 になる瞬間に手が道具の所にあるように書く

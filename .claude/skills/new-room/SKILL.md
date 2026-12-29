@@ -15,7 +15,7 @@ GLB とテクスチャは手でモデリングせず、すべて `assets/studio/
 | 変えたいもの | 触る場所 | 作り直し | 難しさ | 写せる見本 |
 |---|---|---|---|---|
 | 毛・頬の色、家具と壁の色・質感 | キャラと部屋の `pack.json`（`fur` `face` `"materials"`） | なし（家具は照り返しの色だけ古いまま残る） | 低 | `characters/mint` `rooms/mint` |
-| 椅子・本棚・机・ベッドを、用意してある別の物に替える | `scripts/furnish.py`（[references/room.md](references/room.md) の「家具を選ぶ」） | なし（光も形も用意してある） | 低 | `app/packs/furniture/diorama` |
+| 椅子・本棚・机・ベッドを、用意してある別の物に替える | `scripts/furnish.py`（[references/room.md](references/room.md) の「家具を選ぶ」） | なし（光も形も用意してある） | 低 | `app/packs/furniture` |
 | 名前、画面の言葉 | `instances/<id>.json` | なし | 低 | `instances/mint.json` |
 | 個性（歩くテンポ、しぐさ、性格） | `behaviors/<id>-day` の `motion` `idle` `day`（[references/behavior.md](references/behavior.md) の「個性」） | なし | 低 | 同じ節の例 |
 | 起きる時刻、好み、口調 | `behaviors/<id>-day` | なし | 低 | `behaviors/late-riser` |
@@ -149,7 +149,7 @@ uv run --with numpy --with pillow --with scipy python3 scripts/room_plan.py duck
 ### 5. 配る前に
 
 - 思い出と写真（`packs/memories/`）は作り話の見本。`start_instance.py` は空の思い出を作るので、自分の写真と文を入れる。スマホの写真には撮った場所が書き込まれていることがあるので、`uv run --with pillow python -c "from PIL import Image; import sys; Image.open(sys.argv[1]).convert('RGB').resize((480, 360)).save(sys.argv[2])" 元.jpg photos/sea.jpg` のように書き出し直す
-- 壁の絵と棚の写真（テクスチャ `print`）には、クリーム色の子と桃色の子が描いてある。自分の子の絵にする（references/textures.md）
+- 棚の写真とカレンダー（テクスチャ `print`）には、クリーム色の子と桃色の子が描いてある。自分の子の絵にする。壁の絵は `scripts/wall_picture.py` で掛け替える（references/textures.md）
 - セリフと PC の画面には釣りやギターの話が入っている。`python3 scripts/behavior_pack.py duck-day lines` で全部出して読む（references/behavior.md）
 - `instances/*.json` の `realWeather` に緯度経度を書くと、住んでいる場所が分かる。公開するなら空にする
 - 使わないパック（`rooms/diorama` など）は、`extends` の元（`characters/jolly` `behaviors/everyday`）と `app/textures/` を残せば消してよい

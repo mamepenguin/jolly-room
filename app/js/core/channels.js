@@ -1,6 +1,6 @@
 // What a clip can move: the channels of a body, told in rig.js.
 const BODY = ['x', 'y', 'z', 'roll', 'pitch', 'yaw'];
-const OTHER = ['eyes.open', 'eyes.wink', 'gaze.x', 'gaze.y', 'mouth.open', 'eyes.happy', 'eyes.serious', 'mouth.sad', 'mouth.grin', 'blush.boost'];
+const OTHER = ['eyes.open', 'eyes.lid', 'eyes.wink', 'gaze.x', 'gaze.y', 'mouth.open', 'eyes.happy', 'eyes.serious', 'mouth.sad', 'mouth.grin', 'blush.boost'];
 
 export const BEND_AXES = ['pitch', 'roll', 'yaw'];
 export const zonesOf = (R) => Object.entries(R.bends ?? {}).filter(([name]) => name !== 'arms');
@@ -21,7 +21,14 @@ export function checkBends(R, where) {
   }
 }
 
+/** What a clip may add to a leg that stands on the floor (rig.js). */
+const ON_FLOOR = ['x', 'z', 'up', 'turn', 'tip'];
+
+/** How far each arm goes with the head (rig.js), left and right. */
+export const ridesOf = (R) => (R.walk?.arms ?? []).map((arm) => `${arm.split('.')[0]}.ride`);
+
 /** Every channel a behaviour pack may write for a character pack's "rig". */
 export const channelsOf = (R) => [...BODY.map((k) => `body.${k}`), ...OTHER,
   ...Object.entries(R.parts).flatMap(([part, spec]) => Object.keys(spec.axes).map((axis) => `${part}.${axis}`)),
-  ...zonesOf(R).flatMap(([zone]) => BEND_AXES.map((axis) => `${zone}.${axis}`)), ...(R.absent ?? [])];
+  ...(R.walk?.legs ?? []).flatMap((leg) => ON_FLOOR.map((c) => `${leg.split('.')[0]}.${c}`)),
+  ...ridesOf(R), ...zonesOf(R).flatMap(([zone]) => BEND_AXES.map((axis) => `${zone}.${axis}`)), ...(R.absent ?? [])];

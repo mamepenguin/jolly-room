@@ -10,9 +10,11 @@
 // A clip with "stow": t can run between the two, stopping at t until let go: a kept thing put under
 // the arm for a walk.
 //   "marks": { name: t }   reported as the clip passes t
+//   "alive": { "<channel>": { "base", "waves" } }   added to the pose while the clip is kept: one who holds a thing
+//                          breathes, and looks over it. A channel the gesture over it moves is left to the gesture.
 
 const smooth = (x) => x * x * (3 - 2 * x);
-const ANGLE_CHANNELS = new Set(['body.yaw', 'body.roll', 'body.pitch']);
+const ANGLE_CHANNELS = new Set(['body.yaw', 'body.roll', 'body.pitch', 'legL.turn', 'legR.turn']);
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const lerpChannel = (ch, from, to, w) => (ANGLE_CHANNELS.has(ch) ? from + wrapAngle(to - from) * w : from * (1 - w) + to * w);
 
@@ -32,7 +34,7 @@ function keyframes(keys, t) {
   return (2 * u3 - 3 * u2 + 1) * v0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * v1 + (u3 - u2) * m1;
 }
 
-function sampleTrack(track, t) {
+export function sampleTrack(track, t) {
   if (typeof track === 'number') return track;
   if (Array.isArray(track)) return keyframes(track, t);
   let v = track.base ?? 0;
@@ -40,11 +42,15 @@ function sampleTrack(track, t) {
   return v;
 }
 
+// s: from one loop to the next
+export const CROSS = 0.8;
 // seconds: the slowdown before keep[0] (half of it clip time), the move from keep[0]'s pose to
 // keep[1]'s, and the fade of a gesture dropped early
 const SLOW = 0.4;
 const RELEASE = 0.6;
 const DROP = 0.3;
+// s for what goes on in a kept pose to come in, and to go
+const LIVE = 0.8;
 // a "with" gesture carries the prop, as far as from the chest to the mouth: its fade is as long as a move there
 const DROP_WITH = 1.9;
 
@@ -52,8 +58,14 @@ const DROP_WITH = 1.9;
 export function checkClip(name, clip, channels) {
   const where = `behaviour pack: clips.${name}`;
   if (!clip.loop && !(clip.length > 0)) throw new Error(`${where}: an action clip needs "length" > 0`);
+  const known = (ch) => { if (!channels.includes(ch)) throw new Error(`${where}: channel "${ch}" is not one of the rig's (${channels.join(', ')})`); };
+  if (clip.alive !== undefined && !clip.keep) throw new Error(`${where}: "alive" is for a clip with "keep"`);
+  for (const [ch, track] of Object.entries(clip.alive ?? {})) {
+    known(ch);
+    if (!Array.isArray(track?.waves)) throw new Error(`${where}.alive.${ch}: { base, waves }`);
+  }
   for (const [ch, track] of Object.entries(clip.tracks ?? {})) {
-    if (!channels.includes(ch)) throw new Error(`${where}: channel "${ch}" is not one of the rig's (${channels.join(', ')})`);
+    known(ch);
     if (Array.isArray(track)) {
       if (!track.length || track.some((k, i) => !Array.isArray(k) || k.length !== 2 || (i && k[0] <= track[i - 1][0]))) {
         throw new Error(`${where}.tracks.${ch}: keys are [[t, v], ...] with t going up`);
@@ -83,7 +95,6 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
   let gesture = null;                    // { name, clip, t, skip, from, onEnd }
   let stowed = null;                     // a gesture that stops at its clip's "stow": { name, clip, t, from, released }
   let dropped = [];                      // gestures dropped early: { ...gesture, out }
-  const CROSS = 0.8;
 
   const clipOf = (name) => {
     const c = clips[name];
@@ -109,11 +120,16 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
     play(name, onEnd, bend = null, { keep = false, follow = false, kept = false } = {}) {
       fadeOut(follow);
       const clip = clipOf(name);
-      action = { name, clip, t: 0, onEnd, bend, keep: (keep && clip.keep) || null, played: 0, released: false, moved: null };
+      action = { name, clip, t: 0, onEnd, bend, keep: (keep && clip.keep) || null, played: 0, released: false, moved: null, lived: 0, shares: {} };
       if (kept && action.keep) action.t = action.played = action.keep[0];
     },
     /** Lets a kept action go on to its end; asked while it is still on the way, it does not stop. */
     release() { if (action?.keep) action.released = true; },
+    /** Where a kept action holds the channel, 0 where it does not or none is kept. */
+    held(channel) {
+      const track = action?.keep && action.clip.tracks[channel];
+      return track ? sampleTrack(track, action.keep[0]) : 0;
+    },
     /** 'take' | 'keep' | 'put' for an action played with `keep`, else null. */
     get phase() {
       if (!action?.keep) return null;
@@ -159,8 +175,13 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
     },
     get action() { return action?.name ?? null; },
     get base() { return base?.name ?? null; },
-    /** Advances by dt and returns the channel values; `under(values)` may change the loop's before the actions go over them. */
-    update(dt, under = null) {
+    /** Whether the action takes `channel` off 0 within the next `s` seconds. */
+    soon(channel, s) {
+      const track = action?.clip.tracks[channel], at = (t) => sampleClip({ tracks: { [channel]: track } }, t)[channel];
+      return track !== undefined && at(action.t) < 1e-3 && at(action.t + s) > 1e-3;
+    },
+    /** Advances by dt and returns the channel values; `under(values)` may change the loop's before the actions go over them; `alive`: whether a kept pose is, now. */
+    update(dt, under = null, alive = true) {
       const out = {};
       baseT += dt; prevT += dt;
       cross = Math.min(1, cross + dt / CROSS);
@@ -174,6 +195,7 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
       for (const f of fading) {
         f.t += dt; f.out += dt;
         blend(out, f, 1 - smooth(Math.min(1, f.out / f.outLen)));
+        live(out, f, false, dt);
       }
       fading = fading.filter((f) => f.out < f.outLen && f.t < f.clip.length);
       if (action) {
@@ -182,6 +204,7 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
         // the move from keep[0] to keep[1] skips the clip between them, marks and all
         passed(action, action.moved === null ? before : Math.max(before, action.keep[1]));
         blend(out, action, 1);
+        live(out, action, alive && !stowed && action.moved === null && action.t >= (action.keep?.[0] ?? Infinity), dt);
         if (action.t >= action.clip.length) {
           const done = action;
           action = null;
@@ -268,6 +291,17 @@ export function makeAnimator(clips, restOf = () => 0, tied = [], onMark = () => 
     const values = a.moved !== null && a.moved !== undefined && a.moved < RELEASE ? between(a) : at(a, Math.min(t, clip.length));
     for (const { of, are } of tied) if (of.every((ch) => ch in values) && !are.some((ch) => ch in values)) for (const ch of are) if (ch in out) values[ch] = restOf(ch);
     for (const [ch, v] of Object.entries(values)) out[ch] = lerpChannel(ch, out[ch] ?? restOf(ch), v, w);
+  }
+
+  // what goes on in the pose the action is kept in, each channel coming and going by itself
+  function live(out, a, on, dt) {
+    if (!a.keep || !a.clip.alive) return;
+    a.lived += dt;
+    for (const [ch, v] of Object.entries(sampleClip({ tracks: a.clip.alive }, a.lived))) {
+      const goal = on && !(ch in (gesture?.clip.tracks ?? {})) ? 1 : 0, was = a.shares[ch] ?? 0;
+      a.shares[ch] = was < goal ? Math.min(goal, was + dt / LIVE) : Math.max(goal, was - dt / LIVE);
+      if (a.shares[ch]) out[ch] = (out[ch] ?? restOf(ch)) + smooth(a.shares[ch]) * v;
+    }
   }
 
   function at({ clip, bend }, t) {

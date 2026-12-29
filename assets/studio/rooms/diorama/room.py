@@ -1,5 +1,5 @@
 """The diorama room: what it holds, where its anchors are, and the lights each bake layer switches on."""
-from . import choices as C, choices_more as M, bedding, cozy, decor, garden, hobbies as H, seasons, furniture as F, shell as S
+from . import choices as C, choices_more as M, bedding, cozy, decor, floor_things, garden, hobbies as H, leaning, seasons, furniture as F, shell as S
 
 ATLAS = 2048
 
@@ -30,6 +30,29 @@ def _hobby(name, can=('hobby',), **more):
 _PEEK = {'telescope': {'armL.lift': 1.93, 'armL.out': -0.67, 'elbowL.bend': 0.21, 'elbowL.in': -0.08, 'armR.lift': 0.77, 'armR.out': -0.4,
                        'elbowR.bend': 0.0, 'elbowR.in': 0.43, 'eyes.wink': -1}}
 
+_MUG = {'can': ['drink'], 'near': ['pouf']}
+_SAT_ON = dict(knit='編みクッション', zabuton='座布団', leather='革のクッション', beans='ビーズクッション', ottoman='スツール', straw='わらの座', mushroom='きのこのクッション', macaron='マカロンのクッション')
+_LOOKED_AT = dict(toys='おもちゃ箱', books='積んだ本', tea='お茶のお膳', cat='眠る猫のぬいぐるみ', none='テーブルの脇')
+
+
+def _pouf(name, sat):
+    return {'targetsLabel.pouf': name, 'roles.places.pouf': _POUF if sat else None, 'roles.props.mug': _MUG if sat else None}
+
+
+def _lean(name, words=None, worn=None, arms=None):
+    """What the pack says with a thing of this name leaning there; `words`, `worn`, `arms`: of one that is played on the bed."""
+    return {'targetsLabel.lean': name, 'words': words, 'worn.Prop_Guitar': worn, 'states.playingGuitar': worn and {'show': ['Prop_Guitar'], 'hide': ['Prop_Guitar_Rest']},
+            'roles.places.bedEdge.seat': ['read', 'rest', *(['guitar'] if worn else []), 'cozy'], 'roles.places.bedEdge.arms': arms and {'guitar': arms}}
+
+
+_LEANS = {
+    'guitar': _lean('ギター', {'guitar': 'ギター', 'strum': 'ぽろろん'}, *leaning.HELD['guitar']),
+    'eguitar': _lean('エレキギター', {'guitar': 'エレキギター', 'strum': 'じゃらん'}, *leaning.HELD['eguitar']),
+    'ukulele': _lean('ウクレレ', {'guitar': 'ウクレレ', 'strum': 'ぽろりん'}, *leaning.HELD['ukulele']),
+    'shamisen': _lean('三味線', {'guitar': '三味線', 'strum': 'べべん'}, *leaning.HELD['shamisen']),
+    'skateboard': _lean('スケートボード'), 'umbrellas': _lean('傘立て'), 'none': _lean('壁ぎわ'),
+}
+
 # places for furniture to choose from. `at`: its part of the atlas in texels (left, low, wide, high), which stays where it is, as the
 # light of every piece is baked and shipped on its own; the room itself lies above ROOM_FROM. A piece is a builder, or one for each of
 # the place's `nodes`; the first is the one the room comes with. `empty`: nothing may stand there. `shades`: only darken the room round them.
@@ -50,24 +73,28 @@ SLOTS = {
                   touch=dict(round=[_TOP], drum=[_TOP],
                              square=[{**_TOP, 'half': [0.42, 0.034, 0.42], 'round': 0.012}],
                              stump=[{**_TOP, 'half': [0.49, 0.034, 0.49], 'round': 0.49}])),
-    'desk': dict(nodes=['Desk'], at=(0, 400, 512, 240), pieces=dict(white=F.desk, trestle=C.desk_trestle, walnut=C.desk_walnut, **M.ALL['desk'])),
-    'bed': dict(nodes=['Bed'], at=(512, 400, 672, 240), pieces=dict(oak=F.bed, iron=C.bed_iron, padded=C.bed_padded, **M.ALL['bed'])),
-    'pouf': dict(nodes=['Pouf'], at=(1184, 400, 288, 240), pieces=dict(knit=F.pouf, **M.ALL['pouf']), empty=True,
-                 says={'none': {'roles.places.pouf': None, 'roles.props.mug': None}, **dict.fromkeys(('knit', 'zabuton'), {'roles.places.pouf': _POUF, 'roles.props.mug': {'can': ['drink'], 'near': ['pouf']}})}),
-    'hobby': dict(nodes=['Hobby'], at=(1472, 400, 576, 240), pieces=dict(telescope=F.telescope, **H.ALL), shades=H.SHADES, empty=True,
+    'desk': dict(nodes=['Desk'], at=(0, 400, 464, 272), pieces=dict(white=F.desk, trestle=C.desk_trestle, walnut=C.desk_walnut, **M.ALL['desk'])),
+    'bed': dict(nodes=['Bed'], at=(464, 400, 592, 272), pieces=dict(oak=F.bed, iron=C.bed_iron, padded=C.bed_padded, **M.ALL['bed'])),
+    'pouf': dict(nodes=['Pouf'], at=(1056, 400, 272, 272), pieces=dict(knit=F.pouf, **M.ALL['pouf'], **floor_things.ALL), empty=True,
+                 says={**{p: _pouf(n, True) for p, n in _SAT_ON.items()}, **{p: _pouf(n, False) for p, n in _LOOKED_AT.items()}}),
+    'hobby': dict(nodes=['Hobby'], at=(1328, 400, 480, 272), pieces=dict(telescope=F.telescope, **H.ALL), shades=H.SHADES, empty=True,
                   says={'telescope': _hobby('望遠鏡', ('peek', 'stars'), arms=_PEEK), 'none': {'targetsLabel.hobby': '趣味の場所', 'roles.places.hobby': None},
                         **{p: _hobby(n) for p, n in dict(globe='地球儀', easel='イーゼル', sewing='ミシン', workbench='作業台', record='レコードプレーヤー', piano='ピアノ',
                                                          aquarium='水槽', coffee='コーヒーの台', plush='大きなぬいぐるみ').items()},
                         **{p: _hobby('趣味の場所') for p in H.SHADES}}),
+    'lean': dict(nodes=['Lean', 'Prop_Guitar_Rest', 'Prop_Guitar'], at=(1808, 400, 240, 272), pieces=leaning.ALL, empty=True, says=_LEANS),
 }
-ROOM_FROM = 640
+ROOM_FROM = 672
 
 
-def furniture():
+def furniture(slots=SLOTS):
+    """Every piece of every place; one of several nodes may leave some of them without a shape (None)."""
     out = []
-    for slot, s in SLOTS.items():
+    for slot, s in slots.items():
         for name, make in {**s['pieces'], **s.get('shades', {})}.items():
             for node, part in zip(s['nodes'], make if isinstance(make, tuple) else (make,), strict=True):
+                if part is None:
+                    continue
                 b = part()
                 b.props = {**b.props, 'slot': slot, 'piece': name, 'node': node}
                 out.append(b)
@@ -86,7 +113,7 @@ def pieces():
          F.clock(), F.clock_face(), F.painting(), F.calendar(), F.calendar_page(), F.corkboard(), F.meal(),
          decor.shelf_plants(), decor.sill_plants(), decor.corner_plant()]
     p += decor.garlands(lamps)
-    p += [bedding.duvet_day(), bedding.duvet_sleep(), bedding.throw(), cozy.guitar_rest(), cozy.guitar_played(), cozy.blanket_worn(), cozy.notebook(), seasons.pumpkins(), seasons.mochi(), seasons.chime()]
+    p += [bedding.duvet_day(), bedding.duvet_sleep(), bedding.throw(), cozy.blanket_worn(), cozy.notebook(), seasons.pumpkins(), seasons.mochi(), seasons.chime()]
     return p, lamps
 
 
@@ -119,8 +146,8 @@ def layers(lamps):
 
 
 # a toggle is baked with the room but not into it; `without` leaves out what it replaces
-TOGGLES = {'Prop_Duvet_Sleep': ['Prop_Duvet_Day'], 'Prop_Sheet_Sleep': ['Prop_Sheet_Day'], 'Prop_Slippers_Day': [], 'Prop_Slippers_Sleep': [], 'Prop_Meal': [], 'Prop_Notebook': [], 'Prop_Guitar_Rest': [], 'Prop_Blanket_Folded': [], 'Snow_Drifts': ['Stones'],
-           **{f'Season_{k}': [] for k in ('Daisies', 'Pumpkins', 'Mochi', 'Chime')}}
+TOGGLES = {'Prop_Duvet_Sleep': ['Prop_Duvet_Day'], 'Prop_Sheet_Sleep': ['Prop_Sheet_Day'], 'Prop_Slippers_Day': [], 'Prop_Slippers_Sleep': [], 'Prop_Meal': [], 'Prop_Notebook': [], 'Prop_Blanket_Folded': [], 'Snow_Drifts': ['Stones'],
+           **{f'Season_{k}': [] for k in ('Daisies', 'Pumpkins', 'Mochi', 'Chime')}, **dict.fromkeys(leaning.TAKEN, [])}
 # toggles that are out together: the one is baked in the shade of the other
 BESIDE = {'Prop_Sheet_Sleep': ['Prop_Duvet_Sleep'], 'Prop_Duvet_Sleep': ['Prop_Sheet_Sleep']}
 PROBES = dict(lo=(-2.55, -3.05, 0.06), hi=(2.22, 2.72, 2.36), n=(12, 14, 7))

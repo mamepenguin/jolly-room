@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BEND_AXES, channelsOf, checkBends, zonesOf } from './channels.js';
+import { BEND_AXES, channelsOf, checkBends, zonesOf, ridesOf } from './channels.js';
 import { repivot } from './pose.js';
 
 // Motion channels of a character, as offsets from its pose. The character pack's "rig" says which
@@ -8,6 +8,7 @@ import { repivot } from './pose.js';
 //              "with": a part whose moving ends this one's rest too (an elbow and its arm)
 //   "gaze": [x, y]        how far the eyes slide in the face (m) at gaze ±1
 //   "mouthOpen": n        the mouth's height scale at mouth.open 1
+//   "mouthSad": [x, y]    the mouth's width and curve at mouth.sad, as shares of its own
 //   "lidYaw": rad, "lidDepth": n   how the lines of shut eyes lie on the face: turned to its side, and
 //                         how far before the middle of the eye, as a share of the eye's depth
 //   "pivots": { "seat": anchor name, "stand": anchor name, "lie": anchor name }   where the body turns
@@ -20,12 +21,22 @@ import { repivot } from './pose.js';
 //              character's scale) and everything above goes with it. "arms": the height whose bend the
 //              arms follow. The signs are body.*'s. A character module that can bend has bend(angles).
 // Channels behaviour packs write: "<part>.<axis>", body.x/y/z (m), body.roll/pitch/yaw (rad),
-// eyes.open (0-1, multiplies the pose's), eyes.wink (-1..1: shuts the eye on the side of its sign), gaze.x/y (-1..1), mouth.open (0-1),
+// eyes.open (0-1, multiplies the pose's), eyes.lid (0-1: a flat upper lid, at 1 down to the middle of the eye), eyes.wink (-1..1: shuts the eye on the side of its sign), gaze.x/y (-1..1), mouth.open (0-1),
 // eyes.happy (0-1), eyes.serious (0-1), mouth.sad (0-1), mouth.grin (0-1), blush.boost (0-1),
-// "<zone>.pitch|roll|yaw" of bends (rad).
+// "<zone>.pitch|roll|yaw" of bends (rad), "<arm>.ride" for each arm of "walk" (0-1: how far it goes with the top of a trunk that bends, as a hand held to the head
+// does, and not with the height "arms").
+// Standing, the legs of "walk" are placed on the floor and not on the body, which leans and turns over them, as far as
+// "<leg>.plant" (0-1) says: "<leg>.x|z" m out and ahead of where the foot stands at rest, "<leg>.up" m, "<leg>.turn" rad about
+// the middle of the foot, "<leg>.tip" rad, up at the toes, "<leg>.rise" m the hips go up without it. locomotion.js writes them; a clip may add to all but "plant".
 
 const UP = new THREE.Vector3(0, 1, 0);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+const STRETCH = 0.03;   // m the hips rise off a foot before it leaves the floor with them
+const SWINGS = 0.03;    // m off the floor, where a leg is free to swing
+const KICK = 0.2;       // rad a clip swings one leg further than the other, which takes that foot off the floor
+const IN_BACK = 0.8;    // of a turn is made in the back when it sits
+const ROUNDED = 0.8;     // of the sole's length lies flat, the rest is round
 
 /**
  * @returns {{ channels: string[], motion: THREE.Group, apply(ch: Record<string, number>, dt?: number): void, rest(): void,
@@ -143,10 +154,28 @@ export function makeRig(character) {
       e.o.parent.add(ov);
     }
     e.brow.rotation.z = side * 0.24;
+    e.lid = makeArcMesh(e.size.x * 1.3, e.size.y * 0.08, r * 1.05, arcMat, `${e.o.name}_Lid`);
+    e.lid.rotation.set(0, yaw, -side * 0.06); e.o.parent.add(e.lid);
+    const { position } = e.o.geometry.attributes;
+    e.tops = Array.from({ length: position.count }, (_, i) => position.getY(i)); e.cut = 0;
     e.depth = depth;
     e.side = side;
   }
-  for (const h of highlights) { repivot(h.o); h.rest = h.o.position.clone(); }
+  // what is over the lid is folded down to it
+  function lower(e, lid) {
+    if (lid === e.cut) return;
+    e.cut = lid;
+    const pos = e.o.geometry.attributes.position, top = lidOver(e, lid);
+    for (let i = 0; i < pos.count; i++) pos.setY(i, Math.min(e.tops[i], top));
+    pos.needsUpdate = true;
+  }
+  const lidOver = (e, lid) => e.size.y * 0.5 * (1 - lid);
+  for (const h of highlights) {
+    repivot(h.o); h.rest = h.o.position.clone();
+    h.o.geometry.computeBoundingBox();
+    const eye = eyes.find((e) => e.side === (Math.sign(h.rest.x - faceCenterX) || 1));
+    h.under = eye ? Math.max(0, h.rest.y + h.o.geometry.boundingBox.max.y - eye.rest.y) : 0;
+  }
   const mouth = byName(R.mouth);
   mouth.geometry.computeBoundingBox();
   const mouthSize = mouth.geometry.boundingBox.getSize(new THREE.Vector3());
@@ -184,7 +213,24 @@ export function makeRig(character) {
   grinGroup.position.set(mouthRestPos.x, mouthRestPos.y + mouthSize.y * 0.15, mouthRestPos.z + mouthSize.z * 0.35);
   mouth.parent.add(grinGroup);
 
-  const channels = channelsOf(R);
+  const channels = channelsOf(R), rides = ridesOf(R);
+
+  // the legs that stand on the floor, and where their soles are: the lowest of the body
+  const floorY = character.anchors[R.pivots.stand]?.position.y ?? 0;
+  const sole = { heel: 0, toe: 0 };
+  root.updateMatrixWorld(true);
+  const inRoot = new THREE.Matrix4().copy(root.matrixWorld).invert(), toRoot = new THREE.Matrix4(), spot = new THREE.Vector3();
+  root.getObjectByName(character.pack.names.body)?.traverse((o) => {
+    if (!o.isMesh) return;
+    const at = o.geometry.attributes.position;
+    toRoot.multiplyMatrices(inRoot, o.matrixWorld);
+    for (let i = 0; i < at.count; i++) {
+      spot.fromBufferAttribute(at, i).applyMatrix4(toRoot);
+      if (spot.y > floorY + 0.03) continue;
+      sole.heel = Math.min(sole.heel, spot.z * ROUNDED); sole.toe = Math.max(sole.toe, spot.z * ROUNDED);
+    }
+  });
+  const legs = parts.filter((p) => R.walk.legs.some((c) => c.split('.')[0] === p.part));
 
   const euler = new THREE.Euler();
   const q = new THREE.Quaternion();
@@ -197,7 +243,36 @@ export function makeRig(character) {
     return 1 - k * k * (3 - 2 * k);
   };
 
-  const legTurn = new THREE.Quaternion();
+  const on = new THREE.Matrix4(), step = new THREE.Matrix4(), own = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
+  const legAt = new THREE.Vector3(), legTurn = new THREE.Quaternion(), legScale = new THREE.Vector3();
+  const move = (x, y, z) => step.makeTranslation(x, y, z), move2 = new THREE.Matrix4();
+
+  // m a foot is off the floor for a leg that a clip only swings
+  function kicked(part, ch) {
+    const swung = (leg) => Math.abs(ch[`${leg}.swing`] ?? 0), others = legs.filter((l) => l.part !== part).map((l) => swung(l.part)), k = clamp((swung(part) - Math.max(0, ...others)) / KICK, 0, 1);
+    return SWINGS * k * k * (3 - 2 * k);
+  }
+
+  /** Puts a leg on the floor under a body that has been moved: from where the pose and the clip have it on the body. */
+  function plant({ part, node, restP, restQ }, ch) {
+    const k = clamp(ch[`${part}.plant`] ?? 0, 0, 1);
+    if (!k) return;
+    const at = (c) => ch[`${part}.${c}`] ?? 0, tip = at('tip'), x = node.position.x, edge = tip > 0 ? sole.heel : sole.toe;
+    // the pose has raised it with the body: here it is raised off the floor
+    const raised = Math.max(0, at('up')), up = Math.max(raised, kicked(part, ch));
+    legAt.copy(node.position).setY(node.position.y - raised);
+    // a foot that is down does not swing
+    const aloft = Math.max(0, (ch['body.y'] ?? 0) - at('rise') - STRETCH);
+    own.compose(legAt, legTurn.copy(restQ).slerp(node.quaternion, Math.min(1, (up + aloft) / SWINGS)), one);
+    let low = 0;
+    for (const z of [sole.heel, sole.toe]) low = Math.min(low, v.set(x, floorY, z).applyMatrix4(step.copy(own).multiply(move2.makeTranslation(-restP.x, -restP.y, -restP.z))).y - floorY);
+    on.makeTranslation(x + at('x'), floorY + up - low + aloft, at('z'));
+    on.multiply(step.makeRotationY(at('turn'))).multiply(move(0, 0, edge)).multiply(step.makeRotationX(-tip)).multiply(move(-x, -floorY, -edge)).multiply(own);
+    on.premultiply(step.compose(motion.position, motion.quaternion, one).invert());
+    on.decompose(legAt, legTurn, legScale);
+    node.position.lerp(legAt, k);
+    node.quaternion.slerp(legTurn, k);
+  }
   const pivotAt = new THREE.Vector3();
   let pivotSet = false;
   // Secondary damped-spring state for soft ear/body follow-through (organic plush feel)
@@ -206,10 +281,14 @@ export function makeRig(character) {
   let earLagBounce = 0, earVelBounce = 0;
   let earLagPitch = 0, earVelPitch = 0;
 
+  // seated, the hips and the legs stay in the chair: it turns above them
+  const inTheBack = (ch) => ({ ...ch, 'body.yaw': (ch['body.yaw'] ?? 0) * (1 - IN_BACK), 'spine.yaw': (ch['spine.yaw'] ?? 0) + (ch['body.yaw'] ?? 0) * IN_BACK });
+
   // dt: seconds since the last call. With it a change of pivot (a new pose) is eased in, so that
   // a body turn does not jump; without it (rest, a held pose) the pivot is the pose's at once.
-  function apply(ch, dt) {
+  function apply(told, dt) {
     const pose = character.poseState ?? { legPitch: 0, eyesClosed: false, kind: 'stand' };
+    const ch = pose.kind === 'seat' && R.bends?.spine ? inTheBack(told) : told;
     const angles = Object.fromEntries(zones.map(([zone, spec]) => [zone, Object.fromEntries(BEND_AXES.map((axis) => {
       const name = `${zone}.${axis}`;
       return [axis, clamp((ch[name] ?? 0) + (pose.rest?.[name] ?? 0), ...spec[axis])];
@@ -250,13 +329,6 @@ export function makeRig(character) {
         // short legs turned about the hip stay under the belly: the hip itself comes forward and up
         const bent = -pose.legPitch / (Math.PI / 2), [up, ahead] = R.hipCarry ?? [0, 0];
         p.node.position.set(p.restP.x, p.restP.y + up * bent + Math.max(0, ch[`${p.part}.up`] ?? 0), p.restP.z + ahead * bent);
-        // round the middle of the body, not the hip: the foot stays where it is on the floor as the body turns over it
-        const about = ch[`${p.part}.turn`] ?? 0;
-        if (about) {
-          p.node.position.applyAxisAngle(UP, about);
-          p.node.quaternion.copy(legTurn.setFromAxisAngle(UP, about)).multiply(p.restQ).multiply(q.setFromEuler(euler));
-          continue;
-        }
       }
       p.node.quaternion.copy(p.restQ).multiply(q.setFromEuler(euler));
     }
@@ -264,6 +336,7 @@ export function makeRig(character) {
     const open = clamp((ch['eyes.open'] ?? 1) * closed, 0, 1);
     const happy = clamp(ch['eyes.happy'] ?? 0, 0, 1);
     const serious = clamp(ch['eyes.serious'] ?? 0, 0, 1);
+    const lid = clamp(ch['eyes.lid'] ?? 0, 0, 1);
     // a round eye pressed flat reads as a squint: with lidAt it goes over to the closed line early
     const lidAt = R.lidAt ?? 0.05;
     // the line of a shut eye lies in the face, which bulges: carried far to the side it would sink in
@@ -295,6 +368,10 @@ export function makeRig(character) {
       e.closedArc.visible = showClosedArc;
       e.closedArc.position.set(ax, ay + e.size.y * 0.08, az);
       e.closedArc.scale.set(0.92 + 0.1 * closedWeight, 0.72 + 0.28 * closedWeight, 1);
+      if (e.o.visible) lower(e, lid);
+      e.lid.visible = e.o.visible && lid > 0.1;
+      e.lid.position.set(ax, ay + lidOver(e, lid) * sy, az + 0.001);
+      e.lid.scale.set(0.8 + 0.2 * Math.min(1, lid * 2), 1, 1);
       e.brow.visible = serious > 0.35 && !showHappyArc && !showClosedArc;
       e.brow.position.set(ax, ay + e.size.y * 0.56 - serious * e.size.y * 0.06, az + 0.002);
       e.brow.scale.set(0.8 + 0.22 * browEase, 1, 1);
@@ -302,7 +379,7 @@ export function makeRig(character) {
     for (const h of highlights) {
       const o = openOn(Math.sign(h.rest.x - faceCenterX) || 1);
       h.o.visible = !showHappyArc && !shut(o) && o > 0.5;
-      h.o.position.set(h.rest.x + gx, h.rest.y + gy, h.rest.z);
+      h.o.position.set(h.rest.x + gx, h.rest.y + gy - lid * h.under, h.rest.z);
     }
     const grin = clamp(ch['mouth.grin'] ?? 0, 0, 1);
     const sad = clamp(ch['mouth.sad'] ?? 0, 0, 1);
@@ -313,7 +390,8 @@ export function makeRig(character) {
     mouth.visible = !showGrin;
     mouth.rotation.z = mouthRestRotZ + Math.PI * (sad > 0.35 ? 1 : 0);
     mouth.position.set(mouthRestPos.x, mouthRestPos.y - (sad > 0.35 ? mouthSize.y * 0.25 : 0), mouthRestPos.z);
-    mouth.scale.set(mouthRest.x * (1 - 0.15 * m), mouthRest.y * (1 + (R.mouthOpen - 1) * m), mouthRest.z);
+    const [wide, deep] = sad > 0.35 ? R.mouthSad ?? [1, 1] : [1, 1];
+    mouth.scale.set(mouthRest.x * (1 - 0.15 * m) * wide, mouthRest.y * (1 + (R.mouthOpen - 1) * m) * deep, mouthRest.z);
     grinGroup.visible = showGrin;
     grinGroup.scale.set(0.76 + 0.3 * grinEase, 0.52 + 0.54 * grinEase, 1);
     const blushBoost = clamp(ch['blush.boost'] ?? 0, 0, 1);
@@ -325,7 +403,7 @@ export function makeRig(character) {
       }
     }
 
-    if (zones.length) character.bend(angles);
+    if (zones.length) character.bend(angles, rides.map((c) => clamp(ch[c] ?? 0, 0, 1)));
 
     // body: turn about the pose's pivot, then shift
     const pivotNode = character.anchors[R.pivots[pose.kind]];
@@ -337,9 +415,11 @@ export function makeRig(character) {
     motion.quaternion.setFromEuler(euler.set(ch['body.pitch'] ?? 0, ch['body.yaw'] ?? 0, ch['body.roll'] ?? 0, 'YXZ'));
     motion.position.copy(pivot).sub(v.copy(pivot).applyQuaternion(motion.quaternion))
       .add(v.set(ch['body.x'] ?? 0, ch['body.y'] ?? 0, ch['body.z'] ?? 0));
+    if (pose.kind === 'stand') for (const p of legs) plant(p, ch);
   }
 
   const axesOf = (p) => Object.keys(R.parts[p]?.axes ?? {}).map((axis) => `${p}.${axis}`);
-  const tied = Object.entries(R.parts).filter(([, s]) => s.with).map(([p, s]) => ({ of: axesOf(s.with), are: axesOf(p) }));
+  const tied = [...Object.entries(R.parts).filter(([, s]) => s.with).map(([p, s]) => ({ of: axesOf(s.with), are: axesOf(p) })),
+    ...rides.map((c) => ({ of: axesOf(c.split('.')[0]), are: [c] }))];
   return { channels, motion, apply, rest: () => apply({}), restOf: (ch) => (ch === 'eyes.open' ? 1 : 0), tied, walk: R.walk, twitch: R.twitch };
 }

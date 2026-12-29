@@ -11,7 +11,7 @@ const SAID = { chance: any, lines: LINES };
 const REACTION = { id: any, when: any, clip: any, lines: LINES };
 const ITEM = { id: any, kind: any, label: any, when: any, clip: any, lines: LINES, buff: any, activity: any, way: any, minutes: any };
 const PLACE = { id: any, label: LINES, pose: any, at: any, roomState: any, soon: any, close: ANGLE };
-const WAY = { ...PLACE, effects: any, motion: MOTION, arrive: SAID, tap: { clip: any, lines: LINES }, uses: any, like: any, prefer: { when: any, times: any } };
+const WAY = { ...PLACE, effects: any, motion: MOTION, arrive: SAID, tap: { clip: any, pet: any, lines: LINES }, uses: any, like: any, prefer: { when: any, times: any } };
 
 export const KEYS = {
   id: any, extends: any, preset: any,
@@ -32,15 +32,16 @@ export const KEYS = {
     weatherBuffs: { sunny: any, cloudy: any, rain: any, snow: any, asleep: any }, activityBuffs: any, eventBuffs: { pet: any, react: any, recall: any },
   },
   motion: {
-    clips: each({ length: any, loop: any, fade: any, keep: any, stow: any, marks: any, with: any, follow: any, tracks: each({ base: any, waves: any }), unbent: each({ base: any, waves: any }) }),
+    clips: each({ length: any, loop: any, fade: any, wide: any, keep: any, stow: any, marks: any, with: any, follow: any, look: { x: any, y: any, viewer: any }, alive: each({ base: any, waves: any }), tracks: each({ base: any, waves: any }), unbent: each({ base: any, waves: any }) }),
     activities: each(MOTION),
     errands: each({ at: any, pose: any, clip: any, loop: any, close: ANGLE, carry: any, stow: any, back: any, stay: any, first: any, every: any, pick: any }),
     props: each({ role: any, hand: any, held: any, single: { hand: any, held: any, grip: any }, parts: any }),
     random: { every: any, pick: any, skip: any },
+    going: { every: any, pick: any },
     micro: { blink: { every: any, length: any, double: any }, gaze: { every: any, x: any, y: any, viewer: any }, sway: { roll: any, yaw: any, period: any, yawPeriod: any }, twitch: { every: any, amount: any, length: any } },
     follow: { free: any, head: any, spine: any, lag: any },
     flow: { over: any, next: any, settle: { head: any, spine: any, legs: any } },
-    walk: { speed: any, stepRate: any, ease: any, turnRate: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, steps: { angle: any, time: any, lift: any }, door: { speed: any, reach: any, fold: any }, quilt: { reach: any, step: any, seat: any, back: any }, run: { speed: any, stepRate: any, ease: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, lean: any, min: any, odds: any }, hop: { time: any, height: any, sink: any, settle: any }, join: { lead: any, turnRate: any, slide: any, lean: any, headTurn: any } },
+    walk: { speed: any, stepRate: any, ease: any, turnRate: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, elbow: any, tall: any, steps: { angle: any, time: any, lift: any }, door: { speed: any, reach: any, fold: any }, quilt: { reach: any, step: any, seat: any, back: any }, run: { speed: any, stepRate: any, ease: any, legSwing: any, armSwing: any, roll: any, twist: any, bounce: any, sink: any, lift: any, lean: any, min: any, odds: any }, hop: { time: any, height: any, sink: any, settle: any }, join: { lead: any, turnRate: any, slide: any, lean: any, headTurn: any } },
   },
   outings: {
     activity: any, hours: any, minutes: any, short: { when: any, minutes: any }, empty: any, home: LINES, carry: { slot: any, clip: any, far: any, show: any },
@@ -54,8 +55,9 @@ export const KEYS = {
     activity: any, hours: any, after: any, wait: any, knock: LINES, guess: LINES, open: LINES,
     carry: { box: any, bring: any, tuck: any, loop: any, open: any, pack: any, slot: any, clip: any, far: any, show: any },
   },
-  reactions: { character: REACTION, targets: each(REACTION), arrive: each(SAID), leave: each(SAID), actions: each(SAID), bubbleSeconds: any },
+  reactions: { character: { ...REACTION, pet: any }, targets: each(REACTION), arrive: each(SAID), leave: each(SAID), actions: each(SAID), bubbleSeconds: any },
   roles: any,
+  words: each(any),
   screen: { chat: { from: any, text: any } },
 };
 

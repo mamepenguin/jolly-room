@@ -176,6 +176,18 @@ def read(path):
     return resolve(own)
 
 
+def made_of(path):
+    """The names of the materials in the shape of a room: that of its pack.json, or of the one it extends."""
+    with open(path, encoding='utf-8') as f:
+        own = json.load(f)
+    at = lambda name: os.path.normpath(os.path.join(os.path.dirname(path), name))
+    if 'glb' not in own:
+        return made_of(at(own['extends'])) if 'extends' in own else set()
+    with open(at(own['glb']), 'rb') as f:
+        head = f.read(20)
+        return {m['name'] for m in json.loads(f.read(int.from_bytes(head[12:16], 'little')))['materials']}
+
+
 def line(v):
     if isinstance(v, dict):
         return '{ ' + ', '.join(f'{json.dumps(k, ensure_ascii=False)}: {line(x)}' for k, x in v.items()) + ' }' if v else '{}'

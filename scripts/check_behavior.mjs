@@ -54,14 +54,14 @@ function strays(own, below, say, at = []) {
         if (id === undefined) continue;                  // laying the packs says so
         if (isTable(x) && there) strays(x, there, say, where);
         else if (!there && list.length && at[0] === 'reactions' && how.front && !x.when) say.wrong(`${what}: "${id}" is not below, and as a new entry without "when" it answers before all the others`);
-        else if (!there && (what === 'activities' || what === 'activities.ways') && !id.startsWith('my-')) say.note(`${what}: "${id}" is new; begin its name with "my-", which the kit never uses`);
+        else if (!there && (what === 'activities' || what === 'activities.ways') && !id.startsWith('my-')) say.named(`${what}: "${id}" is new; begin its name with "my-", which the kit never uses`);
       }
     } else if (what === 'activities' && Array.isArray(v) && Array.isArray(below[k])) {
       const lost = below[k].map((a) => a.id).filter((id) => !v.some((a) => a.id === id));
       if (lost.length) say.note(`"activities" is written whole, so ${lost.join(', ')} are gone; to add or change some, write "activities+"`);
     } else if (isTable(v)) {
       if (isTable(below[k])) strays(v, below[k], say, where);
-      if (what === 'motion.clips') for (const n of Object.keys(v)) if (v[n] && !below[k]?.[n] && !n.startsWith('my-')) say.note(`${what}: "${n}" is new; begin its name with "my-", which the kit never uses`);
+      if (what === 'motion.clips') for (const n of Object.keys(v)) if (v[n] && !below[k]?.[n] && !n.startsWith('my-')) say.named(`${what}: "${n}" is new; begin its name with "my-", which the kit never uses`);
     }
   }
 }
@@ -72,7 +72,8 @@ for (const [i, { file: f, own }] of chain.entries()) {
   const from = path.relative(process.cwd(), f);
   for (const { at, like } of unknownKeys(own)) wrong.push(`${from}: nothing reads "${at}"${like ? `; is it "${like}"?` : ''}`);
   const below = chain[i + 1] && attempt(() => readPack(chain[i + 1].file));
-  if (below) strays(own, below, { wrong: (t) => wrong.push(`${from}: ${t}`), note: (t) => notes.push(`${from}: ${t}`) });
+  const note = (t) => notes.push(`${from}: ${t}`);
+  if (below) strays(own, below, { wrong: (t) => wrong.push(`${from}: ${t}`), note, named: own.preset ? () => {} : note });
 }
 
 // a thing of the packs below that this pack has no use for any more does no harm; what is looked at for slips is its own writing
@@ -110,6 +111,7 @@ const look = (s) => {
   if (s.map && !Object.hasOwn(textures, s.map)) throw new Error(`texture "${s.map}" is not in app/textures/textures.json`);
   return new ShaderMaterial();
 };
+look.drawn = (name, draw, s) => { draw(); return look(s); };
 const blank = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : blank), set: () => true, apply: () => blank, construct: () => blank });
 for (const f of R.shapes ?? []) for (const slip of attempt(() => slipsInShapes(fs.readFileSync(f, 'utf8'))) ?? []) wrong.push(`${path.relative(process.cwd(), f)} ${slip}`);
 const page = ['document', 'window', 'Path2D', 'OffscreenCanvas'];

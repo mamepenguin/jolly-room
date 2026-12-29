@@ -38,6 +38,8 @@ def encode_light(a, quality=QUALITY):
     scale = max(min(top * 1.15, float(lum.max())), 1e-3)
     v = np.clip(a / scale, 0, 1) ** (1 / 2.2)
     v = v + (np.random.default_rng(1).random(v.shape[:2])[..., None] - 0.5) / 255
+    if lum.max() < 1e-5:
+        v = np.full_like(v, 8 / 255)          # next to no light: a picture of nothing but black passes for one that never reached the GPU
     mean = [round(float(x), 5) for x in a[lit].mean(0)] if lit.any() else [0, 0, 0]
     return webp(np.clip(v, 0, 1), quality), round(scale, 5), mean
 

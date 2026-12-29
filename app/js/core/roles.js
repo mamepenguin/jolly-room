@@ -27,8 +27,8 @@
 //           close-up angle that sees the character there (walls and furniture allowing), used by a
 //           way that gives none of its own (then the activity's);
 //           "closeFor" ({ way: { azimuthDeg, elevationDeg } }) the same for one way of doing things, with "ways" or without;
-//           "arms" ({ way: { "<arm>.<axis>" | "eyes.wink": value } }) where the arms are held there while the
-//           way's loop runs, for hands that rest on something of this room
+//           "arms" ({ way: { "<arm>.<axis>" | "spine.<axis>" | "head.<axis>" | "gaze.<axis>" | "eyes.wink": value or { base, waves } } })
+//           how it holds itself there while the way's loop runs, for hands that rest on something of this room
 //   props: { prop: { can: [word], near: [place] } }   a prop of "props", and where a hand reaches it
 //   a room prop put by a place (props.<prop>.on: { place, kind, offset }) is near that place only
 // character pack:
@@ -47,7 +47,10 @@
 // An activity with no choice in the room is dropped (not planned); one the day cannot do without
 // (must, after, requires) stops the load.
 
+import { channelsOf } from './channels.js';
+
 const KINDS = ['seat', 'lie', 'stand'];
+const POSED = /^((arm|elbow)\w+\.\w+|(spine|head|gaze)\.\w+|eyes\.wink)$/;
 const fail = (msg) => { throw new Error(msg); };
 
 /** The clips' hold slots: { clip: [slot] } for the clips that hold a prop. */
@@ -70,6 +73,8 @@ export function holdsOf(motion) {
  *   for a place that has the way's props near it, none of them within the character's reach
  */
 export function resolveRoles({ behavior: B, room: R, character: C }) {
+  // a body without bends keeps to the arms
+  const moves = new Set(channelsOf(C.rig)), posed = (set) => set && Object.fromEntries(Object.entries(set).filter(([ch]) => moves.has(ch)));
   const where = `behaviour pack ${B.id}`;
   const roomWhere = `room pack ${R.id}: roles`;
   const M = B.motion;
@@ -92,7 +97,7 @@ export function resolveRoles({ behavior: B, room: R, character: C }) {
         continue;
       }
       if (kind === 'arms') {
-        for (const [way, set] of Object.entries(list)) for (const [ch, v] of Object.entries(set)) if (!/^((arm|elbow)\w+\.\w+|eyes\.wink)$/.test(ch) || !Number.isFinite(v)) fail(`${roomWhere}.places.${place}.arms.${way} is { "<arm>.<axis>" | "eyes.wink": number }`);
+        for (const [way, set] of Object.entries(list)) for (const [ch, v] of Object.entries(set)) if (!POSED.test(ch) || !(Number.isFinite(v) || (Number.isFinite(v?.base) && Array.isArray(v.waves)))) fail(`${roomWhere}.places.${place}.arms.${way} is { "<arm>.<axis>" | "spine.<axis>" | "head.<axis>" | "gaze.<axis>" | "eyes.wink": number or { base, waves } }`);
         continue;
       }
       if (!KINDS.includes(kind)) fail(`${roomWhere}.places.${place}.${kind}: a pose kind is ${KINDS.join(', ')}`);
@@ -216,7 +221,7 @@ export function resolveRoles({ behavior: B, room: R, character: C }) {
           ...a, ...(w.label !== undefined ? { label: Array.isArray(w.label) ? w.label.map(named) : named(w.label) } : {}),
           ...(w.soon !== undefined ? { soon: w.soon } : {}),
           close: RR.places[place].closeFor?.[w.id] ?? (a.ways ? w.close ?? RR.places[place].close?.[kind] : undefined) ?? a.close,
-          way: w.id, place, pose: w.pose, at: w.at, bind, reach, arms: RR.places[place].arms?.[w.id],
+          way: w.id, place, pose: w.pose, at: w.at, bind, reach, arms: posed(RR.places[place].arms?.[w.id]),
           ...(w.roomState !== undefined ? { roomState: w.roomState } : {}),
           motion: { ...motion, ...(motion.actions ? { actions: pick.length ? { ...motion.actions, pick } : undefined } : {}), ...(linger ? { linger: linger.length ? linger : undefined } : {}) },
           arrive: w.arrive, tap: w.tap, like: w.like ?? 1, prefer: w.prefer ?? [], effects: w.effects ?? {},

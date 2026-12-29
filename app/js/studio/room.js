@@ -2,6 +2,7 @@
 // pack.json. Nothing here knows a particular room; a new one brings its own files.
 import { makeDoor } from './door.js';
 import { makeQuilt } from './quilt.js';
+import { makeVeil } from './veil.js';
 import * as THREE from 'three';
 import { materialsOf } from '../core/config.js';
 import { MaterialLibrary } from './materials.js';
@@ -47,6 +48,9 @@ async function json(url) {
 const AHEAD = { along: [0.3, 0.4, 0.5, 0.6], across: [-0.2, 0, 0.2], high: 0.65, from: 1.2 };
 // m: where along the way off a seat, how high over the floor and how far to each side a body passes
 const BESIDE = { along: [0.35, 0.45, 0.6], up: [0.2, 0.35, 0.5, 0.65], far: 0.42 };
+// m: where along that way the arm of a chair is looked for, and how high over the seat it is, at the least and to be got over;
+// past the stand point, how far it may be stood at the most, how far that has to be from what comes next, and how wide
+const ARM = { along: [0.2, 0.72], step: 0.04, over: [0.05, 0.4], out: 0.25, clear: 0.42, wide: [-0.36, 0, 0.36] };
 
 /** The faces of `root` round these [x, z], as meshes to send rays at: a ray goes through every face of a mesh it may meet, and the room is few large ones. */
 function piecesNear(root, spots, floorY, wanted) {
@@ -95,7 +99,7 @@ export function pickTier() {
   const tablet = Math.min(screen.width, screen.height) >= 600;
   return name === 'phone'
     ? { name, max: 1024, atlas: 2048, shells: 0.5, samples: 4, env: 128, pile: tablet ? 21 : 16, pixels: tablet ? 1.6e6 : base, base, hairs: 0.56, ratio: 2.5, sky: 0.34, skyEvery: 3 }
-    : { name, max: 2048, atlas: 2048, shells: 1, samples: 4, env: 256, pixels: 5.0e6, base: 5.0e6, ratio: 2, sky: 0.45 };
+    : { name, max: 2048, atlas: 2048, shells: 1, samples: 4, env: 256, pixels: 3.7e6, base: 3.7e6, ratio: 2, sky: 0.45 };
 }
 
 /**
@@ -207,7 +211,8 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     const p = props[n.replace(/^Prop_/, '')]?.object;
     if (p) { p.userData.default_visible = p.visible = usual; toggles[n] = p; }
   }
-  const quilt = makeQuilt(root, lib, toggles.Prop_bookBed);
+  const veil = makeVeil();
+  const quilt = makeQuilt(root, lib, toggles.Prop_bookBed, veil.put);
   const photos = pack.photos ? makePhotos(pack, root, lib) : null;
   const keepsakes = pack.keepsakes ? makeKeepsakes(pack, root, lib) : null;
   const clock = makeClockFace(root, lib, pack.clockFace ?? {});
@@ -262,12 +267,13 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   const floorOf = (o) => { if (!o) return null; const p = o.getWorldPosition(new THREE.Vector3()); return [p.x, p.z]; };
   checkRoom(pack, {
     layers: Object.keys(manifest.layers), toggles: Object.keys(toggles), nodes,
-    seatAt: (place) => floorOf(places[place]), originOf: (name) => floorOf(root.getObjectByName(name)),
+    // the anchor of the GLB: an offset from it is on purpose
+    seatAt: (place) => floorOf(pack.places[place]?.offset ? places[place].parent : places[place]), originOf: (name) => floorOf(root.getObjectByName(name)),
   });
   // taken once, as drawn: the walker turns these nodes (locomotion.js); `out`: rad from facing the place
   const swivels = Object.fromEntries(Object.entries(pack.swivel ?? {}).map(([place, S]) => {
-    const node = root.getObjectByName(S.node), seat = frameOf(place), [x, z] = pack.walk.stand[place];
-    const toStand = Math.atan2(x - seat.origin[0], z - seat.origin[2]) - THREE.MathUtils.degToRad(seat.yawDeg);
+    const node = root.getObjectByName(S.node), at = floorOf(node), [x, z] = pack.walk.stand[place];
+    const toStand = Math.atan2(x - at[0], z - at[1]) - THREE.MathUtils.degToRad(frameOf(place).yawDeg);
     const out = S.outDeg !== undefined ? THREE.MathUtils.degToRad(S.outDeg) : Math.atan2(Math.sin(toStand), Math.cos(toStand));
     return [place, { node, rest: node.quaternion.clone(), out, drawn: S.drawn === 'out' ? out : 0 }];
   }));
@@ -285,7 +291,31 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     }));
   }
   // seats that cannot be left close by: something beside the way to the stand point, such as an arm of the chair
-  const narrow = new Set(Object.keys(pack.walk.stand).filter((place) => places[place] && !swivels[place] && !clearBeside(place)));
+  // (an arm the way goes straight through has nothing beside it: it is asked for first; what is lain on has none)
+  const narrow = new Map(Object.keys(pack.walk.stand).filter((place) => places[place] && !swivels[place])
+    .map((place) => [place, pack.walk.perch?.[place] ? null : armBeside(place)]).filter(([place, arm]) => arm || !clearBeside(place)));
+  /** The arm of the chair on the way off a seat: { top: m over the seat, from, to: m from the middle of it, out: m free to stand farther out than the stand point }; null where there is none that can be got over. */
+  function armBeside(place) {
+    const [x, z] = floorOf(places[place]), [sx, sz] = pack.walk.stand[place], d = Math.hypot(sx - x, sz - z), [u, v] = [(sx - x) / d, (sz - z) / d];
+    const seat = places[place].getWorldPosition(new THREE.Vector3()).y, ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+    const here = piecesNear(root, [[x, z], [sx, sz]], pack.walk.floorY, (o) => !loose(o));
+    ray.far = AHEAD.from;
+    let top = 0, from = Infinity, to = 0;
+    for (let r = ARM.along[0]; r < Math.min(d, ARM.along[1]); r += ARM.step) {
+      ray.set(new THREE.Vector3(x + u * r, pack.walk.floorY + AHEAD.from, z + v * r), down);
+      const y = ray.intersectObjects(here, false)[0]?.point.y ?? 0;
+      if (y < seat + ARM.over[0]) continue;
+      top = Math.max(top, y - seat); from = Math.min(from, r); to = r;
+    }
+    if (!to || top > ARM.over[1]) return null;
+    const ahead = new THREE.Vector3(u, 0, v);
+    ray.far = ARM.out + ARM.clear;
+    const free = Math.min(ray.far, ...ARM.wide.flatMap((a) => BESIDE.up.map((h) => {
+      ray.set(new THREE.Vector3(sx - v * a, pack.walk.floorY + h, sz + u * a), ahead);
+      return ray.intersectObjects(here, false)[0]?.distance ?? ray.far;
+    })));
+    return { top, from, to, out: Math.max(0, free - ARM.clear) };
+  }
   function clearBeside(place) {
     const [x, z] = floorOf(places[place]), [sx, sz] = pack.walk.stand[place], d = Math.hypot(sx - x, sz - z), [u, v] = [(sx - x) / d, (sz - z) / d];
     const ray = new THREE.Raycaster();
@@ -363,10 +393,10 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   }
 
   // a node whose wall is cut away learns of it now and shows it when the wall is back
-  const show = (o, on) => { if (quilt?.want(o.name, on)) return; if ('cutWas' in o.userData) o.userData.cutWas = on; else o.visible = on; };
+  const show = (o, on, gently = false) => { if (quilt?.want(o.name, on, gently)) return; if ('cutWas' in o.userData) o.userData.cutWas = on; else veil.put(o, on, gently); };
 
-  /** Puts the room in these states and gives back those it was in. */
-  function setState(flags) {
+  /** Puts the room in these states, little by little if `gently`, and gives back those it was in. */
+  function setState(flags, gently = false) {
     const was = stateFlags;
     const vis = {};
     for (const f of flags) {
@@ -376,7 +406,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
       for (const n of s.hide ?? []) vis[n] = false;
     }
     for (const s of Object.values(pack.states)) {
-      for (const n of [...(s.show ?? []), ...(s.hide ?? [])]) if (toggles[n]) show(toggles[n], vis[n] ?? Boolean(toggles[n].userData.default_visible));
+      for (const n of [...(s.show ?? []), ...(s.hide ?? [])]) if (toggles[n]) show(toggles[n], vis[n] ?? Boolean(toggles[n].userData.default_visible), gently);
     }
     const key = flags.join();
     if (key !== stateFlags.join()) { stateFlags = [...flags]; applyLight(); }
@@ -421,8 +451,13 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
       shared.cutSide.value[c.axis === 'x' ? 'x' : 'y'] = c.off ? 1 : 0;
     }
     for (const n of cutNodes) {
-      if (!carried(n) && cut.some((c) => c.off && c.nodes.includes(n))) { n.userData.cutWas ??= n.visible; n.visible = false; }
-      else if ('cutWas' in n.userData) { n.visible = n.userData.cutWas; delete n.userData.cutWas; }
+      const gone = cut.some((c) => c.off && c.nodes.includes(n)), off = gone && !carried(n) && !n.userData.sought;
+      // with the wall at once; by itself, as it is taken or put back, little by little
+      const gently = gone && Boolean(n.userData.wallGone);
+      n.userData.wallGone = gone;
+      if (off === 'cutWas' in n.userData) continue;
+      if (off) { n.userData.cutWas = veil.wanted(n); veil.put(n, false, gently); }
+      else { veil.put(n, n.userData.cutWas, gently); delete n.userData.cutWas; }
     }
   }
 
@@ -435,14 +470,16 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     sky.uniforms.time.value = time;
     camera.updateMatrixWorld();
     cutaway(camera);
+    veil.tick(dt);
     sky.tend?.(camera);
     rig.tick(dt);
     tickGlides(dt);
     for (const { object: o, rest, shade } of Object.values(props)) {
       if (!shade) continue;
       const left = 1 - Math.min(1, o.position.distanceTo(rest.position) / 0.05);
-      shade.visible = o.visible && o.parent === scene && left > 0;
-      shade.material.uniforms.gain.value = left;
+      // what it lay on is gone with the wall
+      shade.visible = o.visible && o.parent === scene && left > 0 && !o.userData.wallGone;
+      shade.material.uniforms.gain.value = left * veil.share(o);
     }
     if (character) {
       const on = character.group.visible;
@@ -462,10 +499,11 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
 
   const pictures = lib.loaded(), programs = Promise.all([postfx.prepare(scene, camera), sky.prepare(), rig.prepare()]), scenery = Promise.all([pictures, programs, Promise.race([rig.lit, new Promise((r) => { setTimeout(r, LIGHT_MS); })])]);
   scenery.catch(() => {});
+  scenery.then(() => veil.ready([...new Set([...Object.values(toggles), ...cutNodes.filter((n) => rests.has(n)), ...(character?.worn ?? [])])], () => postfx.prepare(scene, camera))).catch(() => {});
   rig.prefetch();
 
   // for measuring and for trying values from the console
-  window.__studio = { door, quilt, rig, lib, film, shared, sky, fall, tier, renderer, look: () => look, glow: () => ({ ...glowNow }), toggles, scene, get character() { return character; } };
+  window.__studio = { door, quilt, rig, lib, film, shared, sky, fall, tier, renderer, camera, look: () => look, glow: () => ({ ...glowNow }), toggles, scene, get character() { return character; } };
 
   const table = () => (skyNow?.season && pack.lookBySeason?.[skyNow.season]) || pack.lookByHour;
   const findMaterials = new Map();
@@ -569,11 +607,14 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     redone: () => [rig.redone, uploads.again, uploads.tried.join(' ')],
     kept: () => `画像の読み方 ${readAs}\n${keptLine()}${turf.length ? `\n芝の立体: ${turf[0].visible ? 'あり' : 'なし（画素が少ないため）'}` : ''}`,
     root, door, quilt, anchors, places, swivels, narrow, high, frameOf, frameBox, props, photos, keepsakes, postfx, tier,
-    meal: meal && { ...meal, steaming: () => steam.under(meal.node) },
+    // on its way out it is served no more: another plan would fill the plates again
+    meal: meal && { ...meal, set: (left) => { meal.set(left); veil.renew(meal.node); }, shown: () => meal.shown() && veil.wanted(meal.node), steaming: () => steam.under(meal.node) },
     pace, ease: pace && tier.name === 'phone' ? makeEase() : null, stall: pace && tier.name === 'phone' ? makeStall() : null, parts: pace && makeParts({ scene, sky, postfx, pace }),
     lookForHour(h) { const t = table(); let hit = t.at(-1); for (const e of t) if (h >= e[0]) hit = e; return hit[1]; },
     hourForLook: (name) => table().find(([, l]) => l === name)?.[0] ?? null,
     setLook, setState, setSky, update,
+    /** Shows or hides an object: at once, or little by little. */
+    put: veil.put,
     /** The nodes that are away for a camera standing at p. */
     goneFrom: (p) => new Set(cut.filter((c) => past(c, p)).flatMap((c) => c.nodes)),
     applyFog() {},
@@ -585,7 +626,7 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     /** The light uniforms for a character's materials, and its body as occluders of the room's light. */
     lighting: { shared, lib, tier },
     setCharacter(c, group) {
-      character = { group, touch: c.touch, tick: c.tick };
+      character = { group, touch: c.touch, tick: c.tick, worn: Object.values(c.accessories ?? {}) };
       for (const [n, w] of Object.entries(pack.worn ?? {})) {
         const o = root.getObjectByName(n), a = c.anchors[w.anchor];
         if (!o || !a) throw new Error(`room pack ${pack.id}: worn.${n} needs a node of that name and the character's anchor ${w.anchor}`);

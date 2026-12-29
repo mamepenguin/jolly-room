@@ -1,10 +1,10 @@
-"""The kitchen run on the back wall, the open shelf over it, and a small lamp by the bed.
+"""The kitchen run on the back wall and the open shelf over it.
 
 The shelf is the example of a piece of furniture written from nothing: one function returns one Builder."""
-from kit.geo import Builder, box, ellipsoid, lathe, round_profile, smooth_path, tube
+from kit.geo import Builder, box, lathe, round_profile, smooth_path, tube
 from .shell import HY
 
-COUNTER = dict(x=0.86, w=1.22, d=0.58, h=0.86)
+COUNTER = dict(x=0.70, w=1.22, d=0.58, h=0.86)
 SHELF = dict(z=1.26, d=0.20)          # pack.json's keepsakes stand on it
 
 
@@ -54,13 +54,4 @@ def shelf():
     for x, high, fill in ((0.34, 0.15, (0.55, 0.30, 0.12)), (0.45, 0.12, (0.85, 0.70, 0.45)), (0.555, 0.17, (0.30, 0.16, 0.08))):      # jars
         b.add(lathe(round_profile(0.047, 0, high, 0.012), 28).at(x, 0, 0), 'ceramic', fill)
         b.add(lathe(round_profile(0.040, high, high + 0.022, 0.005), 28).at(x, 0, 0), 'wood_table')
-    return b
-
-
-def sconce():
-    """A globe on a brass arm over the pillow."""
-    b = Builder('Wall_Sconce', (-2.75, HY, 1.36), lm=1.0)
-    b.add(lathe(round_profile(0.055, 0, 0.016, 0.006), 32).at(rx=90), 'brass')
-    b.add(tube(smooth_path([(0, -0.012, 0), (0, -0.09, -0.01), (0, -0.12, 0.05)], 8), 0.009, 10), 'brass')
-    b.add(ellipsoid(0.070, 0.070, 0.066, 32, 20).at(0, -0.12, 0.11), 'opal')
     return b

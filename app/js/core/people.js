@@ -1,4 +1,5 @@
-// The people of a memory pack, "people": [{ id, call, since?, anniversary? }], and the {id} that any pack writes for them.
+// The people of a memory pack, "people": [{ id, call, since?, anniversary? }], and the {id} that any pack writes for them; the "words" of a
+// behaviour pack, { name: text }, for which a room pack may have others of its own, and the {name} written for those.
 // The page and the pack checks share this.
 
 const ID = /^[a-z][a-z0-9]*$/;
@@ -47,13 +48,14 @@ export function checkPeople(pack) {
 }
 
 /**
- * Fills {id} in every string of the packs, whatever its key; keys stay as they are.
+ * Fills {id}, and the names of "words", in every string of the packs, whatever its key; keys stay as they are.
  * @param {{ instance: object, room: object, behavior: object, memory?: object }} packs  laid out
  * @returns {{ packs: object, unknown: string[], unspoken: string[] }}  the packs with the names filled in;
  *   the braces that name nobody, {years} and {days} outside their place; {time} and {date} written where nothing is said
  */
 export function fillPeople(packs) {
   const calls = new Map((Array.isArray(packs.memory?.people) ? packs.memory.people : []).map((p) => [p?.id, p?.call]));
+  const words = new Map(Object.entries({ ...packs.behavior?.words, ...packs.room?.words }));
   const unknown = [], unspoken = [];
   const fill = (v, where, at, said, kind) => {
     if (typeof v === 'string') {
@@ -63,12 +65,13 @@ export function fillPeople(packs) {
       return v.replace(/\{([^{}]*)\}/g, (written, name) => {
         if (name === 'from' && kind === 'behavior' && SENDER.test(at)) return written;
         if (calls.has(name)) return calls.get(name);
+        if (words.has(name)) return words.get(name);
         if (name === 'years' || name === 'days') {
           // a line of so many days has no number of years to say
           if (!anniversary || (name === 'years' && anniversary[2])) unknown.push(`${text}: ${written} is filled in only in an "anniversary"${name === 'years' ? ', in a line that is a text alone' : ''}`);
           return written;
         }
-        if (!ELSEWHERE.includes(name) && !COUNT.test(name)) unknown.push(`${text}: nobody of "people" is ${written}`);
+        if (!ELSEWHERE.includes(name) && !COUNT.test(name)) unknown.push(`${text}: nobody of "people" is ${written}, nor is it one of "words"`);
         return written;
       });
     }

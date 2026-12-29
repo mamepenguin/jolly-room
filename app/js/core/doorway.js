@@ -12,6 +12,7 @@ const OPEN = 1.75, AJAR = 0.42;          // rad: open, and as far as it is pushe
 const PULLED = 0.78;                     // rad: as far as it is drawn before stepping back
 const ARM = 0.73;                        // m from the middle of the body to the edge of the leaf in the hand
 const STAGE = { reach: 1.15, unreach: 0.6, grab: 0.4, click: 0.5, open: 0.55, hook: 0.8, pull: 1.7, shut: 0.85, nudge: 1.1 };   // s
+const ROUND = 1;                         // rad the hips go round in the time of one step, at the most
 const SPARE = 0.1;                       // m on either side of the trunk between the posts
 /** m from the leaf: as far in as one with something large comes before shutting it. */
 export const INSIDE = 0.4;
@@ -34,8 +35,12 @@ export function makeDoorway({ door, walking, width, floor, walk, turn }) {
     const w = walk([floor([mid, a]), floor([mid, b])]);
     return { ...w, stage, rate: D.speed / walking.speed, ...more };
   };
-  // the feet go round a little slower than the way is walked, or they would be snatched up
-  const about = (stage, a, b, more = {}) => ({ ...turn(a, b), stage, rate: 0.9 * D.speed / walking.speed, ...more });
+  // the feet go round a little slower than the way is walked, or they would be snatched up, and the hips no faster than the feet can follow
+  const about = (stage, a, b, more = {}) => {
+    const t = turn(a, b), quickest = 1.5 * Math.abs(b - a) / t.dur;   // rad/s, half way
+    const follow = walking.steps ? ROUND / (walking.steps.time * quickest) : Infinity;
+    return { ...t, stage, rate: Math.min(0.9 * D.speed / walking.speed, follow), ...more };
+  };
   // between the posts: 1 from just before the sill to a little into the room
   const between = (z) => sm(-1, -0.62, z) * (1 - sm(0.5, 0.85, z));
 
@@ -73,7 +78,7 @@ export function makeDoorway({ door, walking, width, floor, walk, turn }) {
         now.angle = from.angle * (1 - sm(0, 0.4, t));
       } else if (stage === 'leave') {
         now.hand = 1 - sm(0.25, 0.8, t);
-        now.fold = Math.max(sm(0.1, 0.7, t) * (d > 0.4 ? 1 : 0), between(d));
+        now.fold = Math.max(sm(0.1, 0.7, t) * (d > 0.4 ? 1 : 0), sm(0, 0.4, t) * between(d));
         now.angle = OPEN * sm(0.75, 1.7, t + STAGE.reach);
       } else if (stage === 'grab') {
         now.hand = sm(0, 0.38, t); now.pitch = 0.08 * now.hand;

@@ -2,11 +2,11 @@
 import random
 
 from kit.geo import Builder, box, extrude, pad
-from .shell import EDGE, HX
+from .shell import EDGE, HX, WIN
 
 # x, y of the middle, depth, width, height of the eaves, height of the ridge over them, material of the wall
-HOUSES = ((3.95, -0.45, 0.50, 0.62, 1.34, 0.24, 'town_brick'), (4.25, 0.35, 0.50, 0.80, 1.78, 0.20, 'town_plaster'),
-          (3.85, 1.15, 0.46, 0.66, 1.52, 0.26, 'town_slate'))
+HOUSES = ((4.35, -0.80, 0.50, 0.62, 1.34, 0.24, 'town_brick'), (4.65, 0.00, 0.50, 0.80, 1.78, 0.20, 'town_plaster'),
+          (4.25, 0.80, 0.46, 0.66, 1.52, 0.26, 'town_slate'))
 
 
 def _roof(b, x, y, d, w, z, rise, mat, over=0.04):
@@ -36,5 +36,5 @@ def snow():
     b = Builder('Snow_Roofs', lm=0.5, default_visible=False)
     for x, y, d, w, high, rise, _ in HOUSES:
         _roof(b, x, y, d, w, high + 0.022, rise + 0.012, 'snow', 0.025)
-    b.add(pad(0.10, 1.66, 0.06, 0.028, 8, 0.008).at(HX + 0.21, -0.65, 0.945), 'snow', lm=1.5)
+    b.add(pad(0.10, WIN['w'] + 0.16, 0.06, 0.028, 8, 0.008).at(HX + 0.21, WIN['y'], WIN['z0'] - 0.005), 'snow', lm=1.5)
     return b

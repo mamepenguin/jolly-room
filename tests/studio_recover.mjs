@@ -4,6 +4,7 @@
 import { chromium } from './browser.mjs';
 import { makePace, paceNotes, viewAt } from '../app/js/studio/pace.js';
 import { makeEase } from '../app/js/studio/ease.js';
+import { makeCap } from '../app/js/core/cap.js';
 
 const [url, instance = 'jolly'] = process.argv.slice(2);
 const results = [];
@@ -77,6 +78,31 @@ check('untouched it draws every other frame, touched every one', Math.abs(drew[1
 const alone = makeEase(); let rare = 0;
 for (let i = 0; i < 4800; i++) if (!alone.skip(i / 60, false) && i >= 4200) rare++;
 check('left alone for a minute it draws a third of the frames', Math.abs(rare - 200) < 5, rare);
+/** Ten seconds of a screen that refreshes `hz` times a second, its times up to `shake` ms off, or up to that late and in whole ms (`clock`): how many frames a second are drawn, and the pauses between them in refreshes. */
+function capped(hz, shake = 0, clock = false) {
+  const cap = makeCap(), drawn = []; let seed = 7;
+  const off = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647 - 0.5) * 2 * shake; };
+  for (let i = 0; i < hz * 10; i++) if (!cap.skip(clock ? Math.floor(5000 + i * 1000 / hz + (off() + shake) / 2) : 5000 + i * 1000 / hz + off())) drawn.push(i);
+  return { fps: drawn.length / 10, first: drawn[0], pauses: [...new Set(drawn.slice(1).map((n, i) => n - drawn[i]))].sort() };
+}
+// 54: below it the pace takes the frames for slow
+for (const hz of [75, 90, 100, 120, 144, 165, 240]) for (const shake of [0, 0.5]) {
+  const got = capped(hz, shake);
+  check(`a screen of ${hz} Hz is drawn 60 times a second at most${shake ? ', its times a little off' : ''}`, got.first === 0 && got.fps <= 61 && got.fps > 54, got);
+}
+for (const [hz, every] of [[30, 1], [50, 1], [59.94, 1], [60, 1], [60.05, 1], [119.88, 2], [120, 2], [120.1, 2], [240, 4]]) for (const shake of [0, 0.5]) {
+  const got = capped(hz, shake);
+  check(`one of ${hz} Hz is drawn evenly, every ${every}. refresh${shake ? ', its times a little off' : ''}`, got.pauses.join() === `${every}`, got);
+}
+// Safari tells the time at which it came to the frame, in whole milliseconds
+for (const [hz, every] of [[60, 1], [120, 2]]) {
+  const got = capped(hz, 3, true);
+  check(`nor does one of ${hz} Hz lose frames in Safari`, got.pauses.join() === `${every}`, got);
+}
+const behind = makeCap(), caught = [];
+for (let t = 0; t < 2000; t += 1000 / 120) if ((t < 500 || t > 1200) && !behind.skip(t)) caught.push(t);
+check('after a pause the frames left out are not made up for', caught.filter((t) => t > 1200 && t < 1300).length <= 7, caught.filter((t) => t > 1200 && t < 1300));
+
 // looks of ten seconds, each shorter than the search for the right share
 const glances = makePace(), late = [];
 for (let look = 0; look < 12; look++) for (const [view, full] of [['home', 9], ['close', 28]]) {
@@ -119,11 +145,32 @@ const open = async (at, before = async () => {}) => {
   return page;
 };
 
+// a new size empties the canvas: a refresh left out then would show nothing
+const resized = async () => {
+  const page = await open('12:30', (p) => p.addInitScript(() => {
+    const next = window.requestAnimationFrame.bind(window); let n = 0, at = -1;
+    window.requestAnimationFrame = (f) => next((t) => { if (t !== at) { at = t; n++; } f(1000 + n * 1000 / 120); });
+  }));
+  const drawn = await page.evaluate(async () => {
+    const { info } = window.__studio.renderer, count = async (each) => {
+      let n = 0;
+      for (let i = 0; i < 40; i++) { const was = info.render.frame; each(); await new Promise((ok) => { requestAnimationFrame(ok); }); if (info.render.frame > was) n++; }
+      return n;
+    };
+    return [await count(() => {}), await count(() => window.dispatchEvent(new Event('resize')))];
+  });
+  check('at 120 Hz every other refresh is drawn, and every one while the window is being resized', Math.abs(drawn[0] - 20) <= 1 && drawn[1] === 40, drawn);
+  await page.close();
+};
+
 const black = async () => {
   const page = await open('17:30');
   const [empty, again] = await page.evaluate(async () => {
     const { rig, renderer } = window.__studio, px = new Uint16Array(4 * 1024);
-    const max = () => { renderer.readRenderTargetPixels(rig.target, rig.target.width >> 1, rig.target.height >> 1, 32, 32, px); return px.reduce((m, v, i) => (i % 4 === 3 ? m : Math.max(m, v)), 0); };
+    const max = () => Math.max(...[1, 3].flatMap((x) => [1, 3].map((y) => {
+      renderer.readRenderTargetPixels(rig.target, (rig.target.width * x) >> 2, (rig.target.height * y) >> 2, 32, 32, px);
+      return px.reduce((m, v, i) => (i % 4 === 3 ? m : Math.max(m, v)), 0);
+    })));
     const wipe = () => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(rig.target); renderer.clear(); renderer.setRenderTarget(was); };
     // the drawing is dropped twice
     const draw = rig.pass.render.bind(rig.pass); let left = 2;
@@ -132,7 +179,7 @@ const black = async () => {
     const none = max(); await new Promise((r) => { setTimeout(r, 4000); });
     return [none, max()];
   });
-  check('a light map that came out empty is drawn again', empty === 0 && again > 0, { empty, again });
+  check('a light map that came out empty is drawn again', empty === 0 && again > 1000, { empty, again });
   await page.close();
 };
 const dark = async () => {
@@ -144,14 +191,17 @@ const dark = async () => {
   await page.waitForTimeout(1500);
   const seen = await page.evaluate(() => {
     const { rig, renderer, lib } = window.__studio, over = ([n]) => !/^(floor_oak|sprig)_/.test(n), gl = renderer.getContext(), px = new Uint8Array(4), half = new Uint16Array(4096), fb = gl.createFramebuffer();
-    renderer.readRenderTargetPixels(rig.target, rig.target.width >> 1, rig.target.height >> 1, 32, 32, half);
+    const light = [1, 3].some((x) => [1, 3].some((y) => {
+      renderer.readRenderTargetPixels(rig.target, (rig.target.width * x) >> 2, (rig.target.height * y) >> 2, 32, 32, half);
+      return half.some((v, i) => i % 4 !== 3 && v > 1000);
+    }));
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     const black = [...lib.textures].filter(over).filter(([, { value: t }]) => {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, renderer.properties.get(t).__webglTexture, Math.floor(Math.log2(Math.max(t.image.width, t.image.height))));
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px.every((v) => v === 0);
     }).map(([n]) => n);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return { black, light: half.some((v, i) => i % 4 !== 3 && v > 0) };
+    return { black, light };
   });
   check('pictures that arrive as black are handed over another way', !seen.black.length && seen.light, seen);
   await page.close();
@@ -293,6 +343,7 @@ await tablet();
 await caps();
 await turf();
 await refused();
+await resized();
 await browser.close();
 const failed = results.filter((ok) => !ok).length;
 console.log(failed ? `FAIL ${failed}` : 'PASS', `${results.length - failed}/${results.length} passed`);

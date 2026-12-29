@@ -1,0 +1,2554 @@
+{
+ "layout": "84908a1ea121",
+ "standing": {
+  "Prop_Notebook": [
+   2.185,
+   -1.995,
+   0.0035,
+   0.0,
+   0.0,
+   -1.9199
+  ]
+ },
+ "atlas": 2048,
+ "roomFrom": 672,
+ "layers": [
+  "sky",
+  "morning",
+  "forenoon",
+  "noon",
+  "afternoon",
+  "evening",
+  "lamps",
+  "soft",
+  "fairy",
+  "monitor"
+ ],
+ "suns": [
+  "morning",
+  "forenoon",
+  "noon",
+  "afternoon",
+  "evening"
+ ],
+ "probes": [
+  13,
+  11,
+  7
+ ],
+ "probesFrom": [
+  -2.75,
+  -2.4,
+  0.06
+ ],
+ "probesTo": [
+  2.72,
+  2.17,
+  2.36
+ ],
+ "materials": {
+  "floor_shade": {
+   "map": "floor_oak",
+   "color": "#b98753",
+   "rough": 0.62,
+   "spec": 0.9,
+   "normal": 0.8,
+   "vertexColor": true,
+   "fade": true
+  },
+  "wood_oak": {
+   "map": "oak",
+   "color": "#8d5f38",
+   "rough": 0.68,
+   "normal": 0.7
+  },
+  "wood_table": {
+   "map": "cherry",
+   "color": "#7a4f2e",
+   "rough": 0.58,
+   "normal": 0.6
+  },
+  "wood_dark": {
+   "map": "oak",
+   "color": "#6b442a",
+   "rough": 0.62,
+   "normal": 0.8
+  },
+  "paint_white": {
+   "map": "paint",
+   "color": "#eee4cf",
+   "rough": 0.85,
+   "normal": 0.25
+  },
+  "velvet_green": {
+   "soft": true,
+   "map": "velvet",
+   "color": "#b8693c",
+   "rough": 0.9,
+   "sheen": 0.55
+  },
+  "linen_sage": {
+   "map": "linen",
+   "color": "#e0c98c",
+   "rough": 1.0,
+   "sheen": 0.2
+  },
+  "linen_curtain": {
+   "map": "linen",
+   "color": "#efe3c8",
+   "rough": 1.0,
+   "sheen": 0.15,
+   "translucent": 0.45,
+   "twoSided": true
+  },
+  "duvet_light": {
+   "soft": true,
+   "map": "quilt",
+   "color": "#8fa07c",
+   "rough": 1.0,
+   "sheen": 0.25,
+   "twoSided": true,
+   "normal": 0.8
+  },
+  "pillow": {
+   "map": "linen",
+   "color": "#f6f1e8",
+   "rough": 1.0,
+   "sheen": 0.15
+  },
+  "chair_blue": {
+   "map": "chairwool",
+   "color": "#8a5a34",
+   "rough": 1.0,
+   "sheen": 0.35,
+   "size": 0.18
+  },
+  "knit_pouf": {
+   "map": "knit",
+   "color": "#c79a62",
+   "size": 0.62,
+   "rough": 1.0,
+   "sheen": 0.3,
+   "normal": 1.3
+  },
+  "felt_red": {
+   "map": "terry",
+   "color": "#a8262b",
+   "rough": 1.0,
+   "sheen": 0.4
+  },
+  "slipper": {
+   "map": "terry",
+   "color": "#8a6a45",
+   "rough": 1.0,
+   "sheen": 0.3
+  },
+  "wicker": {
+   "map": "wicker",
+   "color": "#b98a55",
+   "rough": 0.9
+  },
+  "cork": {
+   "map": "cork",
+   "color": "#c9975f",
+   "rough": 1.0
+  },
+  "crate": {
+   "map": "oak",
+   "color": "#6a4a34",
+   "rough": 0.9,
+   "normal": 1.2
+  },
+  "paper": {
+   "map": "paint",
+   "color": "#f2ede2",
+   "rough": 1.0,
+   "vertexColor": true
+  },
+  "book": {
+   "map": "books",
+   "color": "#ffffff",
+   "rough": 0.9,
+   "vertexColor": true,
+   "raw": true,
+   "foil": true
+  },
+  "gift": {
+   "map": "linen",
+   "color": "#ffffff",
+   "rough": 0.6,
+   "vertexColor": true,
+   "normal": 0.35
+  },
+  "ceramic": {
+   "map": "ceramic",
+   "color": "#f2eee6",
+   "rough": 0.7,
+   "vertexColor": true
+  },
+  "drink": {
+   "color": "#6b3d22",
+   "rough": 0.12
+  },
+  "food": {
+   "map": "ceramic",
+   "color": "#ffffff",
+   "rough": 0.7,
+   "vertexColor": true,
+   "size": 0.09
+  },
+  "terracotta": {
+   "map": "terracotta",
+   "color": "#b5653f",
+   "rough": 1.0
+  },
+  "soil": {
+   "map": "soil",
+   "color": "#3d2b20",
+   "rough": 1.0
+  },
+  "leaf": {
+   "map": "leaf",
+   "color": "#5f9140",
+   "rough": 0.75,
+   "translucent": 0.35,
+   "twoSided": true,
+   "vertexColor": true,
+   "uvTexture": true
+  },
+  "stem": {
+   "color": "#5e7d38",
+   "rough": 0.6
+  },
+  "bark": {
+   "map": "bark",
+   "color": "#5d4330",
+   "rough": 1.0
+  },
+  "brass": {
+   "color": "#c79a48",
+   "rough": 0.3,
+   "metal": 1.0
+  },
+  "steel": {
+   "color": "#9aa0a8",
+   "rough": 0.35,
+   "metal": 1.0
+  },
+  "plastic_black": {
+   "color": "#1b1c20",
+   "rough": 0.42
+  },
+  "plastic_dark": {
+   "color": "#2a2f3a",
+   "rough": 0.5
+  },
+  "plastic_white": {
+   "color": "#e9e7e2",
+   "rough": 0.42,
+   "vertexColor": true
+  },
+  "lacquer_blue": {
+   "color": "#24473a",
+   "rough": 0.42,
+   "coat": true
+  },
+  "leather": {
+   "map": "leather",
+   "color": "#7a4a2c",
+   "rough": 0.5,
+   "size": 0.5,
+   "spec": 0.45
+  },
+  "stone": {
+   "map": "rock",
+   "color": "#8f8d8a",
+   "rough": 1.0,
+   "normal": 1.2,
+   "size": 0.8
+  },
+  "glass": {
+   "color": "#dfe9f5",
+   "rough": 0.05,
+   "glass": true
+  },
+  "blade": {
+   "color": "#5c8a30",
+   "rough": 0.7,
+   "translucent": 0.35,
+   "twoSided": true,
+   "vertexColor": true
+  },
+  "hessian": {
+   "map": "hessian",
+   "color": "#8a6d4a",
+   "rough": 1.0
+  },
+  "plush": {
+   "map": "terry",
+   "color": "#8a5f38",
+   "rough": 1.0,
+   "sheen": 0.5,
+   "shell": "plush"
+  },
+  "plush_light": {
+   "map": "terry",
+   "color": "#ecdcc0",
+   "rough": 1.0,
+   "sheen": 0.5,
+   "shell": "plush",
+   "shellLength": 0.008
+  },
+  "zabuton": {
+   "map": "kasuri",
+   "color": "#3f5a3c",
+   "rough": 1.0,
+   "sheen": 0.2,
+   "normal": 1.3
+  },
+  "zabuton_plain": {
+   "map": "tsumugi",
+   "color": "#cbb98f",
+   "rough": 1.0,
+   "sheen": 0.2,
+   "normal": 1.3
+  },
+  "zabuton_warm": {
+   "map": "tsumugi",
+   "color": "#a35a34",
+   "rough": 1.0,
+   "sheen": 0.2,
+   "normal": 1.3
+  },
+  "slab": {
+   "map": "marble",
+   "size": 1.3,
+   "color": "#ebe8e3",
+   "rough": 0.7,
+   "spec": 1.0
+  },
+  "rug": {
+   "map": "boucle",
+   "color": "#e6d9b8",
+   "rough": 1.0,
+   "shell": "shag"
+  },
+  "rug_ring": {
+   "map": "boucle",
+   "color": "#7f9468",
+   "rough": 1.0,
+   "shell": "shag"
+  },
+  "rug_edge": {
+   "map": "boucle",
+   "color": "#b07a48",
+   "rough": 1.0,
+   "shell": "shag"
+  },
+  "tin": {
+   "color": "#b9b04a",
+   "rough": 0.35,
+   "metal": 0.6
+  },
+  "lens": {
+   "color": "#141a2c",
+   "rough": 0.04,
+   "coat": true
+  },
+  "guitar_side": {
+   "map": "cherry",
+   "color": "#7d4322",
+   "rough": 0.4,
+   "normal": 0.2,
+   "size": 0.5
+  },
+  "guitar_top": {
+   "map": "veneer",
+   "color": "#dda55e",
+   "rough": 0.36,
+   "normal": 0.15,
+   "size": 0.45,
+   "coat": true
+  },
+  "guitar_neck": {
+   "map": "cherry",
+   "color": "#56311d",
+   "rough": 0.42,
+   "normal": 0.2,
+   "size": 0.5
+  },
+  "guitar_dark": {
+   "color": "#1d120c",
+   "rough": 0.4
+  },
+  "guitar_binding": {
+   "color": "#efe0bf",
+   "rough": 0.35
+  },
+  "guitar_fret": {
+   "color": "#b4ab98",
+   "rough": 0.5,
+   "spec": 1.6,
+   "fine": 0.001
+  },
+  "guitar_string": {
+   "color": "#e3dccb",
+   "rough": 0.3,
+   "metal": 1.0,
+   "fine": 0.001
+  },
+  "throw_yarn": {
+   "color": "#e8d8bb",
+   "rough": 1.0,
+   "sheen": 0.5
+  },
+  "ink": {
+   "color": "#2f3a5c",
+   "rough": 0.6
+  },
+  "pencil": {
+   "color": "#e2a32c",
+   "rough": 0.4
+  },
+  "velvet_mustard": {
+   "soft": true,
+   "map": "velvet",
+   "color": "#b5802f",
+   "rough": 0.9,
+   "sheen": 0.55
+  },
+  "velvet_teal": {
+   "soft": true,
+   "map": "velvet",
+   "color": "#37686f",
+   "rough": 0.9,
+   "sheen": 0.55
+  },
+  "boucle_cream": {
+   "map": "knit",
+   "color": "#efe6d6",
+   "size": 0.1,
+   "rough": 1.0,
+   "sheen": 0.35,
+   "normal": 1.1
+  },
+  "linen_rose": {
+   "map": "linen",
+   "color": "#c98a7e",
+   "rough": 1.0,
+   "sheen": 0.2
+  },
+  "iron_black": {
+   "color": "#26262a",
+   "rough": 0.45
+  },
+  "iron_white": {
+   "color": "#f1ede4",
+   "rough": 0.4
+  },
+  "paint_blue": {
+   "map": "paint",
+   "color": "#9fb9bd",
+   "rough": 0.85,
+   "normal": 0.25
+  },
+  "pencil_wood": {
+   "map": "veneer",
+   "color": "#dda55e",
+   "rough": 0.36,
+   "normal": 0.15,
+   "size": 0.45,
+   "coat": true
+  },
+  "eguitar_body": {
+   "color": "#a8322a",
+   "rough": 0.22,
+   "coat": true
+  },
+  "uke_body": {
+   "map": "veneer",
+   "color": "#4f9c98",
+   "size": 0.45,
+   "rough": 0.35,
+   "normal": 0.15,
+   "coat": true
+  },
+  "shamisen_wood": {
+   "map": "cherry",
+   "color": "#6a2f22",
+   "size": 0.5,
+   "rough": 0.32,
+   "normal": 0.15,
+   "coat": true
+  },
+  "shamisen_skin": {
+   "color": "#efe6d2",
+   "rough": 0.6
+  },
+  "shamisen_cloth": {
+   "map": "kasuri",
+   "color": "#4d3a72",
+   "rough": 1.0
+  },
+  "shamisen_cord": {
+   "color": "#d9772e",
+   "rough": 0.8
+  },
+  "shamisen_string": {
+   "color": "#ecd98f",
+   "rough": 0.5
+  },
+  "skate_wheel": {
+   "color": "#e8dfc8",
+   "rough": 0.5
+  },
+  "umbrella_pot": {
+   "map": "ceramic",
+   "color": "#3f7186",
+   "rough": 0.25
+  },
+  "umbrella_a": {
+   "map": "linen",
+   "color": "#8f2f35",
+   "rough": 0.7
+  },
+  "umbrella_b": {
+   "map": "linen",
+   "color": "#c98f2e",
+   "rough": 0.7
+  },
+  "pouf_leather": {
+   "map": "leather",
+   "color": "#a35f32",
+   "size": 0.5,
+   "rough": 0.5
+  },
+  "pouf_stitch": {
+   "color": "#e9d9b8",
+   "rough": 0.9
+  },
+  "pouf_beans": {
+   "map": "linen",
+   "color": "#6d8ba3",
+   "rough": 1.0,
+   "sheen": 0.2
+  },
+  "pouf_velvet": {
+   "map": "velvet",
+   "color": "#b0533f",
+   "rough": 0.9,
+   "sheen": 0.5
+  },
+  "pouf_straw": {
+   "map": "wicker",
+   "color": "#d3b175",
+   "rough": 1.0
+  },
+  "pouf_twine": {
+   "color": "#8a6a3c",
+   "rough": 1.0
+  },
+  "pouf_cap": {
+   "map": "terry",
+   "color": "#b5322c",
+   "rough": 1.0,
+   "sheen": 0.3
+  },
+  "pouf_cream": {
+   "map": "terry",
+   "color": "#f0e6d2",
+   "rough": 1.0,
+   "sheen": 0.2
+  },
+  "pouf_macaron": {
+   "map": "terry",
+   "color": "#e6a5ab",
+   "rough": 1.0,
+   "sheen": 0.3
+  },
+  "tea_lacquer": {
+   "color": "#5e1f1a",
+   "rough": 0.25,
+   "coat": true
+  },
+  "tea_green": {
+   "color": "#8f9a4a",
+   "rough": 0.12
+  },
+  "cat_bed": {
+   "map": "boucle",
+   "color": "#8fa39a",
+   "rough": 1.0,
+   "sheen": 0.3
+  },
+  "plush_cat": {
+   "map": "terry",
+   "color": "#8d8783",
+   "rough": 1.0,
+   "shell": "plush"
+  }
+ },
+ "slots": {
+  "chair": {
+   "nodes": [
+    "Armchair"
+   ],
+   "at": [
+    0,
+    0,
+    608,
+    400
+   ],
+   "default": "rattan",
+   "pieces": {
+    "rattan": {
+     "layout": "e54f552959ec",
+     "materials": [
+      "wicker",
+      "linen_sage",
+      "velvet_mustard"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.685,
+        0.55,
+        -0.12
+       ],
+       "half": [
+        0.026,
+        0.03,
+        0.2
+       ],
+       "round": 0.025
+      },
+      {
+       "at": [
+        0.285,
+        0.55,
+        -0.12
+       ],
+       "half": [
+        0.026,
+        0.03,
+        0.2
+       ],
+       "round": 0.025
+      }
+     ]
+    },
+    "green": {
+     "layout": "11c7f317081a",
+     "materials": [
+      "velvet_green",
+      "wood_dark",
+      "linen_sage"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.685,
+        0.48,
+        -0.17
+       ],
+       "half": [
+        0.1,
+        0.06,
+        0.41
+       ],
+       "round": 0.05
+      },
+      {
+       "at": [
+        0.285,
+        0.48,
+        -0.17
+       ],
+       "half": [
+        0.1,
+        0.06,
+        0.41
+       ],
+       "round": 0.05
+      }
+     ]
+    },
+    "wood": {
+     "layout": "3fce2979f090",
+     "materials": [
+      "wood_table",
+      "velvet_mustard"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.675,
+        0.535,
+        -0.155
+       ],
+       "half": [
+        0.043,
+        0.018,
+        0.43
+       ],
+       "round": 0.015
+      },
+      {
+       "at": [
+        0.275,
+        0.535,
+        -0.155
+       ],
+       "half": [
+        0.043,
+        0.018,
+        0.43
+       ],
+       "round": 0.015
+      }
+     ]
+    },
+    "round": {
+     "layout": "b8103c954949",
+     "materials": [
+      "boucle_cream",
+      "linen_rose",
+      "wood_dark"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.65,
+        0.49,
+        -0.11
+       ],
+       "half": [
+        0.065,
+        0.06,
+        0.26
+       ],
+       "round": 0.05
+      },
+      {
+       "at": [
+        0.25,
+        0.49,
+        -0.11
+       ],
+       "half": [
+        0.065,
+        0.06,
+        0.26
+       ],
+       "round": 0.05
+      }
+     ]
+    },
+    "steel": {
+     "layout": "f5827a2e7ea7",
+     "materials": [
+      "steel",
+      "leather"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.665,
+        0.535,
+        -0.14
+       ],
+       "half": [
+        0.026,
+        0.014,
+        0.25
+       ],
+       "round": 0.01
+      },
+      {
+       "at": [
+        0.265,
+        0.535,
+        -0.14
+       ],
+       "half": [
+        0.026,
+        0.014,
+        0.25
+       ],
+       "round": 0.01
+      }
+     ]
+    },
+    "wing": {
+     "layout": "fa0a104aa3ab",
+     "materials": [
+      "velvet_teal",
+      "wood_dark",
+      "linen_rose"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.62,
+        0.4825,
+        -0.175
+       ],
+       "half": [
+        0.0675,
+        0.0475,
+        0.35
+       ],
+       "round": 0.044
+      },
+      {
+       "at": [
+        0.22,
+        0.4825,
+        -0.175
+       ],
+       "half": [
+        0.0675,
+        0.0475,
+        0.35
+       ],
+       "round": 0.044
+      }
+     ]
+    }
+   }
+  },
+  "shelf": {
+   "nodes": [
+    "Bookshelf"
+   ],
+   "at": [
+    608,
+    0,
+    688,
+    400
+   ],
+   "default": "oak",
+   "pieces": {
+    "oak": {
+     "layout": "f42ae220b8d3",
+     "materials": [
+      "wood_oak",
+      "book",
+      "paper",
+      "ceramic",
+      "wood_table",
+      "brass"
+     ]
+    },
+    "white": {
+     "layout": "610e01c110ed",
+     "materials": [
+      "paint_white",
+      "paint_blue",
+      "brass",
+      "book",
+      "paper",
+      "ceramic"
+     ]
+    },
+    "iron": {
+     "layout": "0207bc71804a",
+     "materials": [
+      "iron_black",
+      "wood_dark",
+      "book",
+      "paper",
+      "ceramic",
+      "wicker",
+      "linen_sage"
+     ]
+    },
+    "flat": {
+     "layout": "b7501fc114fa",
+     "materials": [
+      "plastic_dark",
+      "paint_white",
+      "book",
+      "paper",
+      "ceramic",
+      "steel"
+     ]
+    },
+    "cube": {
+     "layout": "d713e11a4464",
+     "materials": [
+      "wood_oak",
+      "velvet_mustard",
+      "paint_blue",
+      "linen_rose",
+      "book",
+      "paper",
+      "wicker",
+      "ceramic",
+      "wood_table",
+      "brass",
+      "plastic_black",
+      "wood_dark",
+      "terracotta"
+     ]
+    },
+    "tansu": {
+     "layout": "287bd49844fb",
+     "materials": [
+      "wood_dark",
+      "wood_table",
+      "iron_black",
+      "book",
+      "paper",
+      "ceramic",
+      "plastic_dark",
+      "wicker",
+      "gift"
+     ]
+    }
+   }
+  },
+  "corner": {
+   "nodes": [
+    "Corner"
+   ],
+   "at": [
+    1296,
+    0,
+    400,
+    400
+   ],
+   "default": "clock",
+   "pieces": {
+    "clock": {
+     "layout": "0aa81d69ce05",
+     "materials": [
+      "wood_dark",
+      "wood_table",
+      "glass",
+      "brass",
+      "ceramic",
+      "plastic_dark",
+      "terracotta",
+      "soil",
+      "stem",
+      "leaf"
+     ],
+     "says": {
+      "targetsLabel.corner": "\u67f1\u6642\u8a08"
+     }
+    },
+    "plant": {
+     "layout": "747cc8b926ee",
+     "materials": [
+      "wicker",
+      "soil",
+      "bark",
+      "stem",
+      "leaf"
+     ],
+     "says": {
+      "targetsLabel.corner": "\u5927\u304d\u306a\u9262\u690d\u3048"
+     }
+    },
+    "tent": {
+     "layout": "5baeea246855",
+     "materials": [
+      "wood_table",
+      "linen_curtain",
+      "velvet_mustard",
+      "hessian",
+      "boucle_cream",
+      "velvet_teal",
+      "linen_rose"
+     ],
+     "says": {
+      "targetsLabel.corner": "\u30c6\u30f3\u30c8"
+     }
+    },
+    "none": {
+     "materials": [],
+     "empty": true,
+     "says": {
+      "targetsLabel.corner": "\u90e8\u5c4b\u306e\u89d2"
+     }
+    }
+   }
+  },
+  "table": {
+   "nodes": [
+    "Table",
+    "Rug"
+   ],
+   "at": [
+    1696,
+    0,
+    352,
+    400
+   ],
+   "default": "stump",
+   "pieces": {
+    "stump": {
+     "layout": "71a3bd579524",
+     "materials": [
+      "rug",
+      "rug_edge",
+      "rug_ring",
+      "wood_table",
+      "bark",
+      "wood_dark"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.2,
+        0.53,
+        0.95
+       ],
+       "half": [
+        0.49,
+        0.034,
+        0.49
+       ],
+       "round": 0.49
+      }
+     ],
+     "lies": {
+      "at": [
+       1701,
+       5,
+       276,
+       203
+      ],
+      "to": [
+       [
+        -1.279567,
+        0.179831,
+        2748.651892
+       ],
+       [
+        -0.179831,
+        -1.279567,
+        1581.483273
+       ]
+      ]
+     }
+    },
+    "round": {
+     "layout": "7c8ec3862ae7",
+     "materials": [
+      "rug",
+      "rug_ring",
+      "rug_edge",
+      "wood_table",
+      "tin",
+      "plastic_black"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.2,
+        0.53,
+        0.95
+       ],
+       "half": [
+        0.5,
+        0.034,
+        0.5
+       ],
+       "round": 0.5
+      }
+     ],
+     "lies": {
+      "at": [
+       1701,
+       5,
+       232,
+       232
+      ],
+      "to": [
+       [
+        0.0,
+        -1.479991,
+        593.854008
+       ],
+       [
+        -1.479991,
+        -0.0,
+        3783.403336
+       ]
+      ]
+     }
+    },
+    "square": {
+     "layout": "63fe1b4d9bf1",
+     "materials": [
+      "rug_edge",
+      "rug_ring",
+      "rug",
+      "throw_yarn",
+      "wood_oak"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.2,
+        0.53,
+        0.95
+       ],
+       "half": [
+        0.42,
+        0.034,
+        0.42
+       ],
+       "round": 0.012
+      }
+     ],
+     "lies": {
+      "at": [
+       1701,
+       5,
+       238,
+       195
+      ],
+      "to": [
+       [
+        -1.334257,
+        -0.0,
+        2843.648734
+       ],
+       [
+        0.0,
+        -1.334257,
+        1251.369791
+       ]
+      ]
+     }
+    },
+    "drum": {
+     "layout": "45d22d874ca5",
+     "materials": [
+      "rug",
+      "rug_ring",
+      "slab",
+      "wood_dark"
+     ],
+     "touch": [
+      {
+       "at": [
+        -0.2,
+        0.53,
+        0.95
+       ],
+       "half": [
+        0.5,
+        0.034,
+        0.5
+       ],
+       "round": 0.5
+      }
+     ],
+     "lies": {
+      "at": [
+       1701,
+       5,
+       229,
+       189
+      ],
+      "to": [
+       [
+        -1.425918,
+        -0.0,
+        3003.92668
+       ],
+       [
+        0.0,
+        -1.425917,
+        1256.192163
+       ]
+      ]
+     }
+    }
+   }
+  },
+  "desk": {
+   "nodes": [
+    "Desk"
+   ],
+   "at": [
+    0,
+    400,
+    464,
+    272
+   ],
+   "default": "round",
+   "pieces": {
+    "round": {
+     "layout": "0a49a7864a30",
+     "materials": [
+      "wood_oak",
+      "paint_blue",
+      "velvet_mustard"
+     ]
+    },
+    "white": {
+     "layout": "0a59e8d5dfa3",
+     "materials": [
+      "paint_white",
+      "plastic_dark",
+      "steel",
+      "brass"
+     ]
+    },
+    "trestle": {
+     "layout": "6c8184834a52",
+     "materials": [
+      "wood_oak",
+      "paint_white",
+      "brass",
+      "plastic_white"
+     ]
+    },
+    "walnut": {
+     "layout": "7566d60636cd",
+     "materials": [
+      "wood_dark",
+      "brass"
+     ]
+    },
+    "slab": {
+     "layout": "5cb7fc907246",
+     "materials": [
+      "paint_white",
+      "plastic_dark"
+     ]
+    },
+    "pipe": {
+     "layout": "b2497051323e",
+     "materials": [
+      "wood_table",
+      "iron_black",
+      "crate",
+      "paper"
+     ]
+    }
+   }
+  },
+  "bed": {
+   "nodes": [
+    "Bed"
+   ],
+   "at": [
+    464,
+    400,
+    592,
+    272
+   ],
+   "default": "rattan",
+   "pieces": {
+    "rattan": {
+     "layout": "eeb7036720b9",
+     "materials": [
+      "wood_table",
+      "wood_oak",
+      "wicker"
+     ]
+    },
+    "oak": {
+     "layout": "f954eba4b3ce",
+     "materials": [
+      "wood_oak"
+     ]
+    },
+    "iron": {
+     "layout": "771f5fe6046b",
+     "materials": [
+      "iron_white",
+      "wood_oak",
+      "brass"
+     ]
+    },
+    "padded": {
+     "layout": "1677f08b2aa4",
+     "materials": [
+      "velvet_teal",
+      "wood_oak",
+      "wood_dark"
+     ]
+    },
+    "box": {
+     "layout": "fb8c964433e0",
+     "materials": [
+      "wood_dark",
+      "wood_oak",
+      "linen_sage",
+      "plastic_dark"
+     ]
+    },
+    "canopy": {
+     "layout": "963baf15d146",
+     "materials": [
+      "wood_oak",
+      "linen_curtain",
+      "velvet_mustard"
+     ]
+    }
+   }
+  },
+  "pouf": {
+   "nodes": [
+    "Pouf"
+   ],
+   "at": [
+    1056,
+    400,
+    272,
+    272
+   ],
+   "default": "zabuton",
+   "pieces": {
+    "zabuton": {
+     "layout": "ef6392a230c0",
+     "materials": [
+      "zabuton_plain",
+      "throw_yarn",
+      "zabuton",
+      "zabuton_warm"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u5ea7\u5e03\u56e3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     }
+    },
+    "knit": {
+     "layout": "738c1335ec8a",
+     "materials": [
+      "knit_pouf"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u7de8\u307f\u30af\u30c3\u30b7\u30e7\u30f3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     }
+    },
+    "leather": {
+     "layout": "7a51c4a32e4d",
+     "materials": [
+      "pouf_leather",
+      "pouf_stitch"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u9769\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     }
+    },
+    "beans": {
+     "layout": "6886e0554b7f",
+     "materials": [
+      "pouf_beans"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u30d3\u30fc\u30ba\u30af\u30c3\u30b7\u30e7\u30f3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     }
+    },
+    "ottoman": {
+     "layout": "6ad720427bbb",
+     "materials": [
+      "pouf_velvet",
+      "wood_dark"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u30b9\u30c4\u30fc\u30eb",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     }
+    },
+    "straw": {
+     "layout": "a6a983b1dba7",
+     "materials": [
+      "pouf_straw"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u308f\u3089\u306e\u5ea7",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     }
+    },
+    "mushroom": {
+     "layout": "901616bbe5fc",
+     "materials": [
+      "pouf_cap",
+      "pouf_cream"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u304d\u306e\u3053\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     }
+    },
+    "macaron": {
+     "layout": "ce59b9ccb3c1",
+     "materials": [
+      "pouf_macaron",
+      "pouf_cream"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u30de\u30ab\u30ed\u30f3\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+      "roles.places.pouf": {
+       "name": "\u30c6\u30fc\u30d6\u30eb\u8107\u306e\u30af\u30c3\u30b7\u30e7\u30f3",
+       "seat": [
+        "drink",
+        "rest"
+       ],
+       "close": {
+        "seat": {
+         "azimuthDeg": -60,
+         "elevationDeg": 14
+        }
+       }
+      },
+      "roles.props.mug": {
+       "can": [
+        "drink"
+       ],
+       "near": [
+        "pouf"
+       ]
+      }
+     }
+    },
+    "toys": {
+     "layout": "0fcb5a46a2db",
+     "materials": [
+      "wood_oak",
+      "pouf_twine",
+      "wood_dark",
+      "plastic_white",
+      "plastic_black"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u304a\u3082\u3061\u3083\u7bb1",
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     }
+    },
+    "books": {
+     "layout": "d485ffc3bb08",
+     "materials": [
+      "book",
+      "paper",
+      "plastic_black",
+      "ceramic",
+      "soil",
+      "leaf"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u7a4d\u3093\u3060\u672c",
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     }
+    },
+    "tea": {
+     "layout": "4245059f1ba3",
+     "materials": [
+      "tea_lacquer",
+      "ceramic",
+      "tea_green",
+      "pencil_wood"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u304a\u8336\u306e\u304a\u81b3",
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     }
+    },
+    "cat": {
+     "layout": "eb0f1f82543a",
+     "materials": [
+      "cat_bed",
+      "pouf_cream",
+      "plush_cat",
+      "pouf_macaron",
+      "wood_dark",
+      "plush_light",
+      "pillow"
+     ],
+     "says": {
+      "targetsLabel.pouf": "\u7720\u308b\u732b\u306e\u306c\u3044\u3050\u308b\u307f",
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     }
+    },
+    "none": {
+     "materials": [],
+     "empty": true,
+     "says": {
+      "targetsLabel.pouf": "\u30c6\u30fc\u30d6\u30eb\u306e\u8107",
+      "roles.places.pouf": null,
+      "roles.props.mug": null
+     }
+    }
+   }
+  },
+  "hobby": {
+   "nodes": [
+    "Hobby"
+   ],
+   "at": [
+    1328,
+    400,
+    480,
+    272
+   ],
+   "default": "easel",
+   "pieces": {
+    "easel": {
+     "layout": "9fabf1d14653",
+     "materials": [
+      "wood_oak",
+      "velvet_mustard",
+      "plastic_white",
+      "linen_sage",
+      "ceramic",
+      "tin",
+      "pencil"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30a4\u30fc\u30bc\u30eb",
+      "roles.places.hobby": {
+       "name": "\u30a4\u30fc\u30bc\u30eb",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "telescope": {
+     "layout": "f9e6c6891203",
+     "materials": [
+      "wood_dark",
+      "lacquer_blue",
+      "steel",
+      "brass",
+      "lens",
+      "plastic_black"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u671b\u9060\u93e1",
+      "roles.places.hobby": {
+       "name": "\u671b\u9060\u93e1",
+       "stand": [
+        "peek",
+        "stars"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       },
+       "arms": {
+        "telescope": {
+         "armL.lift": 1.93,
+         "armL.out": -0.67,
+         "elbowL.bend": 0.21,
+         "elbowL.in": -0.08,
+         "armR.lift": 0.77,
+         "armR.out": -0.4,
+         "elbowR.bend": 0.0,
+         "elbowR.in": 0.43,
+         "eyes.wink": -1
+        }
+       }
+      }
+     }
+    },
+    "globe": {
+     "layout": "624cdc3e02e4",
+     "materials": [
+      "wood_table",
+      "plastic_white",
+      "brass"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u5730\u7403\u5100",
+      "roles.places.hobby": {
+       "name": "\u5730\u7403\u5100",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "sewing": {
+     "layout": "18ad5c009d50",
+     "materials": [
+      "wood_table",
+      "brass",
+      "iron_black",
+      "wood_dark",
+      "steel",
+      "throw_yarn",
+      "duvet_light",
+      "velvet_mustard",
+      "velvet_teal",
+      "felt_red",
+      "pencil"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30df\u30b7\u30f3",
+      "roles.places.hobby": {
+       "name": "\u30df\u30b7\u30f3",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "workbench": {
+     "layout": "8ce489573290",
+     "materials": [
+      "wood_oak",
+      "wood_table",
+      "lacquer_blue",
+      "steel",
+      "wood_dark",
+      "chair_blue",
+      "plastic_dark",
+      "linen_curtain"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u4f5c\u696d\u53f0",
+      "roles.places.hobby": {
+       "name": "\u4f5c\u696d\u53f0",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "record": {
+     "layout": "72dd99c99101",
+     "materials": [
+      "wood_dark",
+      "wood_table",
+      "paper",
+      "steel",
+      "plastic_black",
+      "felt_red",
+      "brass"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30ec\u30b3\u30fc\u30c9\u30d7\u30ec\u30fc\u30e4\u30fc",
+      "roles.places.hobby": {
+       "name": "\u30ec\u30b3\u30fc\u30c9\u30d7\u30ec\u30fc\u30e4\u30fc",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "piano": {
+     "layout": "ce38c3a12d96",
+     "materials": [
+      "wood_oak",
+      "paint_white",
+      "felt_red",
+      "plastic_white",
+      "plastic_black",
+      "velvet_mustard",
+      "plastic_dark",
+      "paper",
+      "ink",
+      "steel"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30d4\u30a2\u30ce",
+      "roles.places.hobby": {
+       "name": "\u30d4\u30a2\u30ce",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "aquarium": {
+     "layout": "bb74a371a1a3",
+     "materials": [
+      "wood_oak",
+      "wood_dark",
+      "brass",
+      "plastic_black",
+      "glass",
+      "food",
+      "stone",
+      "terracotta",
+      "blade",
+      "plastic_white"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u6c34\u69fd",
+      "roles.places.hobby": {
+       "name": "\u6c34\u69fd",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "coffee": {
+     "layout": "223a48ab8dd9",
+     "materials": [
+      "wood_oak",
+      "plastic_dark",
+      "brass",
+      "lacquer_blue",
+      "steel",
+      "plastic_black",
+      "wood_dark",
+      "plastic_white",
+      "ceramic",
+      "wood_table",
+      "drink",
+      "glass",
+      "cork",
+      "hessian",
+      "linen_curtain",
+      "crate",
+      "slipper"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u30b3\u30fc\u30d2\u30fc\u306e\u53f0",
+      "roles.places.hobby": {
+       "name": "\u30b3\u30fc\u30d2\u30fc\u306e\u53f0",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "plush": {
+     "layout": "a1be7260441c",
+     "materials": [
+      "plush",
+      "plush_light",
+      "plastic_black",
+      "wood_dark",
+      "zabuton_plain",
+      "felt_red"
+     ],
+     "says": {
+      "targetsLabel.hobby": "\u5927\u304d\u306a\u306c\u3044\u3050\u308b\u307f",
+      "roles.places.hobby": {
+       "name": "\u5927\u304d\u306a\u306c\u3044\u3050\u308b\u307f",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "thin": {
+     "layout": "dd915efe1210",
+     "materials": [],
+     "shade": true,
+     "says": {
+      "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
+      "roles.places.hobby": {
+       "name": "\u8da3\u5473\u306e\u5834\u6240",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "wide": {
+     "layout": "81be1ff14ba0",
+     "materials": [],
+     "shade": true,
+     "says": {
+      "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
+      "roles.places.hobby": {
+       "name": "\u8da3\u5473\u306e\u5834\u6240",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "long": {
+     "layout": "1c1b01524197",
+     "materials": [],
+     "shade": true,
+     "says": {
+      "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
+      "roles.places.hobby": {
+       "name": "\u8da3\u5473\u306e\u5834\u6240",
+       "stand": [
+        "hobby"
+       ],
+       "close": {
+        "stand": {
+         "azimuthDeg": -32,
+         "elevationDeg": 12
+        }
+       }
+      }
+     }
+    },
+    "none": {
+     "materials": [],
+     "empty": true,
+     "says": {
+      "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
+      "roles.places.hobby": null
+     }
+    }
+   }
+  },
+  "lean": {
+   "nodes": [
+    "Lean",
+    "Prop_Guitar_Rest",
+    "Prop_Guitar"
+   ],
+   "at": [
+    1808,
+    400,
+    240,
+    272
+   ],
+   "default": "ukulele",
+   "pieces": {
+    "ukulele": {
+     "layout": "c493ff52a914",
+     "materials": [
+      "wood_dark",
+      "plastic_black",
+      "uke_body",
+      "guitar_binding",
+      "guitar_dark",
+      "plastic_white",
+      "guitar_neck",
+      "guitar_fret",
+      "steel",
+      "floor_shade"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u30a6\u30af\u30ec\u30ec",
+      "words": {
+       "guitar": "\u30a6\u30af\u30ec\u30ec",
+       "strum": "\u307d\u308d\u308a\u3093"
+      },
+      "worn.Prop_Guitar": {
+       "anchor": "Seat",
+       "at": [
+        -0.03,
+        0.32,
+        0.462
+       ],
+       "rot": [
+        -6,
+        2,
+        24
+       ],
+       "solid": [
+        {
+         "at": [
+          0,
+          0,
+          0
+         ],
+         "half": [
+          0.2,
+          0.13,
+          0.04
+         ]
+        },
+        {
+         "at": [
+          0.33,
+          0,
+          0.03
+         ],
+         "half": [
+          0.16,
+          0.03,
+          0.016
+         ]
+        }
+       ],
+       "armsOver": [
+        0,
+        0.08
+       ]
+      },
+      "states.playingGuitar": {
+       "show": [
+        "Prop_Guitar"
+       ],
+       "hide": [
+        "Prop_Guitar_Rest"
+       ]
+      },
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "guitar",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": {
+       "guitar": {
+        "armL.lift": 0.83,
+        "armL.out": {
+         "base": -0.25,
+         "waves": [
+          [
+           0.03,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "elbowL.bend": 0.79,
+        "elbowL.in": {
+         "base": 0.43,
+         "waves": [
+          [
+           0.05,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "armR.lift": {
+         "base": 1.04,
+         "waves": [
+          [
+           0.04,
+           3.2,
+           0
+          ]
+         ]
+        },
+        "armR.out": -0.57,
+        "elbowR.bend": {
+         "base": 0.0,
+         "waves": [
+          [
+           0.12,
+           3.2,
+           0.3
+          ]
+         ]
+        },
+        "elbowR.in": 0.32
+       }
+      }
+     }
+    },
+    "guitar": {
+     "layout": "cc6365721dbd",
+     "materials": [
+      "wood_dark",
+      "plastic_black",
+      "guitar_side",
+      "guitar_top",
+      "guitar_binding",
+      "guitar_dark",
+      "guitar_neck",
+      "guitar_fret",
+      "steel",
+      "guitar_string",
+      "floor_shade"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u30ae\u30bf\u30fc",
+      "words": {
+       "guitar": "\u30ae\u30bf\u30fc",
+       "strum": "\u307d\u308d\u308d\u3093"
+      },
+      "worn.Prop_Guitar": {
+       "anchor": "Seat",
+       "at": [
+        -0.06,
+        0.289,
+        0.466
+       ],
+       "rot": [
+        -6,
+        -3,
+        19
+       ],
+       "solid": [
+        {
+         "at": [
+          0,
+          0,
+          0
+         ],
+         "half": [
+          0.24,
+          0.165,
+          0.045
+         ]
+        },
+        {
+         "at": [
+          0.4,
+          0,
+          0.038
+         ],
+         "half": [
+          0.21,
+          0.036,
+          0.016
+         ]
+        }
+       ],
+       "armsOver": [
+        0,
+        0.08
+       ]
+      },
+      "states.playingGuitar": {
+       "show": [
+        "Prop_Guitar"
+       ],
+       "hide": [
+        "Prop_Guitar_Rest"
+       ]
+      },
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "guitar",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": {
+       "guitar": {
+        "armL.lift": 0.93,
+        "armL.out": {
+         "base": -0.29,
+         "waves": [
+          [
+           0.03,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "elbowL.bend": 0.62,
+        "elbowL.in": {
+         "base": -0.11,
+         "waves": [
+          [
+           0.05,
+           1.1,
+           0.4
+          ]
+         ]
+        }
+       }
+      }
+     }
+    },
+    "eguitar": {
+     "layout": "60d5d9d2367a",
+     "materials": [
+      "wood_dark",
+      "plastic_black",
+      "eguitar_body",
+      "plastic_white",
+      "steel",
+      "guitar_top",
+      "guitar_dark",
+      "guitar_binding",
+      "guitar_fret",
+      "guitar_string",
+      "floor_shade"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u30a8\u30ec\u30ad\u30ae\u30bf\u30fc",
+      "words": {
+       "guitar": "\u30a8\u30ec\u30ad\u30ae\u30bf\u30fc",
+       "strum": "\u3058\u3083\u3089\u3093"
+      },
+      "worn.Prop_Guitar": {
+       "anchor": "Seat",
+       "at": [
+        -0.06,
+        0.289,
+        0.466
+       ],
+       "rot": [
+        -6,
+        -4,
+        19
+       ],
+       "solid": [
+        {
+         "at": [
+          0,
+          0,
+          0
+         ],
+         "half": [
+          0.24,
+          0.165,
+          0.045
+         ]
+        },
+        {
+         "at": [
+          0.4,
+          0,
+          0.038
+         ],
+         "half": [
+          0.21,
+          0.036,
+          0.016
+         ]
+        }
+       ],
+       "armsOver": [
+        0,
+        0.08
+       ]
+      },
+      "states.playingGuitar": {
+       "show": [
+        "Prop_Guitar"
+       ],
+       "hide": [
+        "Prop_Guitar_Rest"
+       ]
+      },
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "guitar",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": {
+       "guitar": {
+        "armL.lift": 0.97,
+        "armL.out": {
+         "base": -0.29,
+         "waves": [
+          [
+           0.03,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "elbowL.bend": 0.54,
+        "elbowL.in": {
+         "base": -0.12,
+         "waves": [
+          [
+           0.05,
+           1.1,
+           0.4
+          ]
+         ]
+        }
+       }
+      }
+     }
+    },
+    "shamisen": {
+     "layout": "6a58cdb8450e",
+     "materials": [
+      "wood_dark",
+      "plastic_black",
+      "shamisen_wood",
+      "shamisen_skin",
+      "shamisen_cloth",
+      "guitar_binding",
+      "shamisen_cord",
+      "shamisen_string",
+      "floor_shade"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u4e09\u5473\u7dda",
+      "words": {
+       "guitar": "\u4e09\u5473\u7dda",
+       "strum": "\u3079\u3079\u3093"
+      },
+      "worn.Prop_Guitar": {
+       "anchor": "Seat",
+       "at": [
+        -0.1,
+        0.285,
+        0.462
+       ],
+       "rot": [
+        -6,
+        -4,
+        34
+       ],
+       "solid": [
+        {
+         "at": [
+          0,
+          0,
+          0
+         ],
+         "half": [
+          0.12,
+          0.105,
+          0.05
+         ]
+        },
+        {
+         "at": [
+          0.45,
+          0,
+          0.03
+         ],
+         "half": [
+          0.36,
+          0.02,
+          0.02
+         ]
+        }
+       ],
+       "armsOver": [
+        0,
+        0.08
+       ]
+      },
+      "states.playingGuitar": {
+       "show": [
+        "Prop_Guitar"
+       ],
+       "hide": [
+        "Prop_Guitar_Rest"
+       ]
+      },
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "guitar",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": {
+       "guitar": {
+        "armL.lift": 1.01,
+        "armL.out": {
+         "base": -0.38,
+         "waves": [
+          [
+           0.03,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "elbowL.bend": 0.96,
+        "elbowL.in": {
+         "base": 0.15,
+         "waves": [
+          [
+           0.05,
+           1.1,
+           0.4
+          ]
+         ]
+        },
+        "armR.lift": {
+         "base": 0.97,
+         "waves": [
+          [
+           0.04,
+           2.4,
+           0
+          ]
+         ]
+        },
+        "armR.out": -0.47,
+        "elbowR.bend": {
+         "base": 0.0,
+         "waves": [
+          [
+           0.12,
+           2.4,
+           0.3
+          ]
+         ]
+        },
+        "elbowR.in": 0.31
+       }
+      }
+     }
+    },
+    "skateboard": {
+     "layout": "f307ca535491",
+     "materials": [
+      "plastic_white",
+      "plastic_black",
+      "guitar_top",
+      "steel",
+      "skate_wheel",
+      "wood_oak"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u30b9\u30b1\u30fc\u30c8\u30dc\u30fc\u30c9",
+      "words": null,
+      "worn.Prop_Guitar": null,
+      "states.playingGuitar": null,
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": null
+     }
+    },
+    "umbrellas": {
+     "layout": "cd41f8328add",
+     "materials": [
+      "umbrella_pot",
+      "steel",
+      "umbrella_a",
+      "wood_table",
+      "umbrella_b"
+     ],
+     "says": {
+      "targetsLabel.lean": "\u5098\u7acb\u3066",
+      "words": null,
+      "worn.Prop_Guitar": null,
+      "states.playingGuitar": null,
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": null
+     }
+    },
+    "none": {
+     "materials": [],
+     "empty": true,
+     "says": {
+      "targetsLabel.lean": "\u58c1\u304e\u308f",
+      "words": null,
+      "worn.Prop_Guitar": null,
+      "states.playingGuitar": null,
+      "roles.places.bedEdge.seat": [
+       "read",
+       "rest",
+       "cozy"
+      ],
+      "roles.places.bedEdge.arms": null
+     }
+    }
+   }
+  }
+ }
+}

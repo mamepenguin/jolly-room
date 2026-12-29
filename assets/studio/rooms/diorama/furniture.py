@@ -666,9 +666,9 @@ def clock_face():
     return b
 
 
-def painting():
+def painting(k=1.0):
     b = Builder('Wall_Painting', (-0.48, 2.8 - 0.014, 2.02), lm=1.0)
-    b.items += [(c.at(rx=-1.5), m, k, f, lm) for c, m, k, f, lm in _frame(0.50, 0.40, 0.030, 0.024, 'wood_table', (0, 0.5, 0.5, 0.9))]
+    b.items += [(c.at(rx=-1.5), m, col, f, lm) for c, m, col, f, lm in _frame(0.50 * k, 0.40 * k, 0.030 * k, 0.024, 'wood_table', (0, 0, 1, 1), inner='picture')]
     return b
 
 

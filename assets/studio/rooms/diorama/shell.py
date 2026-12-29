@@ -151,7 +151,7 @@ def stones():
     return b
 
 
-def floor_shade(b, r, x=0.0, y=0.0):
+def floor_shade(b, r, x=0.0, y=0.0, lm=1.6):
     """A round of the floor itself just above it, clear at the rim: what stands on it is out only at times, and
     the light on this patch is baked with it there. b must have no yaw. (x, y) is off b's own place."""
     def f(s, t):
@@ -163,7 +163,7 @@ def floor_shade(b, r, x=0.0, y=0.0):
     def clear(p):
         k = min(max((1 - math.hypot(p.x - x, p.y - y) / r) / 0.45, 0), 1)
         return (k * k * (3 - 2 * k),) * 3
-    b.add(c, 'floor_shade', clear, lm=1.6)
+    b.add(c, 'floor_shade', clear, lm=lm)
 
 
 def _dado(b, p0, d, n, length, skip=()):

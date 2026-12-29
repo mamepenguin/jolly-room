@@ -379,14 +379,14 @@ function makeBed(day, sleep) {
 }
 
 /**
- * book: one lying on the made bed, if any.
+ * book: one lying on the made bed, if any. put(o, on, gently): shows or hides it, or the blanket over the foot of the bed.
  * null in a room whose bed has not the two quilts and the two sheets of assets/studio's bedding.
- * @returns {{ want: (name: string, on: boolean) => boolean, set: (now: object | null) => void } | null}
+ * @returns {{ want: (name: string, on: boolean, gently?: boolean) => boolean, set: (now: object | null) => void } | null}
  *   want: tells it whether a thing of the bed is to be seen at rest; true if it takes care of that.
  *   set: { stage: a key of STAGES, null for folded down, t: s into it, hands: [left, right] in the world,
  *   lying: 0-1 } while it is on its way; null at rest
  */
-export function makeQuilt(root, lib, book = null) {
+export function makeQuilt(root, lib, book = null, put = (o, on) => { o.visible = on; }) {
   const node = (n) => root.getObjectByName(`Prop_${n}`);
   const day = node('Duvet_Day'), sleep = node('Duvet_Sleep'), sheets = { day: node('Sheet_Day'), sleep: node('Sheet_Sleep') }, throwOver = node('Blanket_Folded');
   // where the bed is made before one's eyes they stay in their place of the day, asleep or not: nobody is seen
@@ -423,9 +423,9 @@ export function makeQuilt(root, lib, book = null) {
     drape(over);
   };
   let held = false;
-  const rest = () => {
+  const rest = (gently = false) => {
     const asleep = Boolean(wanted.get(sleep)) && !wanted.get(day);
-    for (const [o, on] of wanted) o.visible = on || (o === throwOver && asleep);
+    for (const [o, on] of wanted) if (o === throwOver) put(o, on || asleep, gently); else if (o === book) put(o, on, gently); else o.visible = on;
     if (stay && slippers.day && slippers.sleep) { slippers.day.visible = wanted.get(slippers.day) || wanted.get(slippers.sleep); slippers.sleep.visible = false; }
     if (stay) { sheets.day.visible = true; sheets.sleep.visible = false; bed.press(Number(asleep)); bareBed.value = Number(asleep); }
     if (asleep === over.asleep) return;
@@ -436,7 +436,7 @@ export function makeQuilt(root, lib, book = null) {
   let last = null, grip = null, was = '';
   const across = (C, x, s) => { let best = 0, least = Infinity; for (let i = 0; i <= 24; i++) { const d = Math.abs(folds.under(C, i / 24, s)[0] - x); if (d < least) { least = d; best = i / 24; } } return best; };
   return {
-    want(name, on) { const o = nodes.find((x) => x.name === name); if (!o) return false; wanted.set(o, on); if (!held) rest(); return true; },
+    want(name, on, gently = false) { const o = nodes.find((x) => x.name === name); if (!o) return false; wanted.set(o, on); if (!held) rest(gently); return true; },
     get now() { return held; },
     /** What is seen of it on its way: { fold: m from the foot to its fold, grip: the hands on it, or null }. */
     get state() { return { fold: F.fold, grip, points: held ? (F.cloth === 'day' ? D : S).at : null }; },
@@ -484,9 +484,10 @@ export function makeQuilt(root, lib, book = null) {
       // folded down it lies still, whoever moves beside it
       if (stage || same !== was) { folds.show(C); layOver(C); }
       was = same;
-      if (book) book.visible = C === D && Boolean(wanted.get(book)) && top < 0.02;
+      // it has time to go before the hands take the quilt: one that moves would come up through it
+      if (book) put(book, C === D && Boolean(wanted.get(book)) && top < 0.02 && stage !== 'fold', true);
       day.visible = C === D; sleep.visible = C === S;
-      if (throwOver) throwOver.visible = true;
+      if (throwOver) put(throwOver, true);
       bed.press(sm(0.55, 1, lying));
       bareBed.value = C === S ? 1 : bare.value;
     },
