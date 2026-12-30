@@ -2,9 +2,10 @@
  "id": "attic",
  "extends": "../diorama/pack.json",
  "glb": "room.glb",
+ "bedFor": 0.65,
  "materialsFile": "materials.json",
  "light": "light/light.json",
- "places": {"pouf": {"at": [-1.07, 0.38, 1.6], "yawDeg": 105}, "bedEdge": {"at": [1.55, 0.575, -0.9], "yawDeg": -56}},
+ "places": {"table": {"about": [0.16, 0.2]}, "pouf": {"at": [-1.07, 0.38, 1.6], "yawDeg": 105}, "bedEdge": {"at": [1.55, 0.575, -0.9], "yawDeg": -56}},
  "walk": {
   "stand": {
    "table": [0.85, -0.05],
@@ -38,13 +39,26 @@
    ["pouf", "bed"], ["pouf", "bedEdge"], ["pouf", "photos"], ["pouf", "nightstand"], ["hobby", "bed"], ["hobby", "bedEdge"], ["hobby", "photos"], ["hobby", "nightstand"]
   ],
   "face": {"photos": 135, "rod": null},
+  "about": {
+   "hobby": [0, 0.5],
+   "window": [0.9, 0.4],
+   "nightstand": [0.55, 0.468, -0.168],
+   "tableSide": [0, 0.35],
+   "rod": null,
+   "photos": [0.55, 0.405, 0.257]
+  },
+  "step": {
+   "window": [1.92, 0.28],
+   "nightstand": [1.163, -1.04],
+   "photos": [1.163, -1.04]
+  },
   "via": {
    "photos": null, "nightstand": null, "bed": null, "bedEdge": null, "rod": null, "desk": null,
    "window": [[1.05, 0.28]],
-   "door": [[0.66, -1.15], [-1.15, -1.25]],
-   "shelf": [[0.66, -1.15]],
-   "pouf": [[0.66, -1.15], [-1.17, -1.15], [-1.17, 0.2], [-1.17, 0.75]],
-   "hobby": [[0.66, -1.15], [-1.17, -1.15], [-1.17, 0.2], [-1.17, 0.75]]
+   "door": [[0.66, -1.11], [-1.15, -1.25]],
+   "shelf": [[0.66, -1.11]],
+   "pouf": [[0.66, -1.11], [-1.17, -1.15], [-1.17, 0.2], [-1.17, 0.75]],
+   "hobby": [[0.66, -1.11], [-1.17, -1.15], [-1.17, 0.2], [-1.17, 0.75]]
   }
  },
  "interior": {"eye": [-0.1, 1.15, 0.1], "lo": [-4.0, 0.0, -2.25], "hi": [2.8, 3.45, 3.9]},
@@ -58,6 +72,8 @@
   {"axis": "z", "beyond": -2.5, "nodes": ["Walls_Back", "Gable_Glass", "Wall_Painting", "Door", "Corkboard", "Memory_Board"]}
  ],
  "props": {
+  "windowStool": {"at": [2.456, 0, 0.28]},
+  "nightStool": {"shape": "hopStool", "under": "nightstand", "at": [1.163, 0, -1.568], "rot": [0, 0, 0], "grip": [0, 0, 0]},
   "spoon": {"at": [-0.462, 0.567, 0.63]},
   "cup": {"at": [-0.025, 0.56, 0.647]},
   "shell": {"on": {"place": "nightstand", "kind": "stand", "offset": [0.2, 0.52, 0.5]}},

@@ -504,7 +504,7 @@ def office_chair():
 def telescope():
     b = Builder('Telescope', (-1.715, -2.300, 0), lm=1.0)
     lac, br, wd = 'lacquer_blue', 'brass', 'wood_dark'
-    H = 0.273                                         # the legs drawn out: the eyepiece is at a standing figure's eye
+    H = 0.273                                         # how far the legs are drawn out
     apex = Vector((0, 0, 0.66 + H))
     for i in range(3):
         a = math.radians(-100 + 120 * i)
@@ -547,6 +547,9 @@ def telescope():
     b.add(tube([f - r * 0.048, f + r * 0.048], 0.005, 8), 'steel')
     for e in (-1, 1):
         b.add(tube([f + r * e * 0.046, f + r * e * 0.060], 0.0125, 14), 'plastic_black')
+    # all of it, not the legs alone, as much smaller as the body this is laid out for: a standing figure of 0.65 meets the eyepiece
+    # as one of 0.95 met it before
+    b.items = [(c.at(s=0.65 / 0.95), *rest) for c, *rest in b.items]
     return b
 
 

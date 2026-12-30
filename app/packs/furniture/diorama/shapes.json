@@ -8,6 +8,12 @@
    0.0,
    0.0,
    -1.9199
+  ],
+  "Prop_Duvet_Sleep": [
+   4159870893
+  ],
+  "Prop_Sheet_Sleep": [
+   396802981
   ]
  },
  "atlas": 2048,
@@ -1640,7 +1646,7 @@
    "default": "telescope",
    "pieces": {
     "telescope": {
-     "layout": "0c4f55ece124",
+     "layout": "919e33a4b6f7",
      "materials": [
       "wood_dark",
       "lacquer_blue",
@@ -1676,7 +1682,12 @@
          "eyes.wink": -1
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.889,
+       0.11
+      ]
      }
     },
     "globe": {
@@ -1699,7 +1710,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "easel": {
@@ -1726,7 +1741,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "sewing": {
@@ -1757,7 +1776,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "workbench": {
@@ -1785,7 +1808,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "record": {
@@ -1812,7 +1839,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "piano": {
@@ -1842,7 +1873,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "aquarium": {
@@ -1872,7 +1907,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "coffee": {
@@ -1909,7 +1948,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "plush": {
@@ -1935,7 +1978,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "thin": {
@@ -1955,7 +2002,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "wide": {
@@ -1975,7 +2026,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "long": {
@@ -1995,7 +2050,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "none": {
@@ -2003,7 +2062,11 @@
      "empty": true,
      "says": {
       "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
-      "roles.places.hobby": null
+      "roles.places.hobby": null,
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     }
    }

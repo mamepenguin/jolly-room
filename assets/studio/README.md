@@ -30,6 +30,8 @@ GLB は書き出しのときに `scripts/pack_glb.mjs` が劣化なしで圧縮�
 形か `lm`（アトラスの密度）を変えるとアトラスの配置が変わる。`export` と `bake`（全レイヤー）を必ず両方やり直す。
 色は `materials.json` を変えるだけで画面に反映されるが、照り返しの色は焼き直すまで古いまま残る。
 
+`build` は 1 台で行う。GPU のある別の機械で焼くときは、`room.blend` をそこへ送って `bake` だけを流し、`lm_*.npy` と `marks.json` を戻して `export` 以降を続ける。別の機械で `build` すると、同じコードでも `layout()` の印が変わり、公開済みの光や家具と合わなくなる（macOS と Linux で確認）。
+
 ### 選べる家具
 
 `rooms/diorama/room.py` の `SLOTS` に、置き場所と、そこに置ける家具（先頭が既定）を書く。家具の光はアトラスの決まった四角（`at`）に入るので、家具を足しても部屋とほかの家具の光は使える。
@@ -70,7 +72,10 @@ uv run --with numpy --with pillow python3 pack_furniture.py diorama none
 
 家具を選べる部屋では、動かす前の置き場所を `marked` に書く。家具の光はその物に左右されないので、前に作った部屋でも同じ家具を使える。
 
-動かす前に焼いた家具の素データは、`pack_furniture.py` が断る。その家具を詰め直すときは、`--set chair=wood --only Prop_Notebook` のように、動かした物だけを焼き直す。
+物の形を変えるときは、前の形の `Builder` に `reshaped(新しい形)` を掛ける（`rooms/diorama/bedding.py` の `duvet_sleep`）。アトラスの配置と `layout()` は前の形のままなので、焼き直すのは形を変えた物だけで済む。道のりを模様に持つ部品（布団のパイピング）は、`uv_too` で UVMap も新しい形から取る。点の数と面の並びが違う形は断る。前の形は `kit.geo.aside()` の中で作る（抜かすと、印は変わらないまま、あとに作る物の UVMap がずれる）。
+
+動かすか形を変える前に焼いた家具の素データは、`pack_furniture.py` が断る。その家具を詰め直すときは、`--set chair=wood --only Prop_Notebook` のように、動かした物だけを焼き直す。
+部屋の素データだけを `--only` で焼き直したあと、家具を足すか詰め直すときも同じで、先に家具の組（`sets/<組>`）を `--only` で焼き直す。
 
 ### 光のレイヤー
 

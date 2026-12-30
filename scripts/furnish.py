@@ -9,11 +9,12 @@ import io
 import json
 import os
 import struct
+import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 import packs
 import parts
@@ -25,6 +26,27 @@ QUALITY = 90
 SHADE_MOST = (255 / 200) ** 2
 OFF = 0.12                                    # metres off a surface at which the light in front of it is asked for
 DARK = 1e-3                                   # light below this has no ratio worth the name
+BED = ('Prop_Duvet_Sleep', 'Prop_Sheet_Sleep')  # the things of the night that are laid over a body
+BLEED = 5                                     # texels across which the light round a chart is widened
+
+
+def for_grown(said):
+    """Whether the quilt of a room, by its pack.json, is for a body of the size packs.BODY and not for a smaller one."""
+    return packs.quilt(said)[0] >= packs.BODY
+
+
+def as_grown(slots):
+    """The pieces as they go into such a room: one that has another shape for it ("before" in the index) goes in that shape, and none
+    says where a smaller body is to stand."""
+    def one(m):
+        m = {**m, **m.get('before', {})}
+        return {**m, 'says': {k: v for k, v in m['says'].items() if not k.startswith('walk.about.')}} if 'says' in m else m
+    return {k: {**s, 'pieces': {p: one(m) for p, m in s['pieces'].items()}} for k, s in slots.items()}
+
+
+def folder(meta, slot, piece):
+    """Where the shape and the light of a piece lie, beside the index."""
+    return meta['slots'][slot]['pieces'][piece].get('folder', f'{slot}-{piece}')
 
 
 # ---- light: a texel is (value / scale) ^ (1 / 2.2), rows from the top ----------------------------
@@ -196,6 +218,37 @@ def swap_nodes(room, pieces):
     return out, bytes(data)
 
 
+# ---- a quilt of another shape ---------------------------------------------------------------------
+
+def texels_of(shape, names, size):
+    """The texels of the light atlas that the things `names` of a GLB are drawn with, rows from the bottom."""
+    r = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack_glb.mjs'), '--open', shape], capture_output=True)
+    if r.returncode:
+        raise SystemExit(f'nothing was changed: {shape} could not be unpacked. {r.stderr.decode()[-300:]}')
+    n = struct.unpack_from('<I', r.stdout, 12)[0]
+    j, body = json.loads(r.stdout[20:20 + n]), r.stdout[28 + n:]
+
+    def read(i):
+        a = j['accessors'][i]; view = j['bufferViews'][a['bufferView']]
+        kind = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}[a['componentType']]
+        wide = {'SCALAR': 1, 'VEC2': 2}[a['type']]
+        step = view.get('byteStride', wide * kind().itemsize)
+        at = view.get('byteOffset', 0) + a.get('byteOffset', 0)
+        out = np.ndarray((a['count'], wide), kind, body, at, (step, kind().itemsize))
+        return out / np.iinfo(kind).max if a.get('normalized') else out
+
+    mask = Image.new('L', (size, size))
+    draw, left = ImageDraw.Draw(mask), [i for i, node in enumerate(j['nodes']) if node.get('name') in names]
+    while left:
+        node = j['nodes'][left.pop()]
+        left += node.get('children', [])
+        for p in j['meshes'][node['mesh']]['primitives'] if 'mesh' in node else []:
+            uv = read(p['attributes']['TEXCOORD_1']) * size
+            for t in uv[read(p['indices']).reshape(-1, 3)]:
+                draw.polygon([tuple(map(float, x)) for x in t], fill=255, outline=255)
+    return np.asarray(mask.filter(ImageFilter.MaxFilter(BLEED)))[::-1] > 0
+
+
 # ---- putting it together --------------------------------------------------------------------------
 
 def beside_it(at, meta, chosen):
@@ -209,7 +262,7 @@ def beside_it(at, meta, chosen):
     for k, p in chosen.items():
         if meta['slots'][k]['pieces'][p].get('empty'):
             continue
-        z = np.load(f'{at}/{k}-{p}/probes.npz')
+        z = np.load(f'{at}/{folder(meta, k, p)}/probes.npz')
         ok = z['valid']
         # a probe inside a piece is dark, which says nothing of the light beside it
         near = np.nonzero(ok)[0][((grid[:, None] - grid[None, ok]) ** 2).sum(-1).argmin(1)]
@@ -222,7 +275,7 @@ def beside_it(at, meta, chosen):
         m = meta['slots'][k]['pieces'][p]
         if m.get('empty') or m.get('shade'):
             continue
-        t = np.load(f'{at}/{k}-{p}/texels.npz')
+        t = np.load(f'{at}/{folder(meta, k, p)}/texels.npz')
         on, looks = t['on'], t['looks'].astype(np.float32) / 127
         others = np.prod([s for j, s in shades.items() if j != k], axis=0)
         if np.ndim(others) == 0:
@@ -260,13 +313,13 @@ def spread(at, name, meta, chosen, light, shade, beside=None):
     for k, m in has.items():
         if m.get('empty'):
             continue
-        s = shade(f'{at}/{k}-{chosen[k]}/shade_{name}.webp')
+        s = shade(f'{at}/{folder(meta, k, chosen[k])}/shade_{name}.webp')
         room = room * s
         # a rug hides the floor, so what stands on the floor beside it darkens the rug
         rugs = {r: (lies, on if r == k else on * at_floor(s, lies)) for r, (lies, on) in rugs.items()}
         if not m.get('shade'):
             x, y, w, h = meta['slots'][k]['at']
-            own = light(f'{at}/{k}-{chosen[k]}/self_{name}.webp', m['scale'][name])
+            own = light(f'{at}/{folder(meta, k, chosen[k])}/self_{name}.webp', m['scale'][name])
             if beside and (k, name) in beside:
                 own = own * (beside[k, name] if own.ndim == 3 else beside[k, name][..., 0])
             a[y:y + h, x:x + w] = own
@@ -278,13 +331,23 @@ def spread(at, name, meta, chosen, light, shade, beside=None):
 
 
 def layer(job):
-    """One layer of light of the room with the chosen pieces in it: (name, webp, scale, mean, webp of the sun's part or None)."""
-    at, name, meta, chosen, beside = job
+    """One layer of light of the room with the chosen pieces in it: (name, webp, scale, mean, webp of the sun's part or None).
+    keep: None, or (texels, the light the room has, its scale, its sun's part or None) for what stays as it is."""
+    at, name, meta, chosen, beside, keep = job
     a = spread(at, name, meta, chosen, decode_light, decode_shade, beside)
+    on, was = None, None
+    if keep:
+        on, path, scale, part = keep
+        was = decode_light(path, scale)
     if name not in meta['suns']:
+        if keep:
+            a[on] = was[on]
         return name, *encode_light(a), None
     sun = spread(at, f'{name}_sun', meta, chosen, lambda p, scale: decode_part(p) * scale, decode_part, beside)
     a += sun[..., None]
+    if keep:
+        a[on] = was[on]
+        sun[on] = decode_part(part)[on] * was.mean(-1)[on]
     return name, *encode_light(a), encode_part(sun_part(sun, a), QUALITY)
 
 
@@ -337,6 +400,9 @@ def plan(room, want, app=APP):
     said = f'{pack}/pack.json'
     if not os.path.exists(said):
         raise SystemExit(f'{room}: there is no such room in app/packs/rooms')
+    if want and (left := packs.quilt(said)[1]):
+        raise SystemExit(f'nothing was changed: app/packs/rooms/{left} still has the quilt of an earlier kit, under a room that is now for a smaller body. '
+                         'A room of the kit is copied from the new kit (step 1), one of your own is rebuilt (step 2); see 前の版の部屋で暮らす子を小さくする in .claude/skills/new-room/references/room.md')
     shape, lit, table = (beside(said, k) for k in ('glb', 'light', 'materialsFile'))
     glb = read_glb(shape)
     mark = glb[0]['asset'].get('extras', {})
@@ -346,6 +412,8 @@ def plan(room, want, app=APP):
     meta = json.load(open(f'{at}/index.json', encoding='utf-8'))
     if mark.get('layout') != meta['layout']:
         raise SystemExit(f'{room}: the light of this room is laid out differently from that of the furniture; the shape of the room was changed or it is of another version')
+    if for_grown(said):
+        meta = {**meta, 'slots': as_grown(meta['slots'])}
     slots = meta['slots']
     light = json.load(open(lit, encoding='utf-8'))
     now = {**{k: s['default'] for k, s in slots.items()}, **light.get('furniture', {})}
@@ -356,7 +424,7 @@ def plan(room, want, app=APP):
             raise SystemExit(f"{k}={p}: there is no such piece. " + '; '.join(f"{k}: {', '.join(s['pieces'])}" for k, s in slots.items()))
     new = {**now, **want}
     root = os.path.normpath(f'{app}/..')
-    parts.bring({os.path.relpath(f'{at}/{d}', root) for d in ('bare', *(f'{k}-{p}' for k, p in new.items()))}, root)
+    parts.bring({os.path.relpath(f'{at}/{d}', root) for d in ('bare', *(folder(meta, k, p) for k, p in new.items()))}, root)
     return pack, said, table, glb, at, meta, light, now, new
 
 
@@ -369,8 +437,14 @@ def furnish(room, want, app=APP):
         return
 
     writes, near = {}, beside_it(at, meta, new)
+    spec, keep = packs.read(said), {}
+    # The bare light was baked on the quilt that lies over a smaller body. The quilt of a room for a body of BODY has another
+    # shape, on which that light lays dark patches: its texels keep the light the room has.
+    if set(BED) <= set(meta.get('standing', {})) and for_grown(said):
+        on, lit = texels_of(beside(said, 'glb'), BED, meta['atlas']), os.path.dirname(beside(said, 'light'))
+        keep = {n: (on, f"{lit}/{m['file']}", m['scale'], f"{lit}/{m['sun']}" if 'sun' in m else None) for n, m in light['layers'].items()}
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as ex:
-        for name, data, scale, mean, sun in ex.map(layer, [(at, n, meta, new, {k: v for k, v in near.items() if k[1] in (n, f'{n}_sun')}) for n in meta['layers']]):
+        for name, data, scale, mean, sun in ex.map(layer, [(at, n, meta, new, {k: v for k, v in near.items() if k[1] in (n, f'{n}_sun')}, keep.get(n)) for n in meta['layers']]):
             writes[f'light/{name}.webp'] = data
             light['layers'][name] = {'file': f'{name}.webp', 'scale': scale, 'mean': mean}
             if sun:
@@ -381,7 +455,7 @@ def furnish(room, want, app=APP):
     for k, p in new.items():
         if slots[k]['pieces'][p].get('empty'):
             continue
-        z = np.load(f'{at}/{k}-{p}/probes.npz')
+        z = np.load(f'{at}/{folder(meta, k, p)}/probes.npz')
         a = a * z['shade'].astype(np.float32); ok = ok & z['valid']
     writes['light/probes.bin'] = probe_bytes(a, ok, meta['probes'])
     light['furniture'] = new
@@ -389,12 +463,11 @@ def furnish(room, want, app=APP):
     shapes = {}
     for k, p in new.items():
         m, nodes = slots[k]['pieces'][p], slots[k]['nodes']
-        shapes |= dict.fromkeys(nodes, no_shape(nodes, glb) if m.get('empty') or m.get('shade') else read_glb(f'{at}/{k}-{p}/shape.glb'))
+        shapes |= dict.fromkeys(nodes, no_shape(nodes, glb) if m.get('empty') or m.get('shade') else read_glb(f'{at}/{folder(meta, k, p)}/shape.glb'))
     writes['room.glb'] = write_glb(*swap_nodes(glb, shapes))
 
     own = json.load(open(said, encoding='utf-8'))
     low = own.pop('extends', None)
-    spec = packs.read(said)
     touch = spec.get('touch', [])
     for k, p in new.items():
         if p != now[k]:
@@ -405,6 +478,11 @@ def furnish(room, want, app=APP):
             told = put_says(told, slots[k]['pieces'][now[k]].get('says', {}), slots[k]['pieces'][p].get('says', {}))
     below = packs.read(os.path.normpath(f'{pack}/{low}')) if low else {}
     says = {**(own if told == spec else packs.edited(own, below, told)), 'glb': 'room.glb', 'light': 'light/light.json'}
+    # the shape goes into this pack, and the size its quilt is for with it: that of the room below may change later
+    size = packs.quilt(said)[0]
+    says.pop('bedFor', None)
+    if size != packs.BODY:
+        says['bedFor'] = size
     if touch != spec.get('touch', []):
         says = {**{k: v for k, v in says.items() if k not in ('touch+', 'touch-')}, 'touch': touch}
     mats = json.load(open(table, encoding='utf-8'))
@@ -423,6 +501,12 @@ def furnish(room, want, app=APP):
     for n in writes:
         os.replace(f'{pack}/{n}.tmp', f'{pack}/{n}')
     print(room + ':', ', '.join(f'{k}={p}' for k, p in new.items()))
+    # a room is named here, not a child: one who has moved lives in another room than the one of its id
+    child = f'{app}/instances/{room}.json'
+    if os.path.exists(child):
+        lives = os.path.basename(os.path.dirname(json.load(open(child, encoding='utf-8'))['packs']['room']))
+        if lives != room:
+            print(f'{room} lives in the room {lives}')
 
 
 if __name__ == '__main__':

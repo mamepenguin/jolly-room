@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { makeBook } from './book.js';
 import { ownBox } from './contact.js';
+import { pulledAt } from '../core/size.js';
 
 const deg = (v) => v.map(THREE.MathUtils.degToRad);
 const DROP = 0.4;
@@ -246,6 +247,22 @@ export function makeShape(P, material, own, where) {
   return SHAPES[P.shape](P, material);
 }
 
+// A thing drawn over with its seat may be past the edge of a top smaller than the one its pack was written for:
+// it goes back as far as it takes to lie on something a quarter of its length in from the leading end, or all the way.
+function keepOn(o, home, root) {
+  const solid = [];
+  root.traverse((m) => { if (m.isMesh && shown(m)) solid.push(m); });
+  o.updateMatrixWorld(true);
+  const size = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()), drawn = o.position.clone(), back = new THREE.Vector3(...home);
+  const toward = drawn.clone().sub(back).setY(0).normalize();
+  const lead = toward.clone().multiplyScalar((Math.abs(toward.x) * size.x + Math.abs(toward.z) * size.z) / 4);
+  for (let k = 0; k <= 10; k++) {
+    o.position.lerpVectors(drawn, back, k / 10);
+    const from = o.position.clone().add(lead).setY(home[1] + 0.03);
+    if (new THREE.Raycaster(from, DOWN, 0, 0.06).intersectObjects(solid, false).length) return;
+  }
+}
+
 export function buildProps(pack, { root, scene, lib, frameOf, own = {} }) {
   const out = {};
   const seen = new Map();
@@ -277,7 +294,7 @@ export function buildProps(pack, { root, scene, lib, frameOf, own = {} }) {
       const hit = new THREE.Raycaster(p.clone().setY(p.y + DROP), DOWN, 0, 2 * DROP).intersectObjects(within(solid, column), false)[0];
       if (!hit) throw new Error(`${where}.on: nothing to put it on within ${DROP} m of ${P.on.offset.join(', ')} from ${P.on.kind} place ${P.on.place}`);
       at = [p.x, hit.point.y, p.z]; rot = [rot[0], rot[1] + f.yawDeg, rot[2]];
-    }
+    } else if (P.pull) at = pulledAt(P.at, frameOf(P.pull.place, 'seat'), P.pull);
     const made = makeShape(P, material, own, where);
     const o = made.object;
     o.name = `Prop_${name}`;
@@ -285,6 +302,7 @@ export function buildProps(pack, { root, scene, lib, frameOf, own = {} }) {
     o.quaternion.setFromEuler(new THREE.Euler(...deg(rot)));
     scene.add(o);
     if (P.on) { o.updateMatrixWorld(true); settle(o, solid); }
+    if (P.pull) keepOn(o, P.at, root);
     let shade = null;
     if (P.shape !== 'rod') { o.updateMatrixWorld(true); shade = restShade(o); scene.add(shade); }
     out[name] = { object: o, rest: { position: o.position.clone(), quaternion: o.quaternion.clone() }, grip: new THREE.Vector3(...P.grip), clear: P.clear ?? 0, parts: made.parts ?? {}, shade, tick: made.tick ?? null, steam: made.steam ?? null };

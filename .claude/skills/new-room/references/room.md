@@ -93,8 +93,7 @@ uv run --with numpy --with pillow python3 scripts/furnish.py mychara chair=wood 
 - 色と布は `materials` でふつうに変える。自分で書いた色は、選び直しても残る。置いた家具の材質の名前は `app/packs/furniture/<部屋>/index.json` の `materials`
 - 置き場所は動かせない。動かすと光が合わなくなる。下の「家具を動かす・外す」は、形を作り直して全部焼くときの話
 - `no furniture to choose from` か `laid out differently` と出たら、その部屋の形は家具の光と合わない
-  - 前の版から更新したプロジェクトで、`diorama` や `loft` を継ぐ部屋: 更新は、だれかが住んでいる見本の部屋を替えないので、新しいキットの `app/packs/rooms/<部屋>/` と `assets/studio/rooms/` を同じ場所へ写す。部屋の見た目も新しい形になる（ドアの幅、本棚の位置）。前の見本の部屋を手で変えていたら、写す前に取っておく
-  - 上と同じで、前の版の `pick_room.py` で家具を替えた部屋（部屋のフォルダーに `picked.json` と `room.glb` がある）: フォルダーごと控えを取り、上のとおり見本の部屋を写す。それから自分の部屋の `pack.json` の `glb` `light` `touch` を消し、`room.glb` と `light/` を外して、ページの文をもう一度 `pick_room.py` に渡す。選んだ色は残る
+  - 前の版から更新したプロジェクトで、`diorama` や `loft` を継ぐ部屋（前の版の `pick_room.py` で家具を替えた部屋も）: 更新は、だれかが住んでいる見本の部屋を替えないので、下の「前の版の部屋で暮らす子を小さくする」の「同じ部屋のままなら」を 1〜4 まで行ってから、ページの文を `pick_room.py` に渡す。見本の部屋を写すと寝る布団も新しくなるので、家具だけのつもりでも体の大きさを合わせるところまで行う。前の見本の部屋を手で変えていたら、写す前に取っておく
   - 自分で形を作り替えた部屋: 選べない
 
 ## 家具を動かす・外す
@@ -115,7 +114,7 @@ p = [..., put(F.armchair(), 0.70, 0.30), put(F.table(), 0.70, -0.75), put(F.desk
 
 - 机: `desk` `desk_top` `screen` `office_chair` `cozy.notebook`
 - 食卓: `armchair` `table` `rug` `pouf` `meal`
-- ベッド: `bed` `bed_sheet`×2 `duvet_day` `duvet_sleep` `throw` `cozy.blanket_worn`。場所は `furniture.py` の `BED = dict(x, y, w, l)`（布がこれを見て落ちる）と、縁に座る点 `cozy.py` の `SEAT`。向きを変えるときは全部に同じ `yaw` を付ける。**布がめくれて乗り降りするのは −x の側**で、+x の側が壁に付く。左右を逆にする仕掛けは無い
+- ベッド: `bed` `bed_sheet`（昼） `sheet_sleep`（夜） `duvet_day` `duvet_sleep` `throw` `cozy.blanket_worn`。場所は `furniture.py` の `BED = dict(x, y, w, l)`（布がこれを見て落ちる）と、縁に座る点 `cozy.py` の `SEAT`。向きを変えるときは全部に同じ `yaw` を付ける。**布がめくれて乗り降りするのは −x の側**で、+x の側が壁に付く。左右を逆にする仕掛けは無い
 - 時計 `clock` `clock_face`、暦 `calendar` `calendar_page`、本棚 `bookshelf` `shelf_top` `shelf_plants`、枕元 `nightstand` `bed_lamp`、かご `basket` `yarn_balls`
 - 餅・かぼちゃ・風鈴は、作る関数の中の位置
 - 明かりを動かしたら `layers()` の電球の位置も。スリッパ `F.slippers(名前, [(x, y, 向き, ±1), …], 出ているか)` は場所を引数で渡す
@@ -199,7 +198,7 @@ def stand(x, y):
 手本は `bedding.py`。新しい布は `_start()` で始めの形、`drape()` で落とし、`relax()` で細かい折れをならし、`_quilt()` か `grid` で厚みを付ける。
 布の面は `as_sheet()` で 1 枚のまま光を焼く。付けないと、縫い目の無い所に線が出る。
 
-掛け布団と肩に掛ける毛布は、寝ている・座っているその子の体の上に落とす。体は `figures/<id>.py` から読む（`start_instance.py --room` が `bedding.py` の `SLEEPS` と `cozy.py` の `WEARS` をその子に書き換えてある）。だから**体の太さや腕を大きく変えたら、足やくちばしを足したら、最後に部屋を `build` からやり直す**（光も焼き直す）。そのままだと、寝たときに体が布団を突き抜けるか、隙間が空く。
+掛け布団と肩に掛ける毛布は、寝ている・座っているその子の体の上に落とす。体は `figures/<id>.py` から読む（`start_instance.py --room` が `bedding.py` の `SLEEPS` と `cozy.py` の `WEARS` をその子に書き換えてある）。掛け布団を落とす大きさは `bedding.py` の `SLEEPER` の `scale` で、部屋の `pack.json` の `bedFor` と揃える。だから**体の太さや腕を大きく変えたら、足やくちばしを足したら、最後に部屋を `build` からやり直す**（光も焼き直す）。そのままだと、寝たときに体が布団を突き抜けるか、隙間が空く。
 
 ## `pack.json` で直す所
 
@@ -220,6 +219,25 @@ def stand(x, y):
 `props.*.on` は「その居場所にいるキャラから見た `[右, 上, 前]`」。`上` には実際の面の高さを書く（座る場所なら座面から、立つ場所なら床から）。届くかどうかはこの数で決まる。
 
 毛布とギター（`worn`、`throw`、`cozy.*`、`playingGuitar` `cozyBlanket`）はベッドの縁に座って使う。ベッドの縁が無い部屋なら、`cozy` `guitar` の役割をほかの座る場所に移すか、部品ごと外す。
+
+### 小さい体の子の部屋
+
+`characterScale` が 0.95 より小さいときだけ効くキーを足す（0.95 では何も変わらないので、書いたままでよい）。意味は `ARCHITECTURE.md` の「体の大きさ」。
+
+- 座る所: `places.<席>.about` `[上, 前]`（手が働く所。席がそこへ寄る）。机は `before` と `swivel.<席>.raise` も
+- 立つ所: `walk.about.<立つ所>` `[上, 前, 左]`。届かない高さの物（窓、夜の台）の前には、`walk.step.<立つ所>`（跳び乗る手前の床の点）と、`under` にその立つ所を書いた踏み台の道具（`rooms/diorama/pack.json` の `windowStool`）を足す。`extends` した部屋は、踏み台の `at` と `step` を自分の間取りで書き直す
+- 踏み台は道の計算に入らない。ほかの道や立つ所にかからない向きに置き、`room_plan.py` と、小さい体での実機の歩きで確かめる
+
+### 前の版の部屋で暮らす子を小さくする
+
+寝る布団は 1 つの大きさの体にしか合わない（部屋の形 `room.glb` を持つ `pack.json` の `bedFor`。書いていなければ 0.95）。前の版の部屋のまま `characterScale` だけを小さくすると、寝たときに布団に埋もれる。先に部屋を新しい形にする。
+
+- **別の部屋へ引っ越してよいなら**、更新で丸ごと入った部屋を選んでもらい、`pick_room.py` に渡す（`SETUP.md` の 3）。大きさは道具が合わせる
+- **同じ部屋のままなら**、キットの部屋を新しくする。先にユーザーに伝える: 見た目も新しい形になる（布団、踏み台、ドアの幅、本棚の位置）。同じ見本の部屋から作った部屋に住む子は、全員小さくなる。小さくしたくないと言われたら（版21・22 の部屋）、家具は選ばず、部屋も体も今のままにする
+  1. `app/packs/rooms/` を丸ごと控え（写す部屋を継ぐ部屋が全部入るように。前に住んでいた部屋も）、新しいキットの `app/packs/rooms/<部屋>/` と `assets/studio/rooms/` の同じ部屋を、同じ場所へ写す。`diorama` `attic` `glass` は、どれか 1 つを写すなら 3 つとも写す（`attic` と `glass` は `diorama` を継ぐ。片方だけだと開かなくなる部屋が出る。だれも住んでいなくても写す）
+  2. 写した部屋を継ぐ部屋のうち、`room.glb` があるもの（家具を替えてある。写した見本の部屋そのものは除く）を**全部**作り直す。ほかの子の部屋も、前に住んでいた部屋も。`light/light.json` の `furniture` で置いてある物を控えてから、`pack.json` の `glb` `light` `touch` を消し、`room.glb` と `light/` を外して、控えた物を `furnish.py` に渡す（色と絵は残る）。渡すのは子の id ではなく**部屋のフォルダーの名前**（例: `python3 scripts/furnish.py duck-diorama chair=wood hobby=globe`）。残すと、住んでいる部屋は `check_behavior.mjs` が `wrong` で名前を言い、前に住んでいた部屋は戻ったときに `size` の行と家具の断りで分かる。`extends` の無い部屋（`start_instance.py --room` で作った物）には、この手順を使わない。形を消すと部屋が無くなる。寝る布団を焼き直さないと小さくできない（`bedding.py` の `SLEEPER` の `scale` と、`pack.json` の `bedFor`）
+  3. 写した部屋と、それを継ぐ部屋に住む子は全員、`app/instances/<id>.json` の `characterScale` を部屋の `bedFor` の値にする（`node scripts/check_behavior.mjs <id>` が、合わない子を `note` で知らせる）
+  4. 昼の部屋と、寝ている姿を撮って確かめる
 
 ## 歩く道
 

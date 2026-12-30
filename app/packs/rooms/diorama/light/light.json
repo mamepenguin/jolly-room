@@ -4,95 +4,95 @@
    "file": "sky.webp",
    "scale": 1.15,
    "mean": [
-    0.31477,
-    0.28948,
-    0.27048
+    0.31458,
+    0.28897,
+    0.26978
    ]
   },
   "morning": {
    "file": "morning.webp",
    "scale": 1.15112,
    "mean": [
-    0.11447,
+    0.11458,
     0.10695,
-    0.1009
+    0.10079
    ],
    "sun": "morning_sun.webp"
   },
   "forenoon": {
    "file": "forenoon.webp",
-   "scale": 1.13091,
+   "scale": 1.13259,
    "mean": [
-    0.14828,
-    0.13654,
-    0.12743
+    0.14897,
+    0.13699,
+    0.12774
    ],
    "sun": "forenoon_sun.webp"
   },
   "noon": {
    "file": "noon.webp",
-   "scale": 1.1938,
+   "scale": 1.19492,
    "mean": [
-    0.19707,
-    0.17749,
-    0.16435
+    0.1981,
+    0.17826,
+    0.16496
    ],
    "sun": "noon_sun.webp"
   },
   "afternoon": {
    "file": "afternoon.webp",
-   "scale": 1.25557,
+   "scale": 1.25669,
    "mean": [
-    0.25961,
-    0.23203,
-    0.21215
+    0.25896,
+    0.23121,
+    0.21123
    ],
    "sun": "afternoon_sun.webp"
   },
   "evening": {
    "file": "evening.webp",
-   "scale": 1.33643,
+   "scale": 1.33755,
    "mean": [
-    0.21987,
-    0.19747,
-    0.17982
+    0.21868,
+    0.1961,
+    0.17835
    ],
    "sun": "evening_sun.webp"
   },
   "lamps": {
    "file": "lamps.webp",
-   "scale": 3.32422,
+   "scale": 3.32546,
    "mean": [
-    0.05235,
-    0.04464,
-    0.03653
+    0.05215,
+    0.0445,
+    0.03643
    ]
   },
   "soft": {
    "file": "soft.webp",
-   "scale": 0.68618,
+   "scale": 0.66541,
    "mean": [
-    0.07451,
-    0.0661,
-    0.06099
+    0.07447,
+    0.06594,
+    0.06072
    ]
   },
   "fairy": {
    "file": "fairy.webp",
-   "scale": 1.15337,
+   "scale": 1.15562,
    "mean": [
-    0.05143,
-    0.03846,
-    0.02679
+    0.05102,
+    0.03814,
+    0.02659
    ]
   },
   "monitor": {
    "file": "monitor.webp",
-   "scale": 1.36562,
+   "scale": 1.37012,
    "mean": [
-    0.01878,
-    0.01783,
-    0.01713
+    0.01867,
+    0.01772,
+    0.01702
    ]
   }
  },

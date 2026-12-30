@@ -421,7 +421,7 @@ const bringing = () => director?.errand === 'bring';
 function spotOf(act) {
   if (!standing(act)) return { point: placePoint(act.place), yaw: new THREE.Euler().setFromQuaternion(placeAnchor(act.place).getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y };
   const [x, z] = RP.walk.stand[act.place];
-  return { point: new THREE.Vector3(x, RP.walk.floorY, z), yaw: THREE.MathUtils.degToRad(RP.walk.face?.[act.place] ?? 0) };
+  return { point: new THREE.Vector3(x, RP.walk.floorY + (RP.walk.up?.[act.place] ?? 0), z), yaw: THREE.MathUtils.degToRad(RP.walk.face?.[act.place] ?? 0) };
 }
 
 function overviewBox() {
@@ -937,7 +937,7 @@ function characterView(boxCorners, azRel, el) {
   const yaw = entering ? entering.yaw + Math.PI : bringing()
     ? new THREE.Euler().setFromQuaternion(characterGroup.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y
     : spotOf(errandSpot() ?? liveActNow()).yaw;
-  const placed = entering ? new THREE.Matrix4().makeRotationY(yaw).scale(characterGroup.scale).setPosition(entering.point.x, characterGroup.position.y, room.door.opening.z) : characterGroup.matrixWorld;
+  const placed = entering ? new THREE.Matrix4().makeRotationY(yaw).scale(characterGroup.scale).setPosition(director.sill[0], characterGroup.position.y, director.sill[1]) : characterGroup.matrixWorld;
   const pts = [];
   for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) {
     pts.push(new THREE.Vector3(boxCorners[x][0], boxCorners[y][1], boxCorners[z][2]).applyMatrix4(placed));
@@ -1349,7 +1349,7 @@ Promise.all([
       },
     },
   });
-  const packs = { room: RP, character: CP, behavior: BP };
+  const packs = { instance: I, room: RP, character: CP, behavior: BP };
   const hand = canCarry(BP, RP) ? BP.outings.carry.slot : canDeliver(BP, RP) ? BP.parcels.carry.slot : null;
   shelf = room.keepsakes ? makeShelf({ packs, held: hand, room, urlOf: (photo) => packFile(MP, photo) }) : null;
   walks = BP.outings ? makeWalks({

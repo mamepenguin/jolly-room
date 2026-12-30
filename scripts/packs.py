@@ -6,6 +6,7 @@ import os
 import sys
 
 WIDTH = 150
+BODY = 0.95   # the size of body for the quilt of a room that says no "bedFor", and of an instance that says no "characterScale"
 
 # How a pack is laid on the pack it extends; app/js/core/overlay.js does the same and says what each sign means.
 BY_ID = ('activities', 'activities.ways', 'interactions.character', 'interactions.targets.*', 'reactions.character', 'reactions.targets.*', 'memories', 'keepsakes', 'people', 'outings.places', 'outings.places.finds', 'birds.kinds')
@@ -174,6 +175,20 @@ def read(path):
     if low:
         return lay(read(os.path.normpath(os.path.join(os.path.dirname(path), low))), own)
     return resolve(own)
+
+
+def quilt(path):
+    """(the size of body the night's quilt of a room lies over, the folder of the room where that quilt is one an earlier kit left
+    behind, else None). The quilt is in the shape of the room, so the "bedFor" is that of the nearest pack with a "glb" of its own:
+    one that such a pack does not say itself is not of its quilt."""
+    with open(path, encoding='utf-8') as f:
+        own = json.load(f)
+    below = os.path.normpath(os.path.join(os.path.dirname(path), own['extends'])) if 'extends' in own else None
+    if below and 'glb' not in own:
+        return quilt(below)
+    size = own.get('bedFor', BODY)
+    left = below is not None and 'bedFor' not in own and quilt(below)[0] != BODY
+    return size, os.path.basename(os.path.dirname(os.path.abspath(path))) if left else None
 
 
 def made_of(path):

@@ -3,6 +3,7 @@
 import { overlay, presetUnder, resolve, shapeFiles } from './overlay.js';
 import { fitPreset } from './preset.js';
 import { checkPeople, fillPeople } from './people.js';
+import { BODY, fitBehavior, fitReach, fitRoom } from './size.js';
 
 const INSTANCE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -33,7 +34,8 @@ async function getPack(url) {
 /**
  * @param {string} name  instances/<name>.json
  * @returns {Promise<{instance: object, character: object, room: object, behavior: object, memory?: object}>}
- *   each pack carries `url`, the address its own relative paths resolve against
+ *   each pack carries `url`, the address its own relative paths resolve against; the room, the character's reaches
+ *   and the behaviour's lengths are those for the instance's characterScale (size.js)
  */
 export async function loadConfig(name) {
   if (!name) throw new Error('no instance: set <meta name="muse-instance"> or ?instance=');
@@ -50,7 +52,11 @@ export async function loadConfig(name) {
   const cfg = Object.fromEntries(kinds.map((k, i) => [k, packs[i]]));
   if (cfg.memory) checkPeople(cfg.memory);
   // only now that the packs are laid: "lines-" takes a line out by its words as they are written
-  const { packs: named, unknown } = fillPeople({ instance, ...cfg, behavior: fitPreset(cfg).behavior });
+  // the room and the reaches first: what a preset leaves out is judged by where they are. Its moves last: fitPreset
+  // tells what is the preset's own by its values
+  const scale = instance.characterScale ?? BODY;
+  const sized = { ...cfg, room: fitRoom(cfg.room, scale), character: { ...cfg.character, ...(cfg.character.reach ? { reach: fitReach(cfg.character.reach, scale) } : {}) } };
+  const { packs: named, unknown } = fillPeople({ instance, ...sized, behavior: fitBehavior(fitPreset(sized).behavior, scale) });
   if (unknown.length) throw new Error(unknown.join('\n'));
   return named;
 }

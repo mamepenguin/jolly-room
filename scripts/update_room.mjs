@@ -91,12 +91,24 @@ const lived = new Set([
   ...walk('app/packs/rooms').filter((n) => n.endsWith('/pack.json') && !samples.has(roomOf(n))).flatMap((n) => downFrom(n, json(n).extends)),
 ]);
 // the state of the rooms that were brought whole is in no release: the project's own list keeps it
-const whole = Object.fromEntries(Object.keys(known).filter(roomOf).map((n) => [n, [...new Set([...known[n], ...(before[n] ?? [])])]])), stay = [];
+const whole = Object.fromEntries(Object.keys({ ...before, ...known }).filter(roomOf).map((n) => [n, [...new Set([...(known[n] ?? []), ...(before[n] ?? [])])]])), stay = [];
+/** The folders of the rooms of the kit that one of them lies on. */
+const below = (n) => { const { extends: from } = JSON.parse(read(KIT, n)); if (!from) return []; const b = path.posix.join(path.posix.dirname(n), from); return [`${path.posix.dirname(b)}/`, ...below(b)]; };
 for (const r of samples) {
   const has = walk(ROOMS + r), files = Object.keys(known).filter((n) => roomOf(n) === r && read(KIT, n));
   if (!files.includes(`${ROOMS}${r}/room.glb`)) continue;
-  const swaps = [...new Set([...files, ...has])].map((n) => {
-    const was = read(TO, n), raw = read(KIT, n);
+  // a flattened pack names files as if they lay beside it: those that only a room below has come in with it
+  const pack = `${ROOMS}${r}/pack.json`, borrowed = new Map();
+  if (!read(TO, pack)?.equals(read(KIT, pack))) {
+    for (const low of below(pack)) {
+      for (const n of Object.keys(known).filter((f) => f.startsWith(low) && !f.endsWith('/pack.json') && read(KIT, f))) {
+        const to = `${ROOMS}${r}/${n.slice(low.length)}`;
+        if (!files.includes(to) && !borrowed.has(to)) borrowed.set(to, n);
+      }
+    }
+  }
+  const swaps = [...new Set([...files, ...borrowed.keys(), ...has])].map((n) => {
+    const was = read(TO, n), raw = read(KIT, borrowed.get(n) ?? n);
     if (!raw || was?.equals(raw) || !n.endsWith('/pack.json') || !JSON.parse(raw).extends) return { n, was, next: raw };
     // the room below it may stay as it was in an earlier kit: this one comes with all it takes from there
     return { n, was, next: Buffer.from(`${text(laid(n, (f) => read(KIT, f)))}\n`) };
@@ -104,7 +116,7 @@ for (const r of samples) {
   if (!swaps.length) continue;
   if (has.length && (lived.has(r) || !has.every(ofKit))) { stay.push(r); continue; }
   plan.push(...swaps);
-  for (const { n, next } of swaps) if (next && !whole[n].includes(hash(next))) whole[n] = [...whole[n], hash(next)];
+  for (const { n, next } of swaps) if (next && !whole[n]?.includes(hash(next))) whole[n] = [...(whole[n] ?? []), hash(next)];
 }
 const days = [], untold = [], after = (n) => plan.find((p) => p.n === n)?.next ?? read(TO, n);
 for (const n of walk('app/packs/behaviors').filter((f) => f.endsWith('/pack.json') && !known[f])) {

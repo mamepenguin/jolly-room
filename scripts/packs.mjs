@@ -15,6 +15,14 @@ export function readPack(file) {
   return presetUnder(base, own, { ...overlay({ ...base, ...Object.fromEntries(files) }, own), ...shapeFiles(base, own, find) });
 }
 
+/** packs.quilt() of scripts/packs.py: { size, left } of the night's quilt of the room of a pack.json. */
+export function quiltOf(file) {
+  const own = JSON.parse(fs.readFileSync(file, 'utf8')), below = own.extends && path.resolve(path.dirname(file), own.extends);
+  if (below && !own.glb) return quiltOf(below);
+  const left = Boolean(below) && own.bedFor === undefined && quiltOf(below).size !== 0.95;
+  return { size: own.bedFor ?? 0.95, left: left ? path.basename(path.dirname(path.resolve(file))) : null };
+}
+
 /** The instances of APP that use the pack: [{ name, instance }]. kind: character, room, behavior or memory. */
 export function usersOf(app, kind, file) {
   const dir = path.join(app, 'instances'), users = [];

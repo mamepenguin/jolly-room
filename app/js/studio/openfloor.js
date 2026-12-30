@@ -2,12 +2,18 @@
 // camera. A room somebody has made anew says nothing of its bare floor, so it is laid out once as a grid of
 // what stands how high, and the grid is asked: rays through every shape of a room take seconds.
 import * as THREE from 'three';
+import { PARCEL } from './parcel.js';
 
 const CELL = 0.03, LOW = 0.035, HIGH = 0.95;   // m: a square of the grid; a rug is lower than LOW, and what is over HIGH is overhead
-const CARRIED = 0.42;                          // m: what is held in both arms goes over anything lower
+const CARRIED = 0.42;                          // m: what a size.js BODY holds in both arms goes over anything lower
 const REACH = 6;                               // m from the middle of the room
 
-export function surveyFloor(root, floorY) {
+/**
+ * @param body  times size.js BODY: the arms are as much lower, the box in them as deep under them as ever
+ * @param beside  what stands on the floor and is no part of the room
+ */
+export function surveyFloor(root, floorY, body = 1, beside = []) {
+  const carried = CARRIED - (1 - body) * (CARRIED + PARCEL.h / 2);
   const n = Math.ceil(2 * REACH / CELL), taken = new Uint8Array(n * n), high = new Uint8Array(n * n), ground = new Uint8Array(n * n), top = new Float32Array(n * n);
   const cell = (v) => Math.min(n - 1, Math.max(0, Math.floor((v + REACH) / CELL))), mid = (i) => (i + 0.5) * CELL - REACH;
   const mark = (x0, x1, y0, y1, z0, z1) => {
@@ -15,7 +21,7 @@ export function surveyFloor(root, floorY) {
     if (up < LOW) return;
     for (let i = cell(x0); i <= cell(x1); i++) for (let k = i * n + cell(z0), end = i * n + cell(z1); k <= end; k++) {
       if (up > top[k]) top[k] = up;
-      if (stands) { taken[k] = 1; if (up > CARRIED) high[k] = 1; }
+      if (stands) { taken[k] = 1; if (up > carried) high[k] = 1; }
     }
   };
   const pave = (ax, az, bx, bz, cx, cz) => {
@@ -26,9 +32,10 @@ export function surveyFloor(root, floorY) {
       if (s.every((v) => v >= 0) || s.every((v) => v <= 0)) ground[i * n + k] = 1;
     }
   };
-  root.updateMatrixWorld(true);
+  const things = [root, ...beside];
+  things.forEach((o) => o.updateMatrixWorld(true));
   const box = new THREE.Box3(), m = new THREE.Matrix4(), v = new THREE.Vector3();
-  root.traverseVisible((o) => {
+  const lay = (o) => {
     if (!o.isMesh || o.material?.visible === false) return;
     o.geometry.boundingBox ?? o.geometry.computeBoundingBox();
     if (o.isInstancedMesh) {
@@ -48,7 +55,8 @@ export function surveyFloor(root, floorY) {
       if (y1 - floorY >= LOW) mark(Math.min(at[a], at[b], at[c]), Math.max(at[a], at[b], at[c]), y0, y1, Math.min(at[a + 2], at[b + 2], at[c + 2]), Math.max(at[a + 2], at[b + 2], at[c + 2]));
       else if (y0 - floorY > -LOW) pave(at[a], at[a + 2], at[b], at[b + 2], at[c], at[c + 2]);
     }
-  });
+  };
+  things.forEach((o) => o.traverseVisible(lay));
   /** Nothing stands within r m of a point. */
   const bare = ([x, z], r) => {
     for (let i = cell(x - r); i <= cell(x + r); i++) for (let k = cell(z - r); k <= cell(z + r); k++) {

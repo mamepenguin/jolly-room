@@ -7,13 +7,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { unknownKeys } from './behavior_keys.mjs';
-import { readPack, slipsInShapes } from './packs.mjs';
+import { quiltOf, readPack, slipsInShapes } from './packs.mjs';
 
 const core = (name) => import(`../app/js/core/${name}.js`);
 const [{ checkMotion }, { checkProps, propChannels }, { channelsOf, checkBends }, { checkContracts }, { checkDay, makeLife }, { resolveRoles }, { checkInteractions }, { checkAutonomy }, { checkMoodConfig },
-  { aboutNotes, checkMemories, checkRecall }, { checkKeepsakeItems }, { checkPeople, fillPeople }, { checkClimate, makeWeather }, { overlay, rule }, { checkMeal }, { ownShapes, makeShape }, { ShaderMaterial }, { fitPreset }, { checkOutings, canCarry }, { shelfHasPlace }, { checkBirds }, { checkParcels, missingMoves }] = await Promise.all([
+  { aboutNotes, checkMemories, checkRecall }, { checkKeepsakeItems }, { checkPeople, fillPeople }, { checkClimate, makeWeather }, { overlay, rule }, { checkMeal }, { ownShapes, makeShape }, { ShaderMaterial }, { fitPreset }, { checkOutings, canCarry }, { shelfHasPlace }, { checkBirds }, { checkParcels, missingMoves }, { BODY, fitBehavior, fitReach, fitRoom }] = await Promise.all([
   core('director'), core('props'), core('channels'), core('contracts'), core('life'), core('roles'), core('actions'), core('autonomy'), core('mood'),
-  core('memory'), core('keepsake'), core('people'), core('weather'), core('overlay'), import('../app/js/studio/check.js'), import('../app/js/studio/props.js'), import('three'), core('preset'), core('outing'), core('bringing'), core('birds'), core('parcel')]);
+  core('memory'), core('keepsake'), core('people'), core('weather'), core('overlay'), import('../app/js/studio/check.js'), import('../app/js/studio/props.js'), import('three'), core('preset'), core('outing'), core('bringing'), core('birds'), core('parcel'), core('size')]);
 
 const APP = path.resolve(import.meta.dirname, '../app'), [name] = process.argv.slice(2);
 if (!name) { console.error('usage: node scripts/check_behavior.mjs INSTANCE'); process.exit(2); }
@@ -78,14 +78,22 @@ for (const [i, { file: f, own }] of chain.entries()) {
 
 // a thing of the packs below that this pack has no use for any more does no harm; what is looked at for slips is its own writing
 const kitAt = chain.findIndex(({ own }) => own.preset), written = kitAt > 0 ? chain.slice(0, kitAt) : kitAt === 0 || chain.length === 1 ? chain : chain.slice(0, -1);
-const [laid, C, room, memory] = ['behavior', 'character', 'room', 'memory'].map((kind) => (I.packs[kind] ? attempt(() => readPack(packAt(kind))) : null));
-if (!laid || !C || !room) finish();
-const { behavior: fitted, left } = attempt(() => fitPreset({ behavior: laid, character: C, room })) ?? {};
-if (!fitted) finish();
+const [laid, character, writtenRoom, memory] = ['behavior', 'character', 'room', 'memory'].map((kind) => (I.packs[kind] ? attempt(() => readPack(packAt(kind))) : null));
+if (!laid || !character || !writtenRoom) finish();
+// sized for the body as config.js does it, in that order; what cannot be sized is looked at as it is written
+const scale = I.characterScale ?? BODY;
+const room = attempt(() => fitRoom(writtenRoom, scale)) ?? writtenRoom;
+const C = character.reach ? { ...character, reach: attempt(() => fitReach(character.reach, scale)) ?? character.reach } : character;
+const { behavior: preset, left } = attempt(() => fitPreset({ behavior: laid, character: C, room })) ?? {};
+if (!preset) finish();
+const fitted = attempt(() => fitBehavior(preset, scale)) ?? preset;
 if (memory) attempt(() => checkPeople(memory));
 const { packs: { instance: named, room: R, behavior: B, memory: M }, unknown, unspoken } = fillPeople({ instance: I, room, behavior: fitted, memory });
 wrong.push(...unknown);
 notes.push(...unspoken);
+const { size: quilt, left: behind } = quiltOf(packAt('room'));
+if (behind) wrong.push(`app/packs/rooms/${behind} still has the quilt of an earlier kit, under a room that is now for a smaller body: a room of the kit is copied from the new kit (step 1), one of your own is rebuilt (step 2); see 前の版の部屋で暮らす子を小さくする in .claude/skills/new-room/references/room.md`);
+if (!behind && scale !== quilt && Object.values(R.roles?.places ?? {}).some((p) => p?.lie?.includes('sleep'))) notes.push(`characterScale ${scale} is not the ${quilt} that the quilt of room pack ${R.id} is made for: asleep, the body and the quilt will not fit`);
 // the kit's day speaks of all the furniture there is to choose from, of which a room has a part, and of the tree that rooms of version 21 and before have
 const shops = path.join(APP, 'packs/furniture'), choice = new Set(['tree', ...(fs.existsSync(shops) ? fs.readdirSync(shops) : []).flatMap((r) => {
   const index = path.join(shops, r, 'index.json');

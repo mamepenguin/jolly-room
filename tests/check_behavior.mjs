@@ -19,7 +19,7 @@ const check = (name, ok, detail) => { results.push(ok); console.log(ok ? 'PASS' 
 
 // a room of one's own: jolly's, with a day that says only this
 const EVERYDAY = path.join(ROOT, 'app/packs/behaviors/everyday/pack.json');
-async function own(day, shapes, kit, memory, room) {
+async function own(day, shapes, kit, memory, room, instance) {
   const dir = fs.mkdtempSync(path.join(top, 'day-')), I = JSON.parse(fs.readFileSync(path.join(ROOT, 'app/instances/jolly.json'), 'utf8'));
   const packs = Object.fromEntries(Object.entries(I.packs).map(([k, v]) => [k, path.relative(dir, path.resolve(ROOT, 'app/instances', v))]));
   fs.writeFileSync(path.join(dir, 'pack.json'), JSON.stringify({ id: 'my-day', extends: kit ? 'kit.json' : path.relative(dir, EVERYDAY), ...day }));
@@ -38,9 +38,10 @@ async function own(day, shapes, kit, memory, room) {
     fs.writeFileSync(path.join(dir, 'memory.json'), JSON.stringify({ id: 'my-diary', memories: [], ...memory }));
     packs.memory = 'memory.json';
   }
-  fs.writeFileSync(path.join(dir, 'mine.json'), JSON.stringify({ ...I, packs: { ...packs, behavior: 'pack.json' } }));
+  fs.writeFileSync(path.join(dir, 'mine.json'), JSON.stringify({ ...I, ...instance, packs: { ...packs, behavior: 'pack.json' } }));
   return run([path.join(dir, 'mine.json')]);
 }
+const SHAPE = path.join(ROOT, 'app/packs/rooms/diorama/room.glb');
 const CAN = `export const shapes = { can(P, { THREE, mesh, turned, material }) { const g = new THREE.Group(); g.add(mesh(turned([[0.0001, 0], [0.07, 0], [0.07, 0.1]]), material(P.body), 'Can')); return { object: g }; } };`;
 const WAY = { id: 'my-orbGaze', label: '水晶玉をのぞく', pose: 'stand', at: ['gaze'], motion: { loop: 'gazeOut' } };
 const good = {
@@ -233,6 +234,15 @@ const jobs = [
     'a picture drawn in the code': CAN.replace('material(P.body)', 'new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(face) })').replace('export', "const face = document.createElement('canvas'); face.width = 64; const c = face.getContext('2d'); c.fillRect(0, 0, c.measureText('a').width, 9); c.fill(new Path2D('M0 0h9v9z'));\nexport"),
   }).map(([n, code]) => async () => { const r = await own({}, { code }); check(`passes, with nothing to say: ${n}`, !r.failed && !/^note/m.test(r.text), r.text); }),
   ...Object.entries(made).map(([n, [shapes, ...words]]) => async () => { const r = await own({}, shapes); check(`named: ${n}`, r.failed && words.every((w) => r.text.includes(w)) && !/^\s+at .*\(/m.test(r.text), r.text); }),
+  async () => { const r = await own({}, null, null, null, { walk: { about: { nowhere: [0.5, 0.5] } } }, { characterScale: 0.65 }); check('named: a place to fit a small body to that nobody can stand at', r.failed && r.text.includes('walk.about.nowhere needs walk.stand') && !/^\s+at .*\(/m.test(r.text), r.text); },
+  async () => { const r = await own({}, null, null, null, { walk: { step: null } }, { characterScale: 0.65 }); check('named: a stool with no step for a small body to stand on', r.failed && r.text.includes('needs walk.about and walk.step'), r.text); },
+  async () => { const r = await own({}, null, null, null, {}, { characterScale: 0.95 }); check('noted: a body the quilt of the room is not made for', !r.failed && /^note: characterScale 0\.95 .*0\.65/m.test(r.text), r.text); },
+  async () => { const r = await own({}, null, null, null, { glb: SHAPE, bedFor: 0.95 }, { characterScale: 0.95 }); check('passes, with nothing to say: a body the quilt is made for', !r.failed && !/^note/m.test(r.text), r.text); },
+  async () => { const r = await own({}, null, null, null, { glb: SHAPE, bedFor: 0.95 }, { characterScale: 0.65 }); check('noted: a small body over a quilt for 0.95', !r.failed && /^note: characterScale 0\.65 .*0\.95/m.test(r.text), r.text); },
+  async () => { const r = await own({}, null, null, null, { bedFor: 0.95 }, { characterScale: 0.95 }); check('noted: a "bedFor" of a room without a shape of its own is not its quilt', !r.failed && /^note: characterScale 0\.95 .*0\.65/m.test(r.text), r.text); },
+  async () => { const r = await own({}, null, null, null, { glb: SHAPE }, { characterScale: 0.95 }); check('named: the quilt of an earlier kit under a room for a small body, with its folder and what to do', r.failed && /^wrong: app\/packs\/rooms\/day-\w+ still has the quilt .*step 1.*step 2/m.test(r.text) && !/^note: characterScale/m.test(r.text), r.text); },
+  async () => { const r = await own({}, null, null, null, {}, { characterScale: undefined }); check('noted: an instance that says no characterScale is 0.95', !r.failed && /^note: characterScale 0\.95 .*0\.65/m.test(r.text), r.text); },
+  async () => { const r = await own({}, null, null, null, { roles: { places: { bed: { lie: null } } } }, { characterScale: 0.95 }); check('no word of the quilt where nobody sleeps', !/^note: characterScale/m.test(r.text), r.text); },
   ...(names.length ? names : KIT).map((n) => async () => { const r = await run([n]); check(`${n} passes`, !r.failed, r.text); }),
   ...Object.entries(good).map(([n, day]) => async () => { const r = await own(day); check(`passes, with nothing to say: ${n}`, !r.failed && !/^note/m.test(r.text), r.text); }),
   ...Object.entries(slips).map(([n, [day, ...words]]) => async () => { const r = await own(day); check(`named: ${n}`, r.failed && words.every((w) => r.text.includes(w)) && !/^\s+at .*\(/m.test(r.text), r.text); }),

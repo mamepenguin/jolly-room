@@ -51,7 +51,7 @@ export function standFor({ walk, reaches, hand, point: [x, y, z], yaw, tolerance
   const [place, at] = near;
   const list = Object.values(reaches).filter((r) => r.hand[hand]).sort((a, b) => a.hand[hand][1] - b.hand[hand][1]);
   // between the two reaches the height lies between, the arm and the hand in proportion
-  const up = y - walk.floorY;
+  const up = y - walk.floorY - (walk.up?.[place] ?? 0);
   const above = list.findIndex((r) => r.hand[hand][1] >= up);
   const hi = list[above < 0 ? list.length - 1 : above], lo = list[above <= 0 ? (above < 0 ? list.length - 1 : 0) : above - 1];
   const span = hi.hand[hand][1] - lo.hand[hand][1], s = span > 0 ? Math.min(1, Math.max(0, (up - lo.hand[hand][1]) / span)) : 0;

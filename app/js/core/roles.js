@@ -32,7 +32,7 @@
 //   props: { prop: { can: [word], near: [place] } }   a prop of "props", and where a hand reaches it
 //   a room prop put by a place (props.<prop>.on: { place, kind, offset }) is near that place only
 // character pack:
-//   reach: { tolerance: m, arms: { R: part, L: part }, seat | lie | stand: { name: { lift, out, pitch,
+//   reach: { tolerance: m, scale?: the characterScale the hands were measured at (0.95), arms: { R: part, L: part }, seat | lie | stand: { name: { lift, out, pitch,
 //           yaw, hand: { R, L, both: [right, up, forward] } } } }   the character's reaches: the arm
 //           part (rig.parts, with axes lift and out) of the slot's hand, both for "both", at lift and out,
 //           the body at pitch and yaw, and where the hand gets to then, in the frame of the character
@@ -128,8 +128,9 @@ export function resolveRoles({ behavior: B, room: R, character: C }) {
     const at = `character pack ${C.id}: reach`;
     if (!(CR.tolerance > 0)) fail(`${at}.tolerance is a distance in m`);
     if (!CR.arms) fail(`${at}.arms names the arm part of each hand`);
+    if (CR.scale !== undefined && !(CR.scale > 0)) fail(`${at}.scale is the characterScale the hand points were measured at`);
     for (const [kind, list] of Object.entries(CR)) {
-      if (kind === 'tolerance') continue;
+      if (kind === 'tolerance' || kind === 'scale') continue;
       if (kind === 'arms') {
         for (const h of ['R', 'L']) {
           const axes = C.rig?.parts?.[list[h]]?.axes;
@@ -156,10 +157,12 @@ export function resolveRoles({ behavior: B, room: R, character: C }) {
     if (on.place !== place || on.kind !== kind) return { miss: Infinity };
     const hand = M.props[slot].hand;
     let best = null;
+    // the offset is from the floor, the hand from what is stood on
+    const up = kind === 'stand' ? R.walk?.up?.[place] ?? 0 : 0;
     for (const [name, r] of Object.entries(CR?.[kind] ?? {})) {
       const h = r.hand[hand];
       if (!h) continue;
-      const d = Math.hypot(...h.map((x, i) => x - on.offset[i]));
+      const d = Math.hypot(...h.map((x, i) => x + (i === 1 ? up : 0) - on.offset[i]));
       if (!best || d < best.d) best = { name, d, lift: r.lift, out: r.out, pitch: r.pitch, yaw: r.yaw };
     }
     return best && best.d <= CR.tolerance ? { reach: { name: best.name, lift: best.lift, out: best.out, pitch: best.pitch, yaw: best.yaw } } : { miss: best?.d ?? Infinity };

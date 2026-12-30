@@ -171,7 +171,7 @@ def toes(fig):
 
 | 数 | 何に従うか | 古いままだと | 直し方 |
 |---|---|---|---|
-| `reach.*.hand` | 肩・肘・手の位置、`characterScale` | カップや本の手前で手が止まる、突き抜ける | `node scripts/measure_reach.mjs <URL> <id> --write app/packs/characters/<id>/pack.json` |
+| `reach.*.hand` | 肩・肘・手の位置（大きさ `characterScale` だけを変えた分は、`reach.scale` を見て起動時に合わせる） | カップや本の手前で手が止まる、突き抜ける | `node scripts/measure_reach.mjs <URL> <id> --write app/packs/characters/<id>/pack.json` |
 | `occluders` | 胴の太さ、脚・手の位置 | 床の影の形が違う、影が体からはみ出す | 球 `[節点, x, y, z, 半径]` を体に合わせて書き直す。胴は 3 個で足りる |
 | `face` | `spec` の `face` | 毛が顔に掛かる、頬がずれる | 同じ値にする |
 | `body.closeBox` `bodyBox` | 頭の高さ、耳、体の幅 | 寄りで耳や足が切れる、小さく写る | 体を囲む箱 `[[左, 下, 後ろ], [右, 上, 前]]` |

@@ -3,8 +3,9 @@ Prints every route on which furniture reaches further into the body than tests/w
 
     uv run --with numpy --with pillow --with scipy python3 scripts/room_plan.py ROOM OUT.png [INSTANCE]
 
-The body is that of INSTANCE's character; left out, of the instance with the room's own name, or of jolly. An instance that
-has no room of its own may stand for ROOM: it is judged in the room it lives in.
+The body is that of INSTANCE's character at its "characterScale", in the room as the page fits it to that size; left out, of
+the instance with the room's own name, or of jolly. An instance that has no room of its own may stand for ROOM: it is judged in
+the room it lives in. A stool is in the way like furniture, and a walk to what is stood on one ends at its "walk.step".
 
 x runs right and z down, in metres, as in pack.json: the window wall of the shipped room is on the right, its back wall on top.
 White is open floor. Pink stands there in one season only; it counts all year. Blue circle: stand, as wide as the body. Purple arrow: a seat and the way it faces. Green: hub and routes. Yellow: touch. Red: too near.
@@ -118,6 +119,53 @@ def nodes_of(path):
     nodes_of.anchors = {k: (v.get('translation', [0, 0, 0]), 2 * math.atan2(*(v.get('rotation', [0, 0, 0, 1])[i] for i in (1, 3)))) for k, v in j_nodes.items()}
 
 
+def fitted(P, inst):
+    """The room pack as the page reads it for the size of INST's body: its seats and places to stand moved (js/core/size.js)."""
+    scale = json.load(open(os.path.join(APP, 'instances', f'{inst}.json'), encoding='utf-8')).get('characterScale', 0.95)
+    js = "const { fitRoom } = await import(process.argv[1]); let s = ''; for await (const c of process.stdin) s += c; console.log(JSON.stringify(fitRoom(JSON.parse(s), Number(process.argv[2]))));"
+    size = os.path.abspath(os.path.join(APP, 'js', 'core', 'size.js'))
+    run = subprocess.run(['node', '--input-type=module', '-e', js, size, str(scale)], input=json.dumps(P), capture_output=True, text=True)
+    if run.returncode:
+        raise SystemExit(run.stderr)
+    return json.loads(run.stdout)
+
+
+def stools(P, file):
+    """name, triangles of what is stood on (the props "under" a place), built by the page's own shapes."""
+    under = {k: v for k, v in P.get('props', {}).items() if v.get('under')}
+    if not under:
+        return []
+    root = os.path.abspath(os.path.join(APP, '..'))
+    js = """
+const { pathToFileURL } = await import('node:url');
+const from = (rel) => import(pathToFileURL(`${process.argv[1]}/${rel}`).href);
+await from('scripts/three_in_node.mjs');
+const THREE = await import('three');
+const { readPack } = await from('scripts/packs.mjs');
+const { makeShape, ownShapes } = await from('app/js/studio/props.js');
+const own = await ownShapes(readPack(process.argv[2]), (file) => import(pathToFileURL(file).href));
+let s = ''; for await (const c of process.stdin) s += c;
+const material = () => new THREE.MeshBasicMaterial(), out = [], v = new THREE.Vector3();
+for (const [name, P] of Object.entries(JSON.parse(s))) {
+  const { object } = makeShape(P, material, own, `props.${name}`), tri = [];
+  object.position.set(...P.at);
+  object.rotation.set(...(P.rot ?? [0, 0, 0]).map(THREE.MathUtils.degToRad));
+  object.updateMatrixWorld(true);
+  object.traverse((o) => {
+    if (!o.isMesh) return;
+    const at = o.geometry.attributes.position, index = o.geometry.index;
+    for (let i = 0; i < (index ?? at).count; i++) tri.push(...v.fromBufferAttribute(at, index ? index.getX(i) : i).applyMatrix4(o.matrixWorld).toArray());
+  });
+  out.push([`Prop_${name}`, tri]);
+}
+console.log(JSON.stringify(out));
+"""
+    run = subprocess.run(['node', '--input-type=module', '-e', js, root, os.path.abspath(file)], input=json.dumps(under), capture_output=True, text=True)
+    if run.returncode:
+        raise SystemExit(run.stderr)
+    return [(name, np.array(tri).reshape(-1, 3, 3)) for name, tri in json.loads(run.stdout)]
+
+
 def main(room, out, inst=None):
     who = inst or (room if os.path.exists(os.path.join(APP, 'instances', f'{room}.json')) else 'jolly')
     trunk = trunk_of(who)
@@ -127,10 +175,12 @@ def main(room, out, inst=None):
         if not os.path.exists(inst):
             raise SystemExit(f'{room} is neither a room pack nor an instance')
         file = os.path.normpath(os.path.join(os.path.dirname(inst), json.load(open(inst, encoding='utf-8'))['packs']['room']))
-    P = pack_of(file)
+    P = fitted(pack_of(file), who)
     walls = {n for c in P.get('cutaway', []) for n in c['nodes']}
     season = {n for v in P.get('decorations', {}).values() for n in v.get('show', [])}
     parts = [(n, t) for n, t, shown in nodes_of(os.path.join(P['dir'], P['glb'])) if shown or n in season and t[:, :, 1].min() < 0.1]
+    stepped = stools(P, file)
+    parts += stepped
     W = P['walk']
     frame = [nodes_of.anchors[P['anchors'][k]][0] for k in ('frameMin', 'frameMax')]
     x0, z0 = min(f[0] for f in frame) - 0.4, min(f[2] for f in frame) - 0.4
@@ -138,7 +188,10 @@ def main(room, out, inst=None):
     at = lambda p: ((p[0] - x0) * PX, (p[1] - z0) * PX)
     im = Image.new('RGB', (w, h), (214, 224, 210)); d = ImageDraw.Draw(im)
     # what stands all year, then what stands in one season only: what is passed, what is sat on, each by height
-    solid = [[[Image.new('L', (w, h), 0) for _ in BANDS] for _ in range(2)] for _ in range(2)]
+    masks = lambda: [[[Image.new('L', (w, h), 0) for _ in BANDS] for _ in range(2)] for _ in range(2)]
+    solid = masks()
+    # apart from the furniture: a route may end close to a stool only where it is that stool one gets onto
+    on_stool = {name: masks() for name, _ in stepped}
     seats = []
     for s in P['places'].values():
         s = {'anchor': s} if isinstance(s, str) else s
@@ -157,14 +210,18 @@ def main(room, out, inst=None):
             xy = [at((p[0], p[2])) for p in q]
             d.polygon(xy, fill=(252, 250, 244) if floor else (150, 146, 156) if name in walls else (236, 178, 178) if name in season else (196, 176, 150) if stands else (236, 226, 214))
             for b in np.flatnonzero((BANDS < q[:, 1].max()) & (BANDS + 0.10 > q[:, 1].min())) if stands else ():
-                ImageDraw.Draw(solid[name in season][sat][b]).polygon(xy, fill=255)
+                ImageDraw.Draw(on_stool.get(name, solid)[name in season][sat][b]).polygon(xy, fill=255)
         if not floor and (stands or name in walls) and (hi - lo)[[0, 2]].max() > 0.25:
             labels.append((name, at(((lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2))))
     # how much further off the body's middle ought to be, at every point of the floor
-    short = [np.max([need + SWAY - ndi.distance_transform_edt(np.asarray(s) == 0) / PX for by, most in zip(kind, (BRUSH, SINK))
-                     for s, need in zip(by, room_for(trunk, most)) if need and s.getbbox()] + [np.full((h, w), -9.0)], 0) for kind in solid]
+    def short_of(solid):
+        return [np.max([need + SWAY - ndi.distance_transform_edt(np.asarray(s) == 0) / PX for by, most in zip(kind, (BRUSH, SINK))
+                        for s, need in zip(by, room_for(trunk, most)) if need and s.getbbox()] + [np.full((h, w), -9.0)], 0) for kind in solid]
 
-    def over(p, k):
+    short = short_of(solid)
+    by_stool = {name: short_of(m) for name, m in on_stool.items()}
+
+    def over(p, k, short=short):
         x, y = (int(v) for v in at(p))
         return short[k][min(max(y, 0), h - 1), min(max(x, 0), w - 1)]
 
@@ -177,23 +234,29 @@ def main(room, out, inst=None):
         d.polygon([at((b['at'][0] + u * c + v * s, b['at'][2] - u * s + v * c)) for u, v in ((-X, -Z), (X, -Z), (X, Z), (-X, Z))], outline=(214, 170, 20), width=3)
 
     stand, via, hub = W['stand'], W.get('via', {}), W['hub']
+    # where the walk itself ends: what is stood on a stool is climbed from the step before it
+    end = {n: W['step'][n] if W.get('up', {}).get(n) else p for n, p in stand.items()}
     direct = [tuple(sorted(p)) for p in W.get('direct', [])]
+    mounts = {(n, name) for name, t in stepped for n in W.get('up', {})
+              if math.dist(stand[n], (t.mean((0, 1))[0], t.mean((0, 1))[2])) < (t[:, :, 0].max() - t[:, :, 0].min()) / 2}
     near, legs = {}, set()
     names = [n for n in stand]
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             mid = [] if tuple(sorted((a, b))) in direct else [hub]
-            pts = [stand[a], *via.get(a, [])[::-1], *mid, *via.get(b, []), stand[b]]
+            pts = [end[a], *via.get(a, [])[::-1], *mid, *via.get(b, []), end[b]]
             for p, q in zip(pts, pts[1:]):
                 legs.add((tuple(p), tuple(q)))
             run = np.concatenate([np.linspace(p, q, max(2, int(math.dist(p, q) / 0.04))) for p, q in zip(pts, pts[1:])])
             # one stands close to what one uses: the ends of a route may be near it
-            mids = [p for p in run if math.dist(p, stand[a]) > 0.35 and math.dist(p, stand[b]) > 0.35]
-            if mids:
-                for k in (0, 1):
-                    worst = max(mids, key=lambda p: over(p, k))
-                    if over(worst, k) > 0:
-                        near[f'{a} - {b}', k] = (worst, over(worst, k))
+            clear = lambda p, ends: all(math.dist(p, end[n]) > 0.35 for n in ends)
+            checked = [(short, [p for p in run if clear(p, (a, b))])]
+            checked += [(m, [p for p in run if clear(p, [n for n in (a, b) if (n, name) in mounts])]) for name, m in by_stool.items()]
+            for k in (0, 1):
+                found = [(over(p, k, m), p) for m, mids in checked for p in mids]
+                g, worst = max(found, key=lambda q: q[0], default=(0, None))
+                if g > 0:
+                    near[f'{a} - {b}', k] = (worst, g)
     for p, q in legs:
         d.line([at(p), at(q)], fill=(86, 160, 96), width=2)
     X, Y = at(hub); d.ellipse([X - 9, Y - 9, X + 9, Y + 9], fill=(40, 130, 60)); d.text((X + 11, Y - 5), 'hub', fill=(20, 90, 40), font_size=15)
@@ -219,8 +282,8 @@ def main(room, out, inst=None):
     im.save(out)
     for (route, k), (p, g) in sorted(near.items(), key=lambda q: -q[1][1]):
         print(f'{g:.2f} m too near {nearest(p, k)}: {route} at [{p[0]:.2f}, {p[1]:.2f}]' + (', which stands there in one season only' if k else ''))
-    for n, p in stand.items():
-        if any(np.asarray(s)[int(at(p)[1]), int(at(p)[0])] for kind in solid for by in kind for s in by):
+    for n, p in end.items():
+        if any(np.asarray(s)[int(at(p)[1]), int(at(p)[0])] for m in (solid, *on_stool.values()) for kind in m for by in kind for s in by):
             print(f'inside furniture: stand.{n} {p}')
     year = sum(not k for _, k in near)
     print(f'{out}: {len(stand)} stands, {year} routes too near for {who}, {2 * trunk[0]:.2f} m wide, and {len(near) - year} too near to what stands there in one season only')

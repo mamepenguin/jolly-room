@@ -17,6 +17,7 @@ import { makeFind } from './finds.js';
 import { keptLine } from './keep.js';
 import { makePhotos, makeKeepsakes, makeHeldCard } from './cards.js';
 import { makeParcel } from './parcel.js';
+import { pulledAt } from '../core/size.js';
 import { surveyFloor } from './openfloor.js';
 import { makeClockFace, makeCalendarPage } from './dials.js';
 import { checkGround, checkMeal, checkRoom } from './check.js';
@@ -86,6 +87,7 @@ function piecesNear(root, spots, floorY, wanted) {
 
 // the page opens without its light after this long: the light goes on being asked for
 const LIGHT_MS = 20000;
+const EDGE = 0.005;   // m: a thing drawn towards a seat stays this far in from the edges of what it lies on
 
 /** What the device can carry: a phone or tablet draws the same picture with fewer hairs and textures of half the size, and no more pixels than its battery is worth; a tablet's larger screen would show the lack, so it may draw more.
  * pile: the most layers of fur, before `hairs` takes its part;
@@ -190,6 +192,11 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     }
     places[place] = o;
   }
+  // turning parts of a chair that rise with their seat (size.js)
+  for (const { node, lift } of Object.values(pack.swivel ?? {})) {
+    const o = lift && root.getObjectByName(node);
+    if (o) o.position.y += lift;
+  }
   root.updateMatrixWorld(true);
 
   function frameOf(place, kind) {
@@ -202,6 +209,18 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
     if (!o) throw new Error(`room pack ${pack.id}: seat place ${place} is not in places`);
     const z = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld);
     return { origin: o.getWorldPosition(new THREE.Vector3()).toArray(), yawDeg: THREE.MathUtils.radToDeg(Math.atan2(z.x, z.z)) };
+  }
+
+  for (const [name, pull] of Object.entries(pack.pulls ?? {})) {
+    const o = root.getObjectByName(name), on = root.getObjectByName(pull.on);
+    if (!o || !on) throw new Error(`room pack ${pack.id}: places.${pull.place}.before names a missing node, ${o ? pull.on : name}`);
+    // the model's nodes need not have their origin where the thing is
+    const box = new THREE.Box3().setFromObject(o), under = new THREE.Box3().setFromObject(on), at = box.getCenter(new THREE.Vector3());
+    const by = new THREE.Vector3(...pulledAt(at.toArray(), frameOf(pull.place, 'seat'), pull)).sub(at);
+    for (const k of ['x', 'z']) by[k] = THREE.MathUtils.clamp(by[k], under.min[k] - box.min[k] + EDGE, under.max[k] - box.max[k] - EDGE);
+    const from = o.getWorldPosition(new THREE.Vector3());
+    o.position.copy(o.parent.worldToLocal(from.add(by)));
+    o.updateMatrixWorld(true);
   }
 
   const door = makeDoor(root, lib);
@@ -526,7 +545,8 @@ export async function loadRoom({ scene, camera, renderer, pack, loadGLB, file, w
   const card = (item) => unplaced(makeHeldCard(pack, lib, item));
 
   /** What is on the floor now, to find room on it: openfloor.js. */
-  const floorNow = () => surveyFloor(root, pack.walk.floorY);
+  const floorNow = (body) => surveyFloor(root, pack.walk.floorY, body,
+    Object.entries(pack.props ?? {}).filter(([, p]) => p.under).map(([name]) => props[name].object));
 
   /**
    * Where a find put in place of a shelf card rests: a card is thin and may stand clear of the board, so

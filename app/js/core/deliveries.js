@@ -9,7 +9,7 @@ const TEST_AFTER = 3;   // s
 
 /**
  * @param {object} how
- *   packs: { room, character, behavior }, the behaviour pack having "parcels"; items: the memory pack's keepsakes;
+ *   packs: { instance, room, character, behavior }, the behaviour pack having "parcels"; items: the memory pack's keepsakes;
  *   storage, name: as makeParcelRecord() has them; test: the id of a keepsake that comes whatever the day and the record, or null;
  *   random: a source of its own; way: how the activity it is fetched by is done in this room, or undefined;
  *   director, room, audio, shelf (makeShelf, or null without one); urlOf: a memory pack's photo as an address;

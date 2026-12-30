@@ -8,6 +8,12 @@
    0.0,
    0.0,
    -1.9199
+  ],
+  "Prop_Duvet_Sleep": [
+   4159870893
+  ],
+  "Prop_Sheet_Sleep": [
+   396802981
   ]
  },
  "atlas": 2048,
@@ -1663,11 +1669,12 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "telescope": {
-     "layout": "346c80dd12f1",
+     "layout": "301f7b766c5e",
      "materials": [
       "wood_dark",
       "lacquer_blue",
@@ -1703,7 +1710,12 @@
          "eyes.wink": -1
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.889,
+       0.11
+      ]
      }
     },
     "globe": {
@@ -1726,7 +1738,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "easel": {
@@ -1753,7 +1766,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "sewing": {
@@ -1784,7 +1798,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "workbench": {
@@ -1812,7 +1827,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "piano": {
@@ -1842,7 +1858,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "aquarium": {
@@ -1872,7 +1889,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "coffee": {
@@ -1909,7 +1927,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "plush": {
@@ -1935,7 +1954,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "thin": {
@@ -1955,7 +1975,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "wide": {
@@ -1975,7 +1996,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "long": {
@@ -1995,7 +2017,8 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": null
      }
     },
     "none": {
@@ -2003,7 +2026,8 @@
      "empty": true,
      "says": {
       "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
-      "roles.places.hobby": null
+      "roles.places.hobby": null,
+      "walk.about.hobby": null
      }
     }
    }

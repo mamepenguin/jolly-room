@@ -20,9 +20,10 @@ const CAUGHT = 0.12;   // s: the arms come round to the foot that opens a walk
 
 /**
  * @param side  m from the middle of the body to the middle of each foot
+ * @param body  the body's size (size.js bodyRatio): its lengths here are written for 1
  * @param steps  the gait's "steps": { angle: rad the hips turn over a foot before it steps, time: s a step on the spot takes, lift: m }
  */
-export function makeFeet({ side, steps }) {
+export function makeFeet({ side, steps, body = 1 }) {
   const SIDE = [side, -side];
   let feet = null;     // [left, right] { x, z, yaw, tip, air: null | { t, dur, from, up, lift } }
   let beat = 0;        // steps walked, and the part of the next
@@ -31,7 +32,7 @@ export function makeFeet({ side, steps }) {
   let behind = 0;      // steps the arms are off the feet
 
   const under = (at, i) => ({ x: at.x + Math.cos(at.yaw) * SIDE[i], z: at.z - Math.sin(at.yaw) * SIDE[i], yaw: at.yaw });
-  const apart = (f, at, i) => { const u = under(at, i); return Math.max(Math.abs(wrap(at.yaw - f.yaw)) / steps.angle, Math.hypot(u.x - f.x, u.z - f.z) / APART); };
+  const apart = (f, at, i) => { const u = under(at, i); return Math.max(Math.abs(wrap(at.yaw - f.yaw)) / steps.angle, Math.hypot(u.x - f.x, u.z - f.z) / (APART * body)); };
   const stand = (at) => { feet = [0, 1].map((i) => ({ ...under(at, i), tip: 0, height: 0, air: null })); };
   const raise = (i, dur, lift) => { const f = feet[i]; f.air = { t: 0, dur, lift, from: { x: f.x, z: f.z, yaw: f.yaw, tip: f.tip, height: f.height } }; last = i; };
 
@@ -42,7 +43,7 @@ export function makeFeet({ side, steps }) {
     to.x += (aim.x - to.x) * near; to.z += (aim.z - to.z) * near; to.yaw += wrap(aim.yaw - to.yaw) * near;
     f.x = mix(a.from.x, to.x, k); f.z = mix(a.from.z, to.z, k); f.yaw = mix(a.from.yaw, to.yaw, k);
     f.height = Math.max(a.lift * Math.sin(Math.PI * Math.min(1, p) ** 0.85), a.from.height * (1 - p));
-    const ahead = ((to.x - a.from.x) * Math.sin(facing) + (to.z - a.from.z) * Math.cos(facing)) / STRIDE;
+    const ahead = ((to.x - a.from.x) * Math.sin(facing) + (to.z - a.from.z) * Math.cos(facing)) / (STRIDE * body);
     f.tip = mix(a.from.tip, TIPPED * clamp(ahead, -0.3, 1), smooth(clamp(p * 1.5, 0, 1)));
     if (p >= 1) { f.air = null; f.height = 0; }
   }
@@ -87,7 +88,7 @@ export function makeFeet({ side, steps }) {
         const still = Math.abs(left) < 0.04 && Math.hypot(soon.x - now.x, soon.z - now.z) < 0.02;
         const owed = feet.map((f, i) => apart(f, base, i));
         // under a body held aside by a gesture there is no place that is under both
-        const held = Math.max(Math.abs(wrap(now.yaw - base.yaw)) / steps.angle, Math.hypot(now.x - base.x, now.z - base.z) / APART) > SETTLED;
+        const held = Math.max(Math.abs(wrap(now.yaw - base.yaw)) / steps.angle, Math.hypot(now.x - base.x, now.z - base.z) / (APART * body)) > SETTLED;
         // the foot on the side it turns to opens the way
         const by = wrap(now.yaw - (feet[0].yaw + wrap(feet[1].yaw - feet[0].yaw) / 2)), first = by > 0 ? 0 : 1;
         // with one ahead of the turn and one behind it, the one behind holds the hips: the other could be lifted for ever
@@ -106,7 +107,7 @@ export function makeFeet({ side, steps }) {
           return;
         }
         const u = under(now, i), back = -((f.x - u.x) * Math.sin(now.yaw) + (f.z - u.z) * Math.cos(now.yaw));
-        const heel = rate > 0 ? -TIPPED * clamp((back - HEEL) / HEEL, 0, 1) : 0;
+        const heel = rate > 0 ? -TIPPED * clamp((back - HEEL * body) / (HEEL * body), 0, 1) : 0;
         f.tip += (heel - f.tip) * (1 - Math.exp(-dt / 0.04));
       });
       return feet;

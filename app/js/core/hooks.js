@@ -406,11 +406,12 @@ function surfacePoints(geometry, step) {
       const yaw = THREE.MathUtils.degToRad(f.yawDeg);
       const fwd = [Math.sin(yaw), Math.cos(yaw)], right = [-fwd[1], fwd[0]];
       return Object.fromEntries(Object.entries(props.handsNow()).map(([k, p]) => {
-        const d = [p[0] - f.origin[0], p[1] - f.origin[1], p[2] - f.origin[2]];
+        const up = kind === 'stand' ? cfg.room.walk.up?.[place] ?? 0 : 0;
+        const d = [p[0] - f.origin[0], p[1] - f.origin[1] - up, p[2] - f.origin[2]];
         return [k, [d[0] * right[0] + d[2] * right[1], d[1], d[0] * fwd[0] + d[2] * fwd[1]].map((x) => +x.toFixed(3))];
       }));
     },
-    /** The highest room surface (props left out) under a point, from below `top`: { y, on } or null. */
+    /** The highest surface under a point, from below `top`: { y, on } or null. Of the props only what is stood on counts. */
     surfaceAt: (x, z, top = 2.5) => {
       const { room } = ctx.get();
       scene.updateMatrixWorld(true);
@@ -418,8 +419,12 @@ function surfacePoints(geometry, step) {
       for (const q of Object.values(room.props)) q.object.traverse((o) => own.add(o));
       const targets = [];
       room.root.traverseVisible((o) => { if (o.isMesh && !own.has(o)) targets.push(o); });
+      const stools = new Map();
+      for (const [id, q] of Object.entries(room.props)) {
+        if (cfg.room.props?.[id]?.under) q.object.traverseVisible((o) => { if (o.isMesh) { stools.set(o, `Prop_${id}`); targets.push(o); } });
+      }
       const hit = new THREE.Raycaster(new THREE.Vector3(x, top, z), new THREE.Vector3(0, -1, 0), 0, top + 1).intersectObjects(targets, false)[0];
-      return hit ? { y: +hit.point.y.toFixed(3), on: hit.object.name } : null;
+      return hit ? { y: +hit.point.y.toFixed(3), on: stools.get(hit.object) ?? hit.object.name } : null;
     },
     /** Vertices of each named room part inside the character's body (its body mesh's box, shrunk, as an ellipsoid). */
     bodyHits: (parts = [], shrink = 0.92) => {

@@ -2,7 +2,7 @@
  "shapes": "shapes.js",
  "roles": {
   "places": {
-   "tableSide": { "stand+": ["my-plants"], "closeFor": { "my-canWatering": { "azimuthDeg": -20, "elevationDeg": 14 } } }
+   "tableSide": { "stand+": ["my-plants"], "closeFor": { "my-canWatering": { "azimuthDeg": 10, "elevationDeg": 14 } } }
   },
   "props": {
    "my-can": { "can": ["my-water"], "near": ["tableSide"] }
@@ -10,15 +10,15 @@
  },
  "props": {
   "my-pot": {
-   "shape": "my-flowerPot", "radius": 0.05, "height": 0.08, "stem": 0.11,
+   "shape": "my-flowerPot", "radius": 0.042, "height": 0.045, "stem": 0.03,
    "pot": { "map": "ceramic", "color": "#c9714a", "rough": 0.8 }, "soil": { "color": "#4a3324", "rough": 1 },
    "leaf": { "color": "#6f9a4e", "rough": 0.6 }, "petal": { "color": "#f0a6b4", "rough": 0.55 },
-   "on": { "place": "tableSide", "kind": "stand", "offset": [-0.01, 0.56, 0.67] }, "rot": [0, 0, 0], "grip": [0, 0.04, 0]
+   "on": { "place": "tableSide", "kind": "stand", "offset": [-0.282, 0.56, 0.611] }, "rot": [0, 0, 0], "grip": [0, 0.04, 0]
   },
   "my-can": {
    "shape": "my-wateringCan", "radius": 0.042, "height": 0.09, "fall": 0.13,
    "body": { "map": "ceramic", "color": "#5b8fb0", "rough": 0.45 }, "water": { "color": "#d4ecf7", "rough": 0.1 },
-   "on": { "place": "tableSide", "kind": "stand", "offset": [-0.2, 0.56, 0.56] }, "rot": [0, -20, 0], "grip": [0, 0.045, -0.066], "clear": 0.05
+   "on": { "place": "tableSide", "kind": "stand", "offset": [-0.1, 0.56, 0.58] }, "rot": [0, -20, 0], "grip": [0, 0.045, -0.066], "clear": 0.05
   }
  }
 }

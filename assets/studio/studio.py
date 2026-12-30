@@ -299,6 +299,8 @@ def bake(room, a):
     before = read_marks(out) if again else {}
     if other := [n for n in names if again and any(before.get(n, {}).get(k) != marks[k] for k in ('layout', 'pieces', 'spp'))]:
         raise SystemExit(f'--only goes over a bake of these very shapes and samples, and that of {", ".join(other)} is another: bake it all')
+    if gone := [f for n in names if again for f in baked(n, L[n]) if not os.path.exists(os.path.join(out, f))]:
+        raise SystemExit(f'--only goes over a bake that is all there, and of this one {", ".join(gone)} is missing: bake it all')
     probes, grid_n = probe_mesh(R.PROBES)
     log('scene ready', len(static.data.polygons), 'faces,', len(probes.data.polygons) // 6, 'probes')
     S = R.ATLAS
@@ -345,10 +347,8 @@ def bake(room, a):
         return ours
 
     def keep(file, px):
-        """Saves a picture; with `again`, over the one that is there, if there is one, and only where it is new."""
+        """Saves a picture; with `again`, over the one that is there and only where it is new."""
         p = os.path.join(out, file)
-        if again and not os.path.exists(p):
-            return
         if again:
             old = np.load(p)
             old[spot] = px[spot]
@@ -412,6 +412,11 @@ def bake(room, a):
         return
     valid = np.logical_and.reduce([probe_valid(R.PROBES, o) for o in [static, *shades]])
     np.save(os.path.join(out, 'pr_valid.npy'), valid)
+
+
+def baked(name, layer):
+    """The files that the bake of one layer leaves."""
+    return [f'{kind}_{name}{of}.npy' for kind in ('lm', 'pr') for of in ('', *(['_sun'] if layer.get('sun') else []))]
 
 
 PW = 512
@@ -518,19 +523,33 @@ def note_marks(out, name, marks):
     json.dump({**read_marks(out), name: marks}, open(os.path.join(out, 'marks.json'), 'w', encoding='utf-8'), indent=1)
 
 
+def points(o, name=None):
+    """The points of a mesh, one after the other: those it is drawn with, or those of the attribute `name`."""
+    me = o.data
+    seq, key = (me.attributes[name].data, 'vector') if name else (me.vertices, 'co')
+    v = np.empty(len(seq) * 3, np.float32); seq.foreach_get(key, v)
+    return v
+
+
 def standing(obs):
-    """Where the things stand of which the layout says something else (`marked`): their own light goes by this."""
-    return {o.name: [round(float(v), 4) for v in (*o.location, *o.rotation_euler)] for o in obs if 'marked' in o}
+    """Where the things stand of which the layout says something else (`marked`), and what shape those have of which it tells
+    another (`marked_co`): their own light goes by this."""
+    out = {o.name: [round(float(v), 4) for v in (*o.location, *o.rotation_euler)] for o in obs if 'marked' in o}
+    for o in obs:
+        if 'marked_co' in o.data.attributes:
+            shape = hashlib.sha256(np.round(points(o) * 1e4).astype(np.int32).tobytes()).hexdigest()
+            out[o.name] = out.get(o.name, []) + [int(shape[:8], 16)]
+    return out
 
 
 def layout(obs, *lit_by):
     """A name for the shapes, where they stand and where their charts lie, and for the lights on them. Furniture whose light
-    was baked for another layout does not fit the room. `marked`: where a thing that comes and goes stood when the furniture was baked;
-    it throws nothing on the furniture, and a room made before it moved still takes the pieces."""
+    was baked for another layout does not fit the room. `marked`, `marked_co`: where a thing that comes and goes stood, and what points
+    it had, when the furniture was baked; it throws nothing on the furniture, and a room made before it changed still takes the pieces."""
     h = hashlib.sha256(json.dumps(lit_by, sort_keys=True).encode())
     for o in sorted(obs, key=lambda o: o.name):
         u = np.empty(len(o.data.loops) * 2, np.float32); o.data.uv_layers['LM'].data.foreach_get('uv', u)
-        v = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v)
+        v = points(o, 'marked_co' if 'marked_co' in o.data.attributes else None)
         h.update(o.name.encode()); h.update(np.round(u * 65535).astype(np.uint16).tobytes())
         at = list(o['marked']) if 'marked' in o else [*o.location, *o.rotation_euler]
         h.update(np.round(np.concatenate([v, np.asarray(at, np.float32)]) * 1e4).astype(np.int32).tobytes())

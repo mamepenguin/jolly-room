@@ -134,6 +134,9 @@ if __name__ == '__main__':
                 pieces[p] = m
             elif scale := got.get((k, p)) or (before or {}).get('scale'):
                 pieces[p] = {**m, 'scale': scale}
+            # the shape for a room of before comes of no bake here, and fits only the room as it was laid out then
+            if p in pieces and before and 'before' in before and old['layout'] == shapes['layout']:
+                pieces[p] = {**pieces[p], 'before': before['before']}
         if pieces:
             slots[k] = {**s, 'pieces': pieces}
     json.dump({**shapes, 'bare': scales, 'slots': slots}, open(mp, 'w', encoding='utf-8'), indent=1)

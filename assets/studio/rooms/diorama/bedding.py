@@ -8,15 +8,19 @@ from mathutils import Vector
 
 from kit import cloth, sdf
 from kit.figure import Figure
-from kit.geo import Builder, Chunk, fbm, tube
+from kit.geo import Builder, Chunk, aside, fbm, tube
 from . import furniture as F
 from .cozy import fringe
 
 SLEEPS = importlib.import_module('figures.jolly').spec()       # whose body the quilt falls over
 STITCH = 0.115                       # the quilt's squares; the texture holds four by four of them
 TOP = 0.540                          # of the mattress
-# where the sleeper's own origin comes to lie in the bed's frame, its scale and how it holds its arms
-SLEEPER = dict(x=-0.005, y=0.050, z=0.884, scale=0.95, arms=(0.0, -0.24))
+# where the sleeper's own origin comes to lie in the bed's frame, its scale and how it holds its arms; and of the quilt
+# over it, where it is turned back and how high its held end starts
+SLEEPER = dict(x=-0.005, y=0.320, z=0.791, scale=0.65, arms=(0.0, -0.24), turn=0.480, chin=1.06)
+# The one that the light maps and the layout are made over. The quilt and the sheet take their charts from it: laid out over
+# SLEEPER, the room and all its furniture would have to be baked again.
+MARKED = dict(x=-0.005, y=0.050, z=0.884, scale=0.95, arms=(0.0, -0.24), turn=0.285, chin=1.30)
 
 
 def _bed():
@@ -121,10 +125,10 @@ def _parts(fig):
     return np.concatenate(at)
 
 
-def _sleeper():
+def _sleeper(S):
     """The figure on its back as a height over the mattress, a grid of quads."""
     fig = Figure(SLEEPS)
-    S, d = SLEEPER, 0.02
+    d = 0.02
     xs, ys = np.arange(-0.60, 0.601, d), np.arange(-0.80, 0.901, d)
     X, Y = np.meshgrid(xs, ys)
     o = np.stack([(X.ravel() - S['x']) / S['scale'], (Y.ravel() - S['y']) / S['scale'], np.full(X.size, -0.2)], 1)
@@ -140,9 +144,8 @@ def _sleeper():
     return np.stack([X, Y, Z], -1).reshape(-1, 3), [[j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i] for j in range(n - 1) for i in range(m - 1)]
 
 
-def back(x, y):
+def back(x, y, S=SLEEPER):
     """How high over the bed's frame the sleeper's back is at (x, y); inf beside it."""
-    S = SLEEPER
     Y = (y - S['y']) / S['scale']
     rows = sorted((p[0], p[1], p[2]) for p in SLEEPS['body'])
     if not rows[0][0] < Y < rows[-1][0]:
@@ -155,11 +158,25 @@ def back(x, y):
     return S['z'] - d * math.sqrt(1 - q * q) if q < 1 else math.inf
 
 
+def _quilt_over(S):
+    W, L, nu, nv = 1.88, 1.97, 102, 106
+    P = _start(W, L, nu, nv, 0.800, -0.948, S['turn'], S['chin'], 0.42)
+    return _quilt('Prop_Duvet_Sleep', cloth.drape('sleep', P, [_bed(), _sleeper(S)], _tucked(P, nu), frames=100, **{**HOW, 'bending': 14.0}), W, L, 0.24, False, 0.021, 7)
+
+
 def duvet_sleep():
     """The quilt over a sleeper, from the feet to the chin."""
-    W, L, nu, nv = 1.88, 1.97, 102, 106
-    P = _start(W, L, nu, nv, 0.800, -0.948, 0.285, 1.30, 0.42)
-    return _quilt('Prop_Duvet_Sleep', cloth.drape('sleep', P, [_bed(), _sleeper()], _tucked(P, nu), frames=100, **{**HOW, 'bending': 14.0}), W, L, 0.24, False, 0.021, 7)
+    with aside():
+        marked = _quilt_over(MARKED)
+    # the piping's picture says how far along the rim each of its points is, and studio/quilt.js ties it there by that
+    return marked.reshaped(_quilt_over(SLEEPER), uv_too=lambda c: not c.sheet)
+
+
+def sheet_sleep():
+    """The mattress and the pillow of the night, pressed in by the sleeper's head."""
+    with aside():
+        marked = F.bed_sheet('Prop_Sheet_Sleep', False, lambda x, y: back(x, y, MARKED))
+    return marked.reshaped(F.bed_sheet('Prop_Sheet_Sleep', False, back))
 
 
 def throw():

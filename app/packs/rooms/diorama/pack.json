@@ -2,14 +2,16 @@
  "id": "diorama",
  "glb": "room.glb",
  "module": "../../../js/studio/room.js",
+ "shapes": "stools.js",
  "materialsFile": "materials.json",
  "light": "light/light.json",
  "anchors": { "prefix": "Room_", "frameMin": "Room_Frame_Min", "frameMax": "Room_Frame_Max" },
+ "bedFor": 0.65,
  "places": {
-  "table": { "anchor": "Room_Seat_Table", "offset": [0, 0, 0.15] },
-  "desk": { "anchor": "Room_Seat_Desk", "offset": [0, 0, 0.04] },
-  "bed": "Room_Bed",
-  "pouf": { "at": [-1.62, 0.38, 1.1], "yawDeg": 105 },
+  "table": { "anchor": "Room_Seat_Table", "offset": [0, 0, 0.15], "about": [0.16, 0.55] },
+  "desk": { "anchor": "Room_Seat_Desk", "offset": [0, 0, 0.04], "about": [0.24, 0.42], "before": { "Prop_Notebook": "Desk" } },
+  "bed": { "anchor": "Room_Bed", "about": [0, -0.855] },
+  "pouf": { "at": [-1.62, 0.38, 1.1], "yawDeg": 105, "about": [0.16, 0.32] },
   "bedEdge": { "at": [1.05, 0.575, -1.45], "yawDeg": -56 }
  },
  "lookByHour": [[5, "morning"], [9, "forenoon"], [11, "noon"], [15, "afternoon"], [17, "evening"], [22, "night"]],
@@ -19,14 +21,14 @@
   "autumn": [[5, "morning"], [9, "forenoon"], [11, "noon"], [15, "afternoon"], [17, "evening"], [19, "night"]],
   "winter": [[6, "morning"], [9, "forenoon"], [11, "noon"], [14, "afternoon"], [16, "evening"], [18, "night"]]
  },
- "swivel": { "desk": { "node": "Office_Chair", "drawn": "out" } },
+ "swivel": { "desk": { "node": "Office_Chair", "drawn": "out", "raise": 0.177 } },
  "walk": {
   "floorY": 0,
   "stand": {
    "table": [0.21, -0.55],
    "desk": [1, 0.7],
    "bed": [0.6, -1.6],
-   "rod": [1.55, 0.26],
+   "rod": [1.067, 0.101],
    "door": [-1.61, -2.15],
    "window": [1.68, 0.14],
    "shelf": [-0.61, -1.88],
@@ -49,10 +51,24 @@
    ["window", "rod"], ["window", "desk"], ["rod", "desk"]
   ],
   "perch": { "bed": { "at": [1.3, 0.54, -1.6], "yaw": -90 } },
-  "face": { "rod": 172, "door": 180, "window": 90, "shelf": 180, "tableSide": -90, "photos": 180, "hobby": -55, "nightstand": 180, "desk": 90 },
+  "face": { "rod": 210, "door": 180, "window": 90, "shelf": 180, "tableSide": -90, "photos": 180, "hobby": -55, "nightstand": 180, "desk": 90 },
+  "about": {
+   "window": [0.95, 0.4],
+   "shelf": [0, 0.5],
+   "photos": [0.55, 0.75, -0.272],
+   "nightstand": [0.55, 0.56, -0.24],
+   "tableSide": [0, 0.5],
+   "hobby": [0, 0.889, 0.11],
+   "rod": [0, 0.55]
+  },
+  "step": {
+   "window": [1.32, 0.14],
+   "nightstand": [0.406, -1.6],
+   "photos": [0.406, -1.6]
+  },
   "via": {
-   "door": [[0.36, -1.3], [0.1, -1.82], [-0.85, -1.84], [-1.2, -2.03]],
-   "shelf": [[0.36, -1.3], [0.1, -1.82]],
+   "door": [[0.36, -1.3], [0.05, -1.65], [-0.85, -1.84], [-1.2, -2.03]],
+   "shelf": [[0.36, -1.3], [0.05, -1.65]],
    "photos": [[0.36, -1.3]],
    "nightstand": [[0.36, -1.3]],
    "bed": [[0.36, -1.3]],
@@ -60,7 +76,7 @@
    "pouf": [[0.46, 0.45], [0.2, 1.2], [-0.65, 1.55]],
    "hobby": [[0.46, 0.45], [0.2, 1.2]],
    "window": [[1.2, 0.08]],
-   "rod": [[1.2, 0.08]],
+   "rod": [],
    "desk": [[1.12, 0.16]]
   }
  },
@@ -458,6 +474,8 @@
   "keepsakes": "思い出の棚"
  },
  "props": {
+  "windowStool": { "shape": "hopStool", "under": "window", "at": [1.856, 0, 0.14], "rot": [0, -90, 0], "grip": [0, 0, 0] },
+  "nightStool": { "shape": "hopStool", "under": "nightstand", "at": [0.406, 0, -2.157], "rot": [0, 0, 0], "grip": [0, 0, 0] },
   "spoon": {
    "shape": "spoon",
    "length": 0.2,
@@ -502,8 +520,9 @@
     "floatTop": { "color": "#c8322a", "rough": 0.25 },
     "floatBottom": { "color": "#f3efe6", "rough": 0.25 }
    },
-   "at": [2.05, 0, -0.32],
-   "rot": [0, 0, -1],
+   "at": [1.1, 0, -0.66],
+   "rot": [-2, 38, 0],
+   "keeps": true,
    "grip": [-0.062, 0.46, 0.045]
   },
   "bookBed": {

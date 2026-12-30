@@ -8,6 +8,12 @@
    0.0,
    0.0,
    -1.9199
+  ],
+  "Prop_Duvet_Sleep": [
+   4159870893
+  ],
+  "Prop_Sheet_Sleep": [
+   396802981
   ]
  },
  "atlas": 2048,
@@ -2409,7 +2415,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      },
      "scale": {
       "sky": 1.10449,
@@ -2430,7 +2440,7 @@
      }
     },
     "telescope": {
-     "layout": "e628a90a54e6",
+     "layout": "c57710b9c246",
      "materials": [
       "wood_dark",
       "lacquer_blue",
@@ -2466,24 +2476,79 @@
          "eyes.wink": -1
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.889,
+       0.11
+      ]
      },
      "scale": {
-      "sky": 1.09863,
-      "morning_sun": 1.20312,
-      "morning": 0.27252,
-      "forenoon_sun": 1.27441,
-      "forenoon": 0.43034,
-      "noon_sun": 1.08398,
-      "noon": 0.50341,
-      "afternoon_sun": 1.10156,
-      "afternoon": 0.33663,
-      "evening_sun": 1.1875,
-      "evening": 0.22012,
-      "lamps": 0.10062,
-      "soft": 0.78369,
+      "sky": 1.08301,
+      "morning_sun": 1.19043,
+      "morning": 0.27795,
+      "forenoon_sun": 1.25391,
+      "forenoon": 0.44613,
+      "noon_sun": 1.25098,
+      "noon": 0.52221,
+      "afternoon_sun": 1.08691,
+      "afternoon": 0.35123,
+      "evening_sun": 1.18164,
+      "evening": 0.2298,
+      "lamps": 0.10346,
+      "soft": 0.67725,
       "fairy": 0.001,
-      "monitor": 0.06198
+      "monitor": 0.05875
+     },
+     "before": {
+      "folder": "hobby-telescope-95",
+      "layout": "e628a90a54e6",
+      "says": {
+       "targetsLabel.hobby": "\u671b\u9060\u93e1",
+       "roles.places.hobby": {
+        "name": "\u671b\u9060\u93e1",
+        "stand": [
+         "peek",
+         "stars"
+        ],
+        "close": {
+         "stand": {
+          "azimuthDeg": -32,
+          "elevationDeg": 12
+         }
+        },
+        "arms": {
+         "telescope": {
+          "armL.lift": 1.93,
+          "armL.out": -0.67,
+          "elbowL.bend": 0.21,
+          "elbowL.in": -0.08,
+          "armR.lift": 0.77,
+          "armR.out": -0.4,
+          "elbowR.bend": 0.0,
+          "elbowR.in": 0.43,
+          "eyes.wink": -1
+         }
+        }
+       }
+      },
+      "scale": {
+       "sky": 1.09863,
+       "morning_sun": 1.20312,
+       "morning": 0.27252,
+       "forenoon_sun": 1.27441,
+       "forenoon": 0.43034,
+       "noon_sun": 1.08398,
+       "noon": 0.50341,
+       "afternoon_sun": 1.10156,
+       "afternoon": 0.33663,
+       "evening_sun": 1.1875,
+       "evening": 0.22012,
+       "lamps": 0.10062,
+       "soft": 0.78369,
+       "fairy": 0.001,
+       "monitor": 0.06198
+      }
      }
     },
     "globe": {
@@ -2506,7 +2571,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      },
      "scale": {
       "sky": 0.99561,
@@ -2550,7 +2619,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      },
      "scale": {
       "sky": 1.1354,
@@ -2598,7 +2671,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      },
      "scale": {
       "sky": 1.11519,
@@ -2643,7 +2720,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      },
      "scale": {
       "sky": 1.11328,
@@ -2687,7 +2768,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      },
      "scale": {
       "sky": 1.06055,
@@ -2734,7 +2819,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      },
      "scale": {
       "sky": 1.14551,
@@ -2788,7 +2877,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      },
      "scale": {
       "sky": 1.03125,
@@ -2831,7 +2924,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      },
      "scale": {
       "sky": 1.12402,
@@ -2868,7 +2965,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "wide": {
@@ -2888,7 +2989,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "long": {
@@ -2908,7 +3013,11 @@
          "elevationDeg": 12
         }
        }
-      }
+      },
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     },
     "none": {
@@ -2916,7 +3025,11 @@
      "empty": true,
      "says": {
       "targetsLabel.hobby": "\u8da3\u5473\u306e\u5834\u6240",
-      "roles.places.hobby": null
+      "roles.places.hobby": null,
+      "walk.about.hobby": [
+       0,
+       0.5
+      ]
      }
     }
    }
@@ -3568,19 +3681,19 @@
  },
  "bare": {
   "sky": 1.15112,
-  "morning": 0.58731,
-  "morning_sun": 1.34277,
-  "forenoon": 0.55253,
-  "forenoon_sun": 1.31836,
-  "noon": 0.57233,
-  "noon_sun": 1.32031,
-  "afternoon": 0.53532,
+  "morning": 0.58495,
+  "morning_sun": 1.44043,
+  "forenoon": 0.55282,
+  "forenoon_sun": 1.41699,
+  "noon": 0.58065,
+  "noon_sun": 1.31055,
+  "afternoon": 0.53766,
   "afternoon_sun": 1.33887,
-  "evening": 0.49274,
+  "evening": 0.49423,
   "evening_sun": 1.33789,
   "lamps": 4.29678,
   "soft": 0.7356,
   "fairy": 0.001,
-  "monitor": 0.99092
+  "monitor": 0.99386
  }
 }

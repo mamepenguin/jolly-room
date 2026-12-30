@@ -243,7 +243,7 @@ def main():
     if start.returncode:
         raise SystemExit(start.stdout + start.stderr)
     for l in start.stdout.splitlines():
-        if l.startswith('silent'):
+        if l.startswith(('silent', 'size')):
             print(l)
     if want:
         furnish.furnish(mine, want, f'{ROOT}/app')

@@ -2057,7 +2057,7 @@
    "spoon": { "role": "eat", "hand": "R", "held": [-5, 107, 0] },
    "cup": { "role": "drink", "hand": "L", "held": [0, 0, 0] },
    "book": { "role": "read", "hand": "both", "held": [-70, 0, 0], "single": { "hand": "L", "held": [83, 0, -8], "grip": [0.03, 0.08, 0.03] }, "parts": ["open", "page"] },
-   "rod": { "role": "fish", "hand": "R", "held": [50, 0, 0] },
+   "rod": { "role": "fish", "hand": "R", "held": [50, 0, 0], "turn": [0, -125, 85] },
    "keepsake": { "role": "memories", "hand": "R", "held": [0, 0, 0] },
    "find": { "role": "found", "hand": "R", "held": [0, 0, 0], "parts": ["turn"] },
    "parcel": { "role": "found", "hand": "both", "held": [0, 0, 0], "single": { "hand": "R", "held": [0, 0, 0], "grip": [-0.1, -0.05, -0.06] } }

@@ -19,7 +19,7 @@
   },
   "seasons": { "spring": "春", "summer": "夏", "autumn": "秋", "winter": "冬" }
  },
- "characterScale": 0.95,
+ "characterScale": 0.65,
  "camera": { "fov": 32, "minDistance": 1.2, "maxDistance": 40, "maxPolarDeg": 88.2, "damping": 0.06 },
  "framing": {
   "overview": {

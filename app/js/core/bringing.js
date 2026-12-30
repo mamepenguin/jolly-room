@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { placeNear, slotFor, standFor } from './reach.js';
 import { INSIDE } from './doorway.js';
 import { PARCEL } from '../studio/parcel.js';
+import { BODY, bodyRatio } from './size.js';
 import { shelfGrip } from '../studio/cards.js';
 
 /** What standFor() needs of the packs to get the find's hand to the shelf. */
@@ -35,7 +36,7 @@ export const comingIn = (packs, camera, place) => ({ place, pose: 'stand', yaw: 
 
 /**
  * Brings a find in and sets it on a shelf slot. null when something else is under way.
- * @param {{ packs: { room: object, character: object, behavior: object }, room: object, director: object,
+ * @param {{ packs: { instance: object, room: object, character: object, behavior: object }, room: object, director: object,
  *   camera: object, from: string, slot: number, shape: string, lines: (string|null)[], then?: () => void }} how
  *   packs: the packs as loaded; room: the room as built; from: the place one comes in at
  * @returns {{ prop: object, info: object } | null}  prop: the find, at rest on the shelf once director is done
@@ -68,7 +69,7 @@ export function bringFind({ packs, room, director, camera, from, slot, shape, li
 
 // m: how far before the feet both hands set a box down, and how far from the shelf that may be
 const AHEAD = 0.66, AROUND = 3;
-// m to every side: the body with its arms, and the body on its way; and how far ahead a box is held in both arms
+// for a body of size.js BODY, m to every side: the body with its arms, and the body on its way; and how far ahead a box is held in both arms
 const STAND = 0.45, PASS = 0.47, HELD = 0.5;
 // m: the same on the first steps from the door, whose posts are nearer, and on the last to the shelf
 const OFF = 0.35, NEAR = 0.3;
@@ -78,14 +79,20 @@ const BESIDE = 0.6;
 const LID = 0.16;
 const GRID = 0.1;
 
+/** The room wanted about a body `b` times BODY: never less than the box in its arms takes, which does not shrink with it. */
+function roomFor(b) {
+  const of = (m) => Math.max(PARCEL.w / 2, m * b);
+  return { stand: of(STAND), pass: of(PASS), held: of(HELD), off: of(OFF), near: of(NEAR), beside: of(BESIDE) };
+}
+
 const shiftedFrom = (walk, { place, back = 0, side = 0, at }) => {
   if (at) return at;
   const face = THREE.MathUtils.degToRad(walk.face?.[place] ?? 0), [s, c] = [Math.sin(face), Math.cos(face)], [x, z] = walk.stand[place];
   return [x - s * back - c * side, z - c * back + s * side];
 };
-/** A point of the floor as a goal of the walk has it: a place to stand and how far off it. */
+/** A point of the floor as a goal of the walk has it: a place to stand on that floor (not up on a stool) and how far off it. */
 function standAt(walk, [x, z]) {
-  const place = Object.keys(walk.stand).sort((a, b) => Math.hypot(walk.stand[a][0] - x, walk.stand[a][1] - z) - Math.hypot(walk.stand[b][0] - x, walk.stand[b][1] - z))[0];
+  const place = Object.keys(walk.stand).filter((p) => !walk.up?.[p]).sort((a, b) => Math.hypot(walk.stand[a][0] - x, walk.stand[a][1] - z) - Math.hypot(walk.stand[b][0] - x, walk.stand[b][1] - z))[0];
   const face = THREE.MathUtils.degToRad(walk.face?.[place] ?? 0), [s, c] = [Math.sin(face), Math.cos(face)], [dx, dz] = [x - walk.stand[place][0], z - walk.stand[place][1]];
   return { place, back: -s * dx - c * dz, side: -c * dx + s * dz };
 }
@@ -101,21 +108,22 @@ function overshot(way, from, [x, z]) {
 /**
  * Where a parcel is set down: as near the shelf as there is room to turn round with it, on bare floor, where whoever
  * looks from `eye` sees it. The character stands behind it and faces them. null where there is no such floor.
+ * @param body  size.js bodyRatio() of who carries it
  * @param from, shelf  the goals of the walk before and after it, each to be got to
  * @returns {{ place, back, side, yaw, at: [x, z], ways: [[x, z][], [x, z][]] } | null}
  */
-export function parcelSpot({ walk, board, floor, eye, from, shelf }) {
-  const far = ([x, z]) => Math.hypot(x - board.at[0], z - board.at[2]), n = Math.ceil(AROUND / GRID), spots = [];
+export function parcelSpot({ walk, board, floor, eye, from, shelf, body }) {
+  const far = ([x, z]) => Math.hypot(x - board.at[0], z - board.at[2]), n = Math.ceil(AROUND / GRID), spots = [], about = roomFor(body);
   for (let i = -n; i <= n; i++) for (let k = -n; k <= n; k++) spots.push([board.at[0] + i * GRID, board.at[2] + k * GRID]);
   for (const stand of spots.filter((p) => far(p) <= AROUND).sort((a, b) => far(a) - far(b))) {
-    if (!floor.bare(stand, STAND)) continue;
-    const coming = overshot(shortWay(walk, floor, from, standAt(walk, stand)), shiftedFrom(walk, from), stand);
+    if (!floor.bare(stand, about.stand)) continue;
+    const coming = overshot(shortWay(walk, floor, about, from, standAt(walk, stand)), shiftedFrom(walk, from), stand);
     if (!coming) continue;
     const last = coming.at(-1) ?? shiftedFrom(walk, from), heading = Math.atan2(stand[0] - last[0], stand[1] - last[1]);
     for (const turn of [0, 0.3, -0.3, 0.6, -0.6]) {
       const yaw = Math.atan2(eye.x - stand[0], eye.z - stand[1]) + turn, at = [stand[0] + Math.sin(yaw) * AHEAD, stand[1] + Math.cos(yaw) * AHEAD];
-      if (!floor.swings(stand, heading, yaw, HELD, PARCEL) || !floor.holds(at, yaw, { ...PARCEL, w: PARCEL.w + LID }) || !floor.shows(at, yaw, PARCEL, eye)) continue;
-      const goal = { ...standAt(walk, stand), yaw }, leaving = shortWay(walk, floor, goal, shelf);
+      if (!floor.swings(stand, heading, yaw, about.held, PARCEL) || !floor.holds(at, yaw, { ...PARCEL, w: PARCEL.w + LID }) || !floor.shows(at, yaw, PARCEL, eye)) continue;
+      const goal = { ...standAt(walk, stand), yaw }, leaving = shortWay(walk, floor, about, goal, shelf);
       if (leaving) return { ...goal, at, ways: [coming, leaving] };
     }
   }
@@ -127,13 +135,13 @@ export function parcelSpot({ walk, board, floor, eye, from, shelf }) {
  * without one. It leaves the pack's own way out at some corner and takes up the way in at another: what lies between is
  * measured, for the pack's own may be narrower than the room asked for here.
  */
-function shortWay(walk, floor, from, to) {
+function shortWay(walk, floor, about, from, to) {
   const own = (g) => (g.back || g.side ? [] : walk.via?.[g.place] ?? []);
   const out = [shiftedFrom(walk, from), ...(from.at ? [walk.stand[from.place]] : []), ...[...own(from)].reverse()], into = [...(to.via ?? own(to)), shiftedFrom(walk, to)];
   const open = (a, b, entering, ending) => {
     const part = (near) => Math.min(0.5, near / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1)), on = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-    const [u, v] = [entering ? part(from.at ? NEAR : BESIDE) : 0, ending ? 1 - part(NEAR) : 1];
-    return floor.clear(a, on(u), entering ? OFF : PASS) && floor.clear(on(u), on(v), PASS) && floor.clear(on(v), b, ending ? OFF : PASS);
+    const [u, v] = [entering ? part(from.at ? about.near : about.beside) : 0, ending ? 1 - part(about.near) : 1];
+    return floor.clear(a, on(u), entering ? about.off : about.pass) && floor.clear(on(u), on(v), about.pass) && floor.clear(on(v), b, ending ? about.off : about.pass);
   };
   const long = (p) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
   return out.flatMap((a, i) => into.map((b, j) => ({ a, b, i, j, way: [...out.slice(0, i + 1), ...into.slice(j)] })))
@@ -154,7 +162,8 @@ export function planParcel({ packs, room, eye, from, slot, carry, outside }) {
   // the pack's way to the place before the shelf holds for a step beside it too
   const shelf = { place: stand.place, back: stand.back, side: stand.side, via: walk.via?.[stand.place] ?? [] };
   const D = outside && room.door?.opening, entry = D && [(D.x0 + D.x1) / 2, D.z + INSIDE];
-  const spot = parcelSpot({ walk, board, floor: room.floorNow(), eye, from: { place: from, at: entry, door: true }, shelf });
+  const body = bodyRatio(packs.instance.characterScale ?? BODY);
+  const spot = parcelSpot({ walk, board, floor: room.floorNow(body), eye, from: { place: from, at: entry, door: true }, shelf, body });
   return spot && { near, stand, spot };
 }
 

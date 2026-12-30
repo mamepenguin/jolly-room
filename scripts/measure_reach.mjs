@@ -19,6 +19,7 @@ const ARMS = { L: ['armL'], R: ['armR'], both: ['armL', 'armR'] };
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const out = {};
 const reaches = {};
+const scales = {};
 for (const inst of others) {
   const page = await browser.newPage({ viewport: { width: 430, height: 932 } });
   await page.goto(`${url}?instance=${inst}&date=2026-12-18&at=12:00&seed=3&quality=phone`, { timeout: 240000 });
@@ -27,14 +28,15 @@ for (const inst of others) {
   // any seat and any place to stand will do: the hand points are told from the place
   const found = await page.evaluate(async (inst) => {
     const { loadConfig } = await import(new URL('js/core/config.js', location.href).href);
-    const { character, room } = await loadConfig(inst);
+    const { instance, character, room } = await loadConfig(inst);
     const ways = Object.entries(window.__museRoles.ways()).flatMap(([id, l]) => l.map((q) => ({ ...q, id })));
-    return { reach: character.reach, at: Object.fromEntries(['seat', 'stand'].flatMap((kind) => {
+    return { reach: character.reach, scale: instance.characterScale, at: Object.fromEntries(['seat', 'stand'].flatMap((kind) => {
       const w = ways.find((q) => character.poses[q.pose].kind === kind && !q.away && (kind === 'seat' || room.walk.face?.[q.place] !== undefined));
       return w ? [[kind, [w.id, w.way, w.place]]] : [];
     })) };
   }, inst);
   reaches[inst] = found.reach;
+  scales[inst] = found.scale;
   if (!reaches[inst]) throw new Error(`${inst}: the character pack has no reach to start from`);
   for (const [kind, [id, way, place]] of Object.entries(found.at)) {
     out[inst][kind] = await page.evaluate(({ id, way, place, kind, reaches, arms }) => {
@@ -60,8 +62,8 @@ for (const inst of others) {
 }
 await browser.close();
 for (const inst of others) {
-  const { tolerance, arms, ...kinds } = reaches[inst];
-  const measured = { tolerance, arms };
+  const { tolerance, arms, scale, ...kinds } = reaches[inst];
+  const measured = { tolerance, scale: scales[inst], arms };
   for (const [kind, set] of Object.entries(kinds)) {
     measured[kind] = {};
     for (const [name, r] of Object.entries(set)) {

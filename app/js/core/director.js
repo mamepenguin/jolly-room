@@ -609,6 +609,8 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
         walking = false;
         log('back', name);
         settle();
+        // the wait for the next gesture ran out on the way: left so, the same way may be set off on again at once
+        if (mine.carry) linger.gestureDone(t);
         if (deferred || bindLater) release();
       };
       stowed(mine, false, () => walker.goTo(spotFor(activity), () => {
@@ -912,6 +914,8 @@ export function makeDirector({ behavior, character, arms = null, rig, props, gro
     get frozen() { return frozen; },
     /** Outside, with the door shut: what is brought comes in through it. */
     get outside() { return walker.outside; },
+    /** [x, z] where it turns round on its way in, or null where nobody goes through the door. */
+    get sill() { return walker.sill; },
     /** Whether the door before this place is gone through: where nobody fits, one is out of sight there instead. */
     goesOut(place) { return walker.goesOut(place); },
     finishWalk() {

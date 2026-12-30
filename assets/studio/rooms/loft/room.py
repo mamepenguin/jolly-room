@@ -29,6 +29,8 @@ COMES_WITH = dict(chair='steel', shelf='iron', corner='plant', table='square', d
 def _slot(k):
     s = MOVES[k].slot(D.SLOTS[k], (S.HX, S.HY))
     first = COMES_WITH[k]
+    if k == 'hobby':
+        s = {**s, 'says': D.about_hobby(s['says'], [0, 0.889, 0.11], None)}
     return {**s, 'pieces': {first: s['pieces'][first], **s['pieces']}}
 
 
@@ -45,7 +47,7 @@ ANCHORS = {
 
 def pieces():
     """All builders, and the points of the string lights: there are none here."""
-    bed = [F.bed_sheet('Prop_Sheet_Day', True), F.bed_sheet('Prop_Sheet_Sleep', False, bedding.back), F.nightstand(), F.bed_lamp(), F.floor_lamp(),
+    bed = [F.bed_sheet('Prop_Sheet_Day', True), bedding.sheet_sleep(), F.nightstand(), F.bed_lamp(), F.floor_lamp(),
            bedding.duvet_day(), bedding.duvet_sleep(), bedding.throw(), seasons.mochi()]
     chair = F.office_chair()
     chair.yaw -= 201                      # drawn turned to where one gets off, which is the near side of the desk here

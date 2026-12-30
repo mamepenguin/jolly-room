@@ -5,6 +5,7 @@ Blender axes, metres, z up. uv is in metres with u along the grain, so one mater
 """
 import math
 import random
+from contextlib import contextmanager
 
 import bmesh
 import bpy
@@ -17,6 +18,7 @@ from kit.lm import charts
 class Chunk:
     sheet = False                        # its uv, in metres, does for the light map as well: one chart, no seams
     plan = None                          # (left, low, right, high) of the one chart it shares with others, seen from above
+    was = None                           # the points that its charts and the layout go by, where it is drawn with others
 
     def __init__(self, verts, faces, uvs, smooth=True):
         self.v = [Vector(p) for p in verts]
@@ -77,6 +79,16 @@ def _from_bm(bm, uvl, smooth=True):
 
 
 _rnd = random.Random(7)
+
+
+@contextmanager
+def aside():
+    """What is made in here takes none of the offsets of UVMaps from what is made after it."""
+    state = _rnd.getstate()
+    try:
+        yield
+    finally:
+        _rnd.setstate(state)
 
 
 def box(sx, sy, sz, bevel=0.006, seg=2, cuts=0, grain=None, offset=None):
@@ -349,24 +361,40 @@ class Builder:
             self.add(c, mat)
         return self
 
+    def reshaped(self, to, uv_too=lambda c: False):
+        """Draws this Builder with the points of `to`, the same parts in another shape. Faces, UVMap and charts stay this one's,
+        and layout() goes on reading its points, so that no light map has to be laid out again. uv_too: of which chunks the
+        UVMap comes from `to` as well; not of a sheet, whose chart is laid by its UVMap."""
+        def parts(items):
+            return [(len(c.v), c.f, mat, flat, lm) for c, mat, _, flat, lm in items]
+        if parts(self.items) != parts(to.items):
+            raise ValueError(f'{self.name}: the two shapes are not made of the same points and faces')
+        for i, ((c, *rest), (n, *_)) in enumerate(zip(self.items, to.items)):
+            d = Chunk(n.v, c.f, n.uv if uv_too(c) else c.uv, c.smooth)
+            d.sheet, d.plan, d.was = c.sheet, c.plan, c.v
+            self.items[i] = (d, *rest)
+        return self
+
     def build(self, mats, weighted=True, sharp=40):
         """Makes the Blender object: UVMap, Color, and the light-map charts as face/corner attributes."""
-        slots, v, f, uvs, mi, cols, sm, lmuv, lmis = [], [], [], [], [], [], [], [], []
+        slots, v, was, f, uvs, mi, cols, sm, lmuv, lmis = [], [], [], [], [], [], [], [], [], []
         self.sizes, plans, planned = [], {}, []
         for c, mat, color, flat, lm in self.items:
             if mat not in slots:
                 slots.append(mat)
             base = len(v)
             v.extend(c.v)
+            at_rest = c.was or c.v
+            was.extend(at_rest)
             if c.plan:
                 x0, y0, x1, y1 = c.plan
                 g, turned = math.sqrt(lm * self.lm), y1 - y0 > x1 - x0
-                at = [((p.y - y0) * g, (p.x - x0) * g) if turned else ((p.x - x0) * g, (p.y - y0) * g) for p in c.v]
+                at = [((p.y - y0) * g, (p.x - x0) * g) if turned else ((p.x - x0) * g, (p.y - y0) * g) for p in at_rest]
                 q = [[at[i] for i in face] for face in c.f]
                 sizes = [] if c.plan in plans else [tuple(sorted(((x1 - x0) * g, (y1 - y0) * g), reverse=True))]
                 isl = [plans.setdefault(c.plan, len(self.sizes)) - len(self.sizes)] * len(c.f)
             else:
-                q, isl, sizes = charts(c.v, c.f, lm * self.lm, c.uv if c.sheet else None)
+                q, isl, sizes = charts(at_rest, c.f, lm * self.lm, c.uv if c.sheet else None)
             planned += [bool(c.plan)] * len(c.f)
             for k, (face, t) in enumerate(zip(c.f, c.uv)):
                 f.append([base + i for i in face]); uvs.extend(t); mi.append(slots.index(mat))
@@ -388,6 +416,8 @@ class Builder:
         me.attributes.new('lm_island', 'INT', 'FACE').data.foreach_set('value', lmis)
         if any(planned):
             me.attributes.new('lm_plan', 'INT', 'FACE').data.foreach_set('value', [int(x) for x in planned])
+        if any(c.was for c, *_ in self.items):
+            me.attributes.new('marked_co', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.array(was, dtype=np.float32).ravel())
         me.uv_layers.active = me.uv_layers['UVMap']
         me.update()
         ob = bpy.data.objects.new(self.name, me)

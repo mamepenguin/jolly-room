@@ -30,6 +30,14 @@ def _hobby(name, can=('hobby',), **more):
 _PEEK = {'telescope': {'armL.lift': 1.93, 'armL.out': -0.67, 'elbowL.bend': 0.21, 'elbowL.in': -0.08, 'armR.lift': 0.77, 'armR.out': -0.4,
                        'elbowR.bend': 0.0, 'elbowR.in': 0.43, 'eyes.wink': -1}}
 
+
+
+def about_hobby(says, telescope, others):
+    """`says` of the hobby place with where a smaller body stands at each thing (walk.about of the pack; None for nothing): the
+    telescope is as much smaller as that body, about its foot, so the point that stays is its foot."""
+    return {p: {**s, 'walk.about.hobby': telescope if p == 'telescope' else others} for p, s in says.items()}
+
+
 _MUG = {'can': ['drink'], 'near': ['pouf']}
 _SAT_ON = dict(knit='編みクッション', zabuton='座布団', leather='革のクッション', beans='ビーズクッション', ottoman='スツール', straw='わらの座', mushroom='きのこのクッション', macaron='マカロンのクッション')
 _LOOKED_AT = dict(toys='おもちゃ箱', books='積んだ本', tea='お茶のお膳', cat='眠る猫のぬいぐるみ', none='テーブルの脇')
@@ -78,10 +86,10 @@ SLOTS = {
     'pouf': dict(nodes=['Pouf'], at=(1056, 400, 272, 272), pieces=dict(knit=F.pouf, **M.ALL['pouf'], **floor_things.ALL), empty=True,
                  says={**{p: _pouf(n, True) for p, n in _SAT_ON.items()}, **{p: _pouf(n, False) for p, n in _LOOKED_AT.items()}}),
     'hobby': dict(nodes=['Hobby'], at=(1328, 400, 480, 272), pieces=dict(telescope=F.telescope, **H.ALL), shades=H.SHADES, empty=True,
-                  says={'telescope': _hobby('望遠鏡', ('peek', 'stars'), arms=_PEEK), 'none': {'targetsLabel.hobby': '趣味の場所', 'roles.places.hobby': None},
-                        **{p: _hobby(n) for p, n in dict(globe='地球儀', easel='イーゼル', sewing='ミシン', workbench='作業台', record='レコードプレーヤー', piano='ピアノ',
-                                                         aquarium='水槽', coffee='コーヒーの台', plush='大きなぬいぐるみ').items()},
-                        **{p: _hobby('趣味の場所') for p in H.SHADES}}),
+                  says=about_hobby({'telescope': _hobby('望遠鏡', ('peek', 'stars'), arms=_PEEK), 'none': {'targetsLabel.hobby': '趣味の場所', 'roles.places.hobby': None},
+                                    **{p: _hobby(n) for p, n in dict(globe='地球儀', easel='イーゼル', sewing='ミシン', workbench='作業台', record='レコードプレーヤー', piano='ピアノ',
+                                                                     aquarium='水槽', coffee='コーヒーの台', plush='大きなぬいぐるみ').items()},
+                                    **{p: _hobby('趣味の場所') for p in H.SHADES}}, [0, 0.889, 0.11], [0, 0.5])),
     'lean': dict(nodes=['Lean', 'Prop_Guitar_Rest', 'Prop_Guitar'], at=(1808, 400, 240, 272), pieces=leaning.ALL, empty=True, says=_LEANS),
 }
 ROOM_FROM = 672
@@ -106,7 +114,7 @@ def pieces():
     lamps = []
     p = [S.floor(), S.plinth(), S.turf_edge(), S.island(), S.stones(), garden.drifts(), garden.tufts(), garden.daisies(),
          S.walls_back(), S.walls_right(), S.window(), S.window_glass(), S.curtains(), S.door(), S.doormat(), S.footing(),
-         *furniture(), F.bed_sheet('Prop_Sheet_Day', True), F.bed_sheet('Prop_Sheet_Sleep', False, bedding.back), F.nightstand(), F.bed_lamp(), F.shelf_top(), F.floor_lamp(),
+         *furniture(), F.bed_sheet('Prop_Sheet_Day', True), bedding.sheet_sleep(), F.nightstand(), F.bed_lamp(), F.shelf_top(), F.floor_lamp(),
          F.desk_top(), F.screen(), F.office_chair_base(), F.office_chair(), F.basket(), F.yarn_balls(), F.paper_rolls(),
          F.slippers('Prop_Slippers_Day', [(0.60, -0.36, -4, 1), (0.78, -0.40, 6, -1)], True),
          F.slippers('Prop_Slippers_Sleep', [(0.72, 1.20, -86, 1), (0.74, 1.03, -94, -1)], False),

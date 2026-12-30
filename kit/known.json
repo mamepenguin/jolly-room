@@ -10,9 +10,11 @@
 "cc4a67f9df332f07bc447cfdbcc5ca5022227b69"
 ],
 ".claude/skills/new-room/examples/watering/behavior.json": [
-"90272dd5f3b39aad0cf90565eab2fb6b7ffdd972"
+"90272dd5f3b39aad0cf90565eab2fb6b7ffdd972",
+"d956252ffe54cb150219de2e449e197efa9e0acf"
 ],
 ".claude/skills/new-room/examples/watering/room.json": [
+"796082c3ef208896120b7a9f019600380218700c",
 "925f1d1739fa1f307825ed593a5c6148dc90306e"
 ],
 ".claude/skills/new-room/examples/watering/shapes.js": [
@@ -27,6 +29,7 @@
 "7bd7048509628cbb1d6a60a2e9f08acce3bd7bb5",
 "ba1aac155d97ba16fd5a74cbe6ee53eb0c183eac",
 "cb25df418f34b97b5f53c9fa09e577961c60f923",
+"f177e66c6747ebe17aea86b1fe7366c655ba7738",
 "f396ab8a724964487a7814d1eef7458a35af8798",
 "f4c350711c13ddf0cfb9e146e70492c17196a75b"
 ],
@@ -37,6 +40,7 @@
 "84c9d9bfb50ebb56ec3a14e9f6547e96828eef34",
 "9c5091d689829d8899421627dbb3192dd495e4cb",
 "9c74abd7d79251b5e00d5fca977773a41b953204",
+"d4e39070065a2c9180f7815415a48329bf5fa2e4",
 "da9d70841ce58109ed1b4673cfb7a44f99ab48bf"
 ],
 ".claude/skills/new-room/references/light-and-sky.md": [
@@ -48,7 +52,8 @@
 "1a71416ab8f330065ecdf1606861212790bd5724",
 "2251c60df1d57ee21a783dc97d5d8b018ba8ca66",
 "3803c877cbbd3e4fc4a8c470eb7b52b4f81a3096",
-"898ec77660bd5ca4d0160d155553aac2c2f5fddc"
+"898ec77660bd5ca4d0160d155553aac2c2f5fddc",
+"ca3e3e45a190b7962bbc8e93319eac74872e29de"
 ],
 ".claude/skills/new-room/references/textures.md": [
 "148cc929c973cb6fc5b9a7eb288af02d69a56841",
@@ -71,6 +76,7 @@
 "e47e630cac4774c5aa3af5d92d0873e8c7b1ec7d"
 ],
 "ARCHITECTURE.md": [
+"0d9a80e6c2a4843661aa1239e4c95eb8ed86a416",
 "316fabe980578b26578f65b1da77fedf2abf0c55",
 "3f3044ad784886e694fff4d90a25a10e1c2aeaba",
 "48c1801563e2f126be23b5fefd3d97c8937cfa19",
@@ -91,6 +97,7 @@
 "50b905977837439a52808377eb7661b1383779cd",
 "760c421ada67c760a57bbca4e5a280d805b9addd",
 "804e8c8e77c37ceed12500c59c96fd33ea46816d",
+"80a6dec844c1858d5de741b128bcd269f6393a0b",
 "81ea536fb49b015e7440f98ffb49d39063374163",
 "8a8e6eca4c2e9d4be510e63d5b6f2acdbbdcfa32",
 "8db2e957c6c72c20fb411003cad8ea87512c9a7f",
@@ -113,6 +120,7 @@
 "6ed8991d2fa6d4899811a4ed2e4f9a8a56c72a28",
 "7740329e25b63cd6483f9fd935ddbc7febb8a978",
 "821bd4dd7cd1755a0e5dc0dea6ebcd3485c5d52e",
+"83c0b9203d79870afedde105fcd99da111d0f50e",
 "84e440c6add3b7e1fc5bc7cdf64661aebc87b079",
 "8dc2b80c58c84c219115267dc718cc3b6eb7a5ce",
 "b8bb21dac91de47c4f50322f502c85b0d4a375b4",
@@ -122,16 +130,20 @@
 "3c7dcb2deaba6e170433b04d06b4bdcffa163ab2"
 ],
 "app/instances/bear.json": [
+"5095a36ad011ef71f274f433e455b29508e7df5b",
 "728f1a85b33cd504568ab67e700875faee2df089"
 ],
 "app/instances/cat.json": [
-"24d7449499b777ab2a807ee6a856abd3af79c4e3"
+"24d7449499b777ab2a807ee6a856abd3af79c4e3",
+"5c2abd053085ed8535b7d4589373f5696a8fb3f8"
 ],
 "app/instances/jolly.json": [
 "4438c57ae95fea20a789cb8b26a7ac5386761f9e",
+"9ef29b9a023594ae07f13ab667de09cb703a68b0",
 "f69f8d570f51f6a0eb024b46f4c18d4dce4c382a"
 ],
 "app/instances/mint.json": [
+"46b6c6691cbf55e0b7b24f054055e5445d58fe77",
 "fe0b0ba15c61c60a772b2ddb60304f0f71195883"
 ],
 "app/js/core/actions.js": [
@@ -164,6 +176,7 @@
 "ef22fe7ceb87ac55928a49060b63985d722fe619"
 ],
 "app/js/core/bringing.js": [
+"72eb5eb14aef2d37f8ab706c71cdeafca7c145bd",
 "ef0dbdde7262f1263e63796fa528d79a16cca5f9"
 ],
 "app/js/core/cap.js": [
@@ -183,6 +196,7 @@
 "app/js/core/config.js": [
 "3ff85f5e65953a37a3e46e698bcf67e37186855d",
 "3ff9e8f8549d3e02f858e8e8b4d85bbabd068e78",
+"b2bb3ebe32e80528312b89b5a1a60b9abf9256e3",
 "c7fb60cd0c2a9dcc0c886bfcfad179df35e84a4e"
 ],
 "app/js/core/contracts.js": [
@@ -190,10 +204,12 @@
 "49019992fc0c876ec3740e3867025be3a36d8bc6"
 ],
 "app/js/core/deliveries.js": [
-"666f1e75bfa2314e4802b0862de7e0e320e57c3f"
+"666f1e75bfa2314e4802b0862de7e0e320e57c3f",
+"f1b72b128d3f63f04089efd58881194ef1c7bb13"
 ],
 "app/js/core/director.js": [
 "277ea31aba283e3109ba2f5a5a9ac33f40241276",
+"313a4605fb7f1d48326cc7c8c63322b5c7902f40",
 "33c55a9ff72ff8254bef08710cd509a124d03fd7",
 "432fd9a1ac7979bc1bb18b63adb51cb14cbf1a58",
 "7c3c26d94837bc5749bc429839d93ea5d657e869",
@@ -201,11 +217,13 @@
 "f506c1e82d82437b1c3e34de9b02b636248be0ac"
 ],
 "app/js/core/doorway.js": [
+"272d508a8c0e194ae0ecc365cd81e7a2fdc35595",
 "3976ac0c9d6355ea41d731b19390b15adc270399",
 "db34722bdc367518bcde727968e63c65e32377e8"
 ],
 "app/js/core/feet.js": [
-"8105c9a76ece8b492a3ebc0381ecb1b7da21b086"
+"8105c9a76ece8b492a3ebc0381ecb1b7da21b086",
+"a43253c21bcc6b06603ff8332eba7dddcfb6a1d8"
 ],
 "app/js/core/flight.js": [
 "3c6d88518e17d6d7487b9c7bcdf7ea25a0188fa7"
@@ -232,6 +250,7 @@
 "37b1b3d5b1119401e3263a726a3af502d2f547c3",
 "3d47ac743faff8a3deff6c75bf0770f8e6e83c54",
 "40e74b39657613507f7c4323ce68210bafe93173",
+"8585b1e2313c6c0454d3d33f6ffbc4eb4e6ec183",
 "ef418523385fd44bc470e115db2788fd69935c38"
 ],
 "app/js/core/interact.js": [
@@ -261,6 +280,7 @@
 ],
 "app/js/core/locomotion.js": [
 "1ac1bff53b7a28db358b858410ffc04518d34b33",
+"5a60f9ab20a29d3d0fd1d959110d230b13200568",
 "8105019882a1b6311a05def48f547504c7e6f725",
 "82931dcdc26bab1dc1ad007046b1e28dbf6baa01",
 "a3a35f8e26b309819baa64fd5a2dc969740d8c4c",
@@ -281,6 +301,7 @@
 "88cf149a8865e34691f80b7807eaaac03fc3484c",
 "9d5365e3027d52cbf116486b755ca3163ff114fb",
 "e3bcd82e3f3d771a1631da1583e5e76cc649bc1a",
+"f37a0fc026ec2f1f70d5878e959bd448303d9041",
 "fa934fdde0d4518051f1f3222a3a6b96074403a1",
 "fedf025f8dfa2890afb03bc8b4812225bfc2fd55",
 "ff7229a8676400ecc9bd13abed0520d5a0102226"
@@ -298,6 +319,7 @@
 "3879db2e265a608a4f9274364dcf22d6d550517f",
 "3a644d91cf41009ec82929ab426e4ab0fbe0c140",
 "48d550a561fb68361f55bddd5440c08549759f3a",
+"4c0692587b1955add292f241a19c0e823bffd7c6",
 "4fc795c6427b092e2752705e9b553cd335bfc399",
 "5a24a61040a8716f47755675366c03d896fe8470",
 "643ed79886fb5e57bdf3b1c8d5c587e4108b3ffe",
@@ -362,6 +384,7 @@
 "app/js/core/reach.js": [
 "83b26e323dbb4b7bcfc4dcfa0422352ddd835e5e",
 "b2544447c10def8d5419fa0c6fea54ce1474e8a1",
+"c6321b0e833e1406492b760f7d6f7185d048d577",
 "e7592cc3ebbd1ab69a16221f5d384cbbef051748"
 ],
 "app/js/core/real-weather.js": [
@@ -378,13 +401,17 @@
 "app/js/core/roles.js": [
 "1a2f2eca89e5e5479e3b0af46b01a10e892d43ef",
 "a9cc8fa2e9dce338fffda9f90e75c439899f24c9",
-"b673b051af694c5226e9e1bc3b1bce0aa95924ba"
+"b673b051af694c5226e9e1bc3b1bce0aa95924ba",
+"f1b2e0097758acaa7023102c2aae40b9d8465554"
 ],
 "app/js/core/rules.js": [
 "05d237828cf89e930a40efb81828dd10ed64c824"
 ],
 "app/js/core/shelf.js": [
 "adde4cd9b6ea5eb40b520a7fc7d2b836cfad2626"
+],
+"app/js/core/size.js": [
+"79d711aab6edb765def6beba860b3feb332ad76a"
 ],
 "app/js/core/steps.js": [
 "b5445645c7d841fbbef515da6bbbde86542d02ac"
@@ -510,6 +537,7 @@
 "33fa2e7d63f75a47c737b0738189594f6cafffbf"
 ],
 "app/js/studio/openfloor.js": [
+"72ad32fb3c32b07039f5670246dfd429eb968866",
 "a33e061181273dcfec58d4e831492ba84384bb69"
 ],
 "app/js/studio/pace.js": [
@@ -543,6 +571,7 @@
 "app/js/studio/props.js": [
 "1df94fd06df04b9a887576ddf50dfb72f382496c",
 "25fc41d0bdb8d7df8d97eb033a7cd2d9b4fbfe98",
+"46e070ed19abb4409b1cc3f81896b81d4acd2011",
 "aece006eafecad61baff3ca25dbd2ac88939ba63",
 "b71f4eec864a7f39117d4f97f4274beffcd9010e",
 "cb2449d91ea14120e0fcd7ed6cae171b6917d7c2",
@@ -557,6 +586,7 @@
 "1d2103a062aec2d15426b592d47aed35e6d4af61",
 "29c2fc5d619183fa4227d05ab0dd9b102cedc27a",
 "30d4dedf84a09c3f2e61ba67dd04b4f0e174883b",
+"334f2b7276f504cf80db105d5a88629d0eafc372",
 "3ff870efd0488a33f0f52c3ceb47a66e60eded6f",
 "4061b7e711f5273f809d7547057c693185bb5c09",
 "4ce4ccd5c426050faac47f5c3d9f2200fd476c42",
@@ -609,6 +639,7 @@
 ],
 "app/packs/behaviors/everyday/pack.json": [
 "17223d3b745ec63abdb0d073cacee140a8c10459",
+"1c3d8d7a6ab0801b62798d83071294222f5b8a42",
 "1c55bf13fd8d8d33718664e58e12f198f4503b70",
 "33e55c8e1728d7187bfeaa9dee2b214a9b42889e",
 "3b989a743d1c084accd46fcc601fac26a800a111",
@@ -632,10 +663,12 @@
 "81c5a669a126fa29ac2313a71495ffc742f9dd62"
 ],
 "app/packs/furniture/attic/index.json": [
-"212572b729260d387b9ebf22e3fb279ea229bbbe"
+"212572b729260d387b9ebf22e3fb279ea229bbbe",
+"b7b63f6c54412a2e1fd381d78bedad2a4618a938"
 ],
 "app/packs/furniture/attic/shapes.json": [
-"07643f4eca7d43888e47ac905dcfbb51ede40a3d"
+"07643f4eca7d43888e47ac905dcfbb51ede40a3d",
+"8ca1748ec94b4476c9ea39c2b4dabae25ac9c5e5"
 ],
 "app/packs/furniture/colors.json": [
 "9ee26020c60e4b98e8a333d3aacbc2e3e571e635"
@@ -644,6 +677,7 @@
 "3591d383e8e65a9ba498884a0003face5ecc80de"
 ],
 "app/packs/furniture/diorama/index.json": [
+"b2136a1f18bc72c2ba1f449614cfefad6f2d425f",
 "b98be95fa18e4c0a0c4e5f43178214fb6ef6b41f",
 "ba2e1dbd57b19727a633d252583853bd07a84800"
 ],
@@ -652,84 +686,107 @@
 ],
 "app/packs/furniture/diorama/shapes.json": [
 "328187fd8e259d20d1dfa7f01e79405d4df8a952",
+"925f546e5b88265386ed1d7462557eb292c1f435",
 "de69d222387ff2989481a24680fd841d8ab2196f"
 ],
 "app/packs/furniture/glass/index.json": [
+"bad813dd3ea9ad500709e885847155fd6b439224",
 "f4475e7c1be3dc61bc931d31574f7a12641ac24a"
 ],
 "app/packs/furniture/glass/shapes.json": [
-"1d0856ba4761173701323f108ec4877f9f7a10d2"
+"1d0856ba4761173701323f108ec4877f9f7a10d2",
+"6d6f7ba066f9e338994ceae2a59c91b2ae5be172"
 ],
 "app/packs/furniture/loft/index.json": [
+"7004e4beaaa1652641d238e3db90c0862414a4ab",
 "cb4252e8f826d3a7f1fba055ea506a0d37a8a7ca"
 ],
 "app/packs/furniture/loft/shapes.json": [
-"0d338d7b0d9c2f5667e82c8a9ef50ea7ee7b6b2e"
+"0d338d7b0d9c2f5667e82c8a9ef50ea7ee7b6b2e",
+"c2b68c9b34767dfea047665993398288554a44c8"
 ],
 "app/packs/furniture/places.json": [
 "2bd4ae169b63c2770b724a3014109f10005d8281"
 ],
 "app/packs/rooms/attic/light/afternoon.webp": [
+"4508d92fea2dfa563e5cb8c1709d530d154cfb21",
 "9ecb32fbd11360a0554d9d682781c731093bf672"
 ],
 "app/packs/rooms/attic/light/afternoon_sun.webp": [
+"9dbace4e2c21a7b8d56ac6966f8d40c9a7703127",
 "d759e96049ccee86ee8e807b2a50540a2759b6c2"
 ],
 "app/packs/rooms/attic/light/evening.webp": [
-"10d85a130fad82a3d43d367ceff7cfcc59df2971"
+"10d85a130fad82a3d43d367ceff7cfcc59df2971",
+"e658c40d37621e2e55e7f867ffce144f971e9a9e"
 ],
 "app/packs/rooms/attic/light/evening_sun.webp": [
-"16615241a412543924f4f5582e85627a30bc60e1"
+"16615241a412543924f4f5582e85627a30bc60e1",
+"a09a13a527e310f4a51f2022364b97f02e3c7a03"
 ],
 "app/packs/rooms/attic/light/fairy.webp": [
 "d1324dc5fdc4fbcfa7248040843ce5636f0faf3b"
 ],
 "app/packs/rooms/attic/light/forenoon.webp": [
+"4a73025b139794267276d556d3904006dcef0337",
 "b165c737375ed79b308d63abd56d2676c4b5091e"
 ],
 "app/packs/rooms/attic/light/forenoon_sun.webp": [
-"9d4e72d9e074ceea76aa3a3f6be9373c2a742f3a"
+"9d4e72d9e074ceea76aa3a3f6be9373c2a742f3a",
+"a5405078a14076476b4eebd467450623de0ac601"
 ],
 "app/packs/rooms/attic/light/lamps.webp": [
-"b726bfe9486745057bff19616a6629ed0a0ad0ff"
+"b726bfe9486745057bff19616a6629ed0a0ad0ff",
+"e2dc1007cf4bb09be64ca07b5d2d599432d35aab"
 ],
 "app/packs/rooms/attic/light/light.json": [
+"433653d24288e6ff9866d15be221b7d43284cb52",
 "711c177322e263d258c49cbc30e1d464d957e3ac"
 ],
 "app/packs/rooms/attic/light/monitor.webp": [
-"3c3c7c365859bf122c117e544c67b99d46145755"
+"3c3c7c365859bf122c117e544c67b99d46145755",
+"c11e8f095db7c186678fd9b9a61f1509bae1fbf7"
 ],
 "app/packs/rooms/attic/light/morning.webp": [
-"1f2df76c391d0bd725bae9f931d3bf24b4bf38eb"
+"1f2df76c391d0bd725bae9f931d3bf24b4bf38eb",
+"48ada87ccdd8252f6c6222fa93d37a5e50d166ee"
 ],
 "app/packs/rooms/attic/light/morning_sun.webp": [
+"29c4a546d4c5f6f0d05b2389928c592638aaaf61",
 "49b58e8eb615dca564c20f06eec3264f810b8f0c"
 ],
 "app/packs/rooms/attic/light/noon.webp": [
-"93a58c9dda4566eb4c23555df4e8f6fbf21c21cc"
+"93a58c9dda4566eb4c23555df4e8f6fbf21c21cc",
+"deba5e9a6b149b2ea6bad1a33940752845ea3b8d"
 ],
 "app/packs/rooms/attic/light/noon_sun.webp": [
+"31a33d0a07fbfc41849ad4162fea55d682fce838",
 "996697f343350886436cc8825f17297d93e19773"
 ],
 "app/packs/rooms/attic/light/probes.bin": [
 "b761de6fbd14a10586595f1beda5791a1f8b29d5"
 ],
 "app/packs/rooms/attic/light/sky.webp": [
-"5eceb7539d2ce28c21b1ff29637c41caab5f3327"
+"5eceb7539d2ce28c21b1ff29637c41caab5f3327",
+"c9faf358acc070fe8048a5479c7638befbfdf565"
 ],
 "app/packs/rooms/attic/light/soft.webp": [
-"39f1622e6b4ab8bd0e06ccbf85a214ebe6acc897"
+"39f1622e6b4ab8bd0e06ccbf85a214ebe6acc897",
+"db93a747e97f6b474d2460e2557da992c02ac696"
 ],
 "app/packs/rooms/attic/materials.json": [
 "9353a04bcf9995855abe011467e7a7bf033c8e10"
 ],
 "app/packs/rooms/attic/pack.json": [
-"b3893ec720745860a23d52fd5c676bc55edacc0a"
+"b3893ec720745860a23d52fd5c676bc55edacc0a",
+"d13a53835124581f89a75a6985468cce0d128ce5"
 ],
 "app/packs/rooms/attic/room.glb": [
-"1664a8d9be0c489504a3834ff620183414b61cd8"
+"1664a8d9be0c489504a3834ff620183414b61cd8",
+"a5e7f39ac13a6c43d4e40168412d5e7cf89dfbba"
 ],
 "app/packs/rooms/diorama/light/afternoon.webp": [
+"188ce537677826f2e0bc5441ef03030521562a07",
 "1dff11f1ecfd6bb5a3f18b735936bdde88748a08",
 "224b2dc0d0e604b9a2ae8e49ad8c8ac9159dfbd3",
 "7e865e56f4f92143af148cf7278cb209f049562b",
@@ -737,19 +794,23 @@
 ],
 "app/packs/rooms/diorama/light/afternoon_sun.webp": [
 "6ac21902e44771cd16aca4f69e05991c2831a081",
-"760a75f43a08476852585557805c200256b120f5"
+"760a75f43a08476852585557805c200256b120f5",
+"cff2e306897a475ed02ebf6c9c4f47184d6c6fce"
 ],
 "app/packs/rooms/diorama/light/evening.webp": [
 "1b7df72849f9c1d4bac95a0e19f6aaf97b5a2dba",
+"2aec3b8da66644386e1ad194b826f9783c71b8d0",
 "366abfa98cde8994886043d9eb1a2bf130b33abf",
 "3b339f86e64d7968297a0bdd631dfb01c0e17e58",
 "8668ea9eb496de048999d1feba49992a4f569dc9"
 ],
 "app/packs/rooms/diorama/light/evening_sun.webp": [
 "6f35f43dedc10ea94b935892490ed232d32e5b03",
-"7143ae6d463b59684a34b4c1fcbfe46cdb2958e2"
+"7143ae6d463b59684a34b4c1fcbfe46cdb2958e2",
+"f54182add465fc4086b1e71b751c8f5f550f15b9"
 ],
 "app/packs/rooms/diorama/light/fairy.webp": [
+"3346e2ba211cf9c0a10057f64397e792c2b2d1ec",
 "9a9863d8c869f6eb0831224a95c589e2bf34eaeb",
 "c9b588506f9accdf2cc0f9c4e32a94df2bab4e35",
 "d9d31c048dc1bd4c4d79b86ad79bbeb9de0f235d",
@@ -758,38 +819,45 @@
 "app/packs/rooms/diorama/light/forenoon.webp": [
 "364e09cbc3b484d04093daca1490a7f18025fbbc",
 "93bfc1750f58d35bca6f18211feba271f575dcd1",
+"c8ac79b7c774244b94dabdfd7e7e8dd223e99f96",
 "cac879488fb2099928e283662ce1954d46d43091",
 "da08d45f570de90aab1c9f1d3db035aef90d6d84"
 ],
 "app/packs/rooms/diorama/light/forenoon_sun.webp": [
 "52060b7cb47db4e2988e036d2d7e53302823f322",
-"5ebb6a0271bbdd22a0ebe770c5eea35481ab909a"
+"5ebb6a0271bbdd22a0ebe770c5eea35481ab909a",
+"add7040dbb5a17bdbbd065a17ea7a29014072a76"
 ],
 "app/packs/rooms/diorama/light/lamps.webp": [
 "847c987fea9b670e08a9d15d0558ce5da0143aa3",
 "a0b2053e8c73b9135cb49c36e3d45e6bbe9ff6a8",
+"c7c91b1aefbc52ef296f0615a1ef73e70edd1080",
 "c7f5f80853540019a88ba5363722c23a3a27d8e2",
 "e5556d46a465cc1e9494104cca6315ed0a1f1830"
 ],
 "app/packs/rooms/diorama/light/light.json": [
 "0fd3f2a5a962995d4d12cf3b509b6db586509288",
 "164ace748ccfac52d9dcd01e68bd16a3d202ec08",
+"4efce47885215d62e3bf1eb3aaef4ddb06db4fd5",
 "a34658b0d8ab8020e33eee464f451f802216d9e2",
 "cb1ff99e604cf9a26ef10b360af8c94f578ed4e6"
 ],
 "app/packs/rooms/diorama/light/monitor.webp": [
 "02a5607b9784fa887d4eb720038aa9d35fed3c93",
+"3459ee9d20af9dfd0a143648303e0fcab5e6cba4",
 "3ba2330560e112992b4334f1ce3b483b60b2c023",
 "5b18db056363088b6164c2854fa030983d567c98",
 "c31cf86523e10054b62dbe3573f37e61f4b1ba9c"
 ],
 "app/packs/rooms/diorama/light/morning.webp": [
+"00eead4a30bb0fc0a1ecc03c12c248a67046ed3c",
 "031f0a02e219cb48e07b5f13d294fd14c1f26828",
 "25abd61cb78e2355b69c1f2d8a3ca88045fc5989",
 "571436273824814dccfb4116d5579b1a997a2035",
 "b3634a346fbbeebce3383d6aff9e418dead6b862"
 ],
 "app/packs/rooms/diorama/light/morning_sun.webp": [
+"52ebe0fee71700de3bbe1c9c1c411e67ef19dab2",
 "61dea01f0a8cf585d1126d951b71f04a768372cd",
 "6fbc968719d7f730d89bca9aa9c391806e28ded5"
 ],
@@ -797,20 +865,24 @@
 "072b45f01ebcfbe1011814532602851864a37984",
 "58f0930cdbee6a61e906d4e902f5e24ae1f894a9",
 "bf9f5e320519b12c7293680bea058e272ea8c183",
+"f969ace181f53c1f02f2139c4037b1629bbaa5cc",
 "fe717fefc72f786652083be6fdd603c6753561b8"
 ],
 "app/packs/rooms/diorama/light/noon_sun.webp": [
 "02e172104084c91556f0a4d4c071549818d3a10b",
+"9e5d9d24f4481853e36c9bed2866a514f4538796",
 "b1e4f68f3ba0439221701c67a6f24876aff5fead"
 ],
 "app/packs/rooms/diorama/light/probes.bin": [
 "1f77d873a878fb0ff46580a1fa4be77b48252772",
 "47f398cb66bae39e152694966d2b2e350c9c6406",
+"67b4e5d9a2cad418992252a484ee4011be591b02",
 "97a68a441fb6a20e7bb6344635488969e3676476",
 "9ba0e9738839c4111f4a5cf82e7479946dda96af"
 ],
 "app/packs/rooms/diorama/light/sky.webp": [
 "16bc3b74704b56fe5eec1a31a88a0b2433ffb8b7",
+"908a05478b75e929759780ba023149b4deaeca5c",
 "9d81eed73de23c5086f4f485bb20283f3f40a333",
 "a4d60274eeeb5dc1997a04dca836d53c99f11f5e",
 "c37b74a6f95c3fa574f5da12a8cb958dff828982"
@@ -818,6 +890,7 @@
 "app/packs/rooms/diorama/light/soft.webp": [
 "0140fbe9736a53ed61ec4c320fa99117f15c7e88",
 "2973f0da0da162827f3baac42e964f6299e2bcdf",
+"4709fe29572a1078336c825fda2bd77cc8dd3e32",
 "a7e1ddee3aa24cc615e6c7706c8685d12a0673c1",
 "bc747d3c9a07fb934347b08ca9b53a555884e11f"
 ],
@@ -831,6 +904,7 @@
 "91c6c350a1a44c81560875f9235002930f54cefa"
 ],
 "app/packs/rooms/diorama/pack.json": [
+"024df5a9d5c57c8d00e1217bfe8c5c3698011a5e",
 "363b0adfd0429453ff4b77e7c7b561128e261256",
 "54d88f3e27c2d04185ca31a64874c128663a059e",
 "5851650ee902f01c4210cd1942695edaca2be182",
@@ -838,88 +912,113 @@
 "9c391418b07831ffd022763a9062b85c5803f8a3"
 ],
 "app/packs/rooms/diorama/room.glb": [
+"026201e6f7cfe468a553d19f1bd2398137a490d4",
 "3c4bbd57e9143b7d93888cb7a1a5047de24fe762",
 "b6882928f609a4c3e2832801a3d000327d2103b8",
 "cd915cad9e47a8e206059c88513d9fec5196420c",
 "e709df29c78be83ac3d90dc07c983077cd4df2ac",
 "eaaaaf9c91bef7be0a935f5e4c3c22e3b237b029"
 ],
+"app/packs/rooms/diorama/stools.js": [
+"7c81a1eb1f721aadb998f101e92611b664d443c1"
+],
 "app/packs/rooms/glass/light/afternoon.webp": [
+"5edff1a1fee962bca59df04450cf22fe208b4ee9",
 "693581a82ec3779b6e2bd0a590008f4d364b1048"
 ],
 "app/packs/rooms/glass/light/afternoon_sun.webp": [
-"63a073d6e39764721dba218527417ae948e18508"
+"63a073d6e39764721dba218527417ae948e18508",
+"9accc4883400ec150ca9cca42d164a21600de8b9"
 ],
 "app/packs/rooms/glass/light/evening.webp": [
-"8b0730a8133655e0f651de805ae1669f6de20c51"
+"8b0730a8133655e0f651de805ae1669f6de20c51",
+"ce4279e2ee9efa7a4a00a3f968c042b2c26f9903"
 ],
 "app/packs/rooms/glass/light/evening_sun.webp": [
-"e1b019c4bb3274dc74214bcbf02cf6b324ea3897"
+"e1b019c4bb3274dc74214bcbf02cf6b324ea3897",
+"e2e9bfa518ef86dcab31beb273499eda3a9603fd"
 ],
 "app/packs/rooms/glass/light/fairy.webp": [
 "d1324dc5fdc4fbcfa7248040843ce5636f0faf3b"
 ],
 "app/packs/rooms/glass/light/forenoon.webp": [
-"577c85c747d3aea026dffa86b0b363c59d20c33c"
+"577c85c747d3aea026dffa86b0b363c59d20c33c",
+"bb834896efc56ef25653af35e22fc42458d1b836"
 ],
 "app/packs/rooms/glass/light/forenoon_sun.webp": [
-"3fd0c9401986109ebcd38b76e3c165eca5613779"
+"3fd0c9401986109ebcd38b76e3c165eca5613779",
+"fc063d7cc4e0f5600865d9b08c44bd7890710b8b"
 ],
 "app/packs/rooms/glass/light/lamps.webp": [
-"27d7cbad3fce656f8c268e5222774c2d09da2434"
+"27d7cbad3fce656f8c268e5222774c2d09da2434",
+"42988fab741de7c9fb105669f992e13777221591"
 ],
 "app/packs/rooms/glass/light/light.json": [
+"0c8d4b5dc6fc621a2b11c421ea5eead88643c2fb",
 "7f74ee95d73ef6082ae8b1ab21bbece410d685a7"
 ],
 "app/packs/rooms/glass/light/monitor.webp": [
+"41c9d41c48a46412ea4c77ba235dc7b19dc54e79",
 "8534b5a25a0dc930e57a42aade27990d86d040a3"
 ],
 "app/packs/rooms/glass/light/morning.webp": [
-"719f45648960057e1869bc764645e0c4fe166ebe"
+"719f45648960057e1869bc764645e0c4fe166ebe",
+"d4163e0528e6ffc83c21f0e046c6876bf89e73c9"
 ],
 "app/packs/rooms/glass/light/morning_sun.webp": [
-"6126ce69ac4e81847f20ace0d1aeaedafa29bf3d"
+"6126ce69ac4e81847f20ace0d1aeaedafa29bf3d",
+"7b47644df2cc0220f6df0cc3a29cf50eea2c2ae9"
 ],
 "app/packs/rooms/glass/light/noon.webp": [
+"6fe2c5b03b296d5a093d0d1eb271e03e66b725a9",
 "a91913be28c1f12ffee5246754771d19df55fb0a"
 ],
 "app/packs/rooms/glass/light/noon_sun.webp": [
-"4090a6169a8aed129a1df377806d2d912ec2a7ac"
+"4090a6169a8aed129a1df377806d2d912ec2a7ac",
+"81c36bef16356cdaa0f4d01cef55b693ac996ffa"
 ],
 "app/packs/rooms/glass/light/probes.bin": [
 "a7536a3aaad99df7cb1525e9aabf6f38fa5fab51"
 ],
 "app/packs/rooms/glass/light/sky.webp": [
+"330ab69381bc61a434e6bf066f5429a4fc3ff599",
 "426d0d570df1b748bcf0bfed357cf17c53b52337"
 ],
 "app/packs/rooms/glass/light/soft.webp": [
-"3e10b3e9f4014b2f98d9f8183d8c1175483bd229"
+"3e10b3e9f4014b2f98d9f8183d8c1175483bd229",
+"3e988b1fc8a01a89cb718b885e7ecc5e6ec32c6d"
 ],
 "app/packs/rooms/glass/materials.json": [
 "4fd8c7d77e2b64e613f2d14fbdfb61dc6308b933"
 ],
 "app/packs/rooms/glass/pack.json": [
+"8e56259113c945e4bc7d108d72a45790b5e679c6",
 "b382813b7527808c55c67310565fa1cdffa5196c"
 ],
 "app/packs/rooms/glass/room.glb": [
-"4ba0b7c7ffd6d2df53fd0f56328bc70cbc352f6f"
+"4ba0b7c7ffd6d2df53fd0f56328bc70cbc352f6f",
+"823f053656d433e46a9581917965c06552b25218"
 ],
 "app/packs/rooms/loft/light/afternoon.webp": [
+"313c5c28123b37830531b667af23b26217782365",
 "3dd6fb026a93b752ee840351c3e4d59e079baa5a",
 "654897ceec0e3fedb7b9d18b1420daf3a1cb301d",
 "a5a643105a54c205e75faf832569ead0566e9726",
 "ef9ad2a0561c433ea3cab261e343e486f4c2760b"
 ],
 "app/packs/rooms/loft/light/afternoon_sun.webp": [
+"58a09ceff2cfd1aa3a521d36a55b87cf0ec2a606",
 "f731f976fae732a86b57d8ffcf80a5f81ce20b32"
 ],
 "app/packs/rooms/loft/light/evening.webp": [
+"26def8554694cf2db39ec722aacab518c253fe4e",
 "424be314eab9e92b58f2d7f62db4370ba15911fb",
 "4c7affcb3c23638b43eff63da301df70d2a3f1dd",
 "6ab0b687b60a569da2f7939739cc765f9388cf1f",
 "c3aeccf8f966e89f54e368b67c57861cc0790968"
 ],
 "app/packs/rooms/loft/light/evening_sun.webp": [
+"76a51883baac79aea27d8676531e1362742b1b3a",
 "823823ab70bed2fefe6fc4f42f7307021162cd6a"
 ],
 "app/packs/rooms/loft/light/fairy.webp": [
@@ -927,21 +1026,25 @@
 "e8d95ab028f6cb27af970b9c482c4d37cdff874d"
 ],
 "app/packs/rooms/loft/light/forenoon.webp": [
+"5240e6c6de332e7940996b727064aba47b0fb8b5",
 "ba4ae35f1c88a0f2227af3f9f63fa390b2173036",
 "ce1d978ad68efd0921a7a3090c957cbff00e92a7",
 "dfe5bdd60f77a9fde5c288e3bdcfb066ad9fb177",
 "e7c360eb6fec7404b6e502c4412a9801352d92db"
 ],
 "app/packs/rooms/loft/light/forenoon_sun.webp": [
-"e0ffdd4525329f5e42ed592d8dd8233ee5602973"
+"e0ffdd4525329f5e42ed592d8dd8233ee5602973",
+"ef9b9e4c367619c314d1cd6ac7de3047733781b7"
 ],
 "app/packs/rooms/loft/light/lamps.webp": [
 "0a14a66ac050e01d9de78d54277633b8c546b171",
 "16da22fff4a5aec9c63b02534d4ce51b256a705a",
+"4729e8cb0c6f26a2e75bba46cd9aed281ec543cc",
 "4ae5a3fbeff8b56c08cb859d6660b01d17ee068b",
 "d21d27ec934436a5f059d0f8e49aede9884c3137"
 ],
 "app/packs/rooms/loft/light/light.json": [
+"535b13af10f67dc0a027506a1db70300d180d107",
 "793059afc898906828de5e02badaef787dba6315",
 "7ce0bc6568ad677a1ee1d912885426a037a856e4",
 "9d1496655c582f50044be3213cbdfc1012ec57d8",
@@ -949,26 +1052,31 @@
 ],
 "app/packs/rooms/loft/light/monitor.webp": [
 "102fa6a4f14834842e0912e6e17c16cefb263de8",
+"449c634d3ef9a2efbc194f7aecd6ae55730c6b6d",
 "7e2f4c232338aa0d183f3149752de2526bc6ae45",
 "abcf130d4c71d81ccdb13b37138865b60034d8d3",
 "dceaa8fd6116949481f893de15f40af0b71a025c"
 ],
 "app/packs/rooms/loft/light/morning.webp": [
 "0008809d249c8d93224501214774b0f5332861da",
+"3ed8d1fc99e5a781db0ddf1038c552a6b85ae468",
 "6168550fe8c69cc488cfb1eb5efee2941f9ea968",
 "64f29aafb1a147ecc37051f7cf0a85202d8a295b",
 "bee9300e0e81f6d99de5150b42c711fa8e077979"
 ],
 "app/packs/rooms/loft/light/morning_sun.webp": [
+"4808741a577b6b933e3ee02615e06c0246589cac",
 "6a48dd141c1a9bee9b911e7a971db1d4d31f0e05"
 ],
 "app/packs/rooms/loft/light/noon.webp": [
 "38a1af248f4bb224364f4c229220307dbf04e85f",
 "815999fdd7a97a8fad7105057443bd9c2d1d989f",
 "bc35c6c9483f1154d1b4970531f62fedac9e1b42",
+"c53f849ddcd5d56541cbe21a239ce75be1fb9be3",
 "ebc557f3b0afc32dc0e565874d6cb78a6ec84834"
 ],
 "app/packs/rooms/loft/light/noon_sun.webp": [
+"13c3145a915a013ff0730f2ab239516718597d78",
 "5f3274de21b1fda2231d03aef2c242851f18075a"
 ],
 "app/packs/rooms/loft/light/probes.bin": [
@@ -979,12 +1087,14 @@
 ],
 "app/packs/rooms/loft/light/sky.webp": [
 "227fc0e6753cca680d3d9c99eaf3613983488513",
+"43f6709fcd134c653d2b5b11ab5265cc906af41a",
 "700abac4a9ef960aeb559fe4d81e077d3c407c44",
 "881e1a287b74fb172ccb34e3e4eadf01bcc4c916",
 "ad26d30eb4a8430e09d0339f9a4175a9a7859f52"
 ],
 "app/packs/rooms/loft/light/soft.webp": [
 "34ef961cf7ab716524be307c01e71f557e04ba96",
+"351656a0b436e414dab1f84d1261d9d5f7461a8b",
 "5d3f86c7c250e1109104a311ed86ff736330e2c6",
 "768d18ac427d719e896b0725b587602b4dd6dce8",
 "a5609a352a14a639bd1cf063404452ed7f717737"
@@ -1002,15 +1112,20 @@
 "074f1c283cc1617ae436f0fde30170730b8a2301",
 "4331c26c299afc6a2c55af242997b19b050db599",
 "4dd14bcbe52b20b4902fca6dd982eafa82de589d",
+"5f5b0975dab76f7df87c71ba75ffb4c39f794144",
 "dfece338f161e269b7dcaa392d7df7f33bb3fe1f",
 "f9d7c787ef64404329add4d4b047e722cf0a30c5"
 ],
 "app/packs/rooms/loft/room.glb": [
 "02d05b4154ce9fe07801274c0595c3f6a79c9123",
 "45c188ef0230a141c38c23b435b5063fecc638f7",
+"b2e04e04a9836247a27709eb2d8646727a4a5051",
 "c85716544a5c8feb40ede8b8db4d785ee0a62593",
 "e952baafd1884828f21bd13790cb80b3d0e45cf8",
 "efb76f3600c4c2a180d66dd961516a6930e71535"
+],
+"app/packs/rooms/loft/stools.js": [
+"7c81a1eb1f721aadb998f101e92611b664d443c1"
 ],
 "app/packs/rooms/mint/pack.json": [
 "51320f2c32170b00f01b93f39bbfb11ae86b16c5"
@@ -1551,7 +1666,8 @@
 ],
 "assets/studio/kit/geo.py": [
 "50d96510d67fcfa1ec6ba25872938b6e3ca0e166",
-"ede5ade561378757adfc5ddf8f83d66b66efbc3a"
+"ede5ade561378757adfc5ddf8f83d66b66efbc3a",
+"fe862feb29968a44c91c7ce46b2fcca97d360b5b"
 ],
 "assets/studio/kit/knitwear.py": [
 "1bf93ea6ecb1318b53a7204de00f4f3725309d9f",
@@ -1583,6 +1699,7 @@
 "76219a721ce2ec0fad69242bae3d080e1acb10f7"
 ],
 "assets/studio/pack_furniture.py": [
+"19f43563bf20f136ad4e995eeaec5c383aa58542",
 "30866a4e81c61a6fe0adbbfeb46036fca87f6ecc",
 "95b9e7ba4c32b15a3043dfedf8bf0daefcb61668"
 ],
@@ -1594,12 +1711,14 @@
 ],
 "assets/studio/studio.py": [
 "77fd16f17b7babb5354f57b1fe45e94b2aef0ad2",
+"831a4e5364232795115261363f80ff033a0e99f3",
 "9813b632bb65f3c9a180a88002f3217fe7605469",
 "c9c7dedfb14a9f91200bc703af281d25543f1522",
 "ca036802013579c03d80080390370427726635a4",
 "fe5ad67f0587e1f2c9fb9e788f5b3cef98ad78f8"
 ],
 "docs/rooms.jpg": [
+"1ef187adfb143ee770d7d5a7af544499e8e6ae19",
 "7edbe7c206b8246a512596c6b8761fd02a47aee8"
 ],
 "kit/engine.js": [
@@ -1620,6 +1739,7 @@
 "82190be813f51ffae6a8e7b5fc97eb8b49922559",
 "8f8bdefbeadfd47fd06a757736f1a8bb767c20f6",
 "95dbddc20f3dafab75f4138518d33922975d7f5e",
+"9c63329e0721aa69ef3dbf5fba5beb9e6e5e6c15",
 "aaa8b859473276a63cfac85d23176fb43b76641e",
 "b3285ac3b94a9e02d3532d57251a5ea5614935d6",
 "b8e89e8a1917e8eb746bd95ea7e26c8e05fd5690",
@@ -1629,6 +1749,7 @@
 "eadfb38c69752c8c5cd50954cc8dc61d26b36a35"
 ],
 "kit/parts.json": [
+"6a94a13be6b6a8c7406db1ab14e899c0f844b75c",
 "7305032885e47ccadbe12d3f33944e1c0cb07924",
 "998da9187abd4bf3d12d142f75389c18b5586051"
 ],
@@ -1639,6 +1760,7 @@
 "7bb3f884ed9476602f8ad85ce12e09226d79c558",
 "88ed3ab57fb6d31eaf5a36f7c7b997ed98b988fd",
 "8afe6b30397d09243124acf724e6824c660eb643",
+"a53a9b9217c31cdc33ca5fdefadefac9f92493f4",
 "b0685419a59e383a9b191558a491ea7b85a8efe6",
 "f582352a88400bc479b20544de0c52bfef31b290"
 ],
@@ -1661,7 +1783,8 @@
 "scripts/check_behavior.mjs": [
 "15fe03ba99d9516facbd08807fcd2018d83e3470",
 "41a30d94af4a4deec9503a641504dbc5e8c3216a",
-"a495b4efa554191c3fb094e0931ecbe5b1ec5633"
+"a495b4efa554191c3fb094e0931ecbe5b1ec5633",
+"b874d601274656f74ab77b6de50d7c0462fd1bbb"
 ],
 "scripts/check_instance.mjs": [
 "3ad6733a7fc1e8c65b214f962ada42a3af8da2d5",
@@ -1678,12 +1801,14 @@
 ],
 "scripts/furnish.py": [
 "150d27f2a9837ba5e897af1872a394e355b63153",
-"946f4a01c26ac73d65dbef03642ea68d6641807a"
+"946f4a01c26ac73d65dbef03642ea68d6641807a",
+"e62a8b8fd68d27593b4adde7dd258d8141952be8"
 ],
 "scripts/half_textures.py": [
 "c739f3ec4219580690ae9c97bffe35b45cf6952f"
 ],
 "scripts/measure_reach.mjs": [
+"37202170da48636371e5e019aae4d8b50cd2d6a4",
 "3ca509a5df29ed05952926fab430d129f63cae39",
 "4f7d323a3f63a1b93702bdbe3ac83ee1afd21c1d"
 ],
@@ -1692,10 +1817,12 @@
 ],
 "scripts/packs.mjs": [
 "1b3dac6197d6fbccd6ab55d6c31fba571ab6adc1",
+"44f5e0203fbd7e0f1f9ab655ee126d1e8be26faa",
 "47f6f9fef1e17c9cf6aea29f606895e1a3446e21",
 "e07831c02bd64d6cd4932bd47c80b297e8f92f87"
 ],
 "scripts/packs.py": [
+"5d727ff74d70fd4c90760ce63211bbd67c446a32",
 "882fe8a4536fdaa89a762afa2bf7fe63bc182b87",
 "a4e16b40abf3b9d572d31c930948010391011084",
 "b41fad094068544c892d046b7e09ddac838d76dc",
@@ -1708,6 +1835,7 @@
 ],
 "scripts/pick_room.py": [
 "6424cfb33502feec8aae885a7d5bf939186f4817",
+"87171e561e143a291b09c53d899e1e3f6380a4df",
 "baf598d4f3eea235e794fb260247d562dff123a8"
 ],
 "scripts/prune_pack.py": [
@@ -1722,6 +1850,7 @@
 "b43f840646b603d884bba2acf10d0f651ed1261d",
 "c528632bf7ce29d854e4462128767994712d28af",
 "dda545b07236392c6d2cab3a177c0b38f8d50f38",
+"e69e405a170b359dc848261e50dc06b741656a40",
 "e7ddc351cbfdbb8516d69cb6b442e8569e78cf85"
 ],
 "scripts/sample_photos.sh": [
@@ -1746,13 +1875,15 @@
 "1e39212ecfc2762c21d9463e92752ac3755622e5",
 "36021d4e3de3f0c8ee42499f67516055239e73f4",
 "a2039c4d9cc66115588660f515e9a22fa7fb1e3c",
-"c83b771514413cf12221295618764b35989bd96b"
+"c83b771514413cf12221295618764b35989bd96b",
+"c9ed7f2c6137076d088625219d81a07761964837"
 ],
 "scripts/three_in_node.mjs": [
 "003ae392b2a59cbd4eaf677e4541fb2b92204615"
 ],
 "scripts/update_room.mjs": [
 "6fb96d031eba260b4098355b0fa5c8b91568c6df",
+"776eb7e62d6510be61f83c6f7d37a6e0d02ae950",
 "a2ef16f85ea619931940a2bf3a4e7b83ed36aea1",
 "ce219e8fe1441b004859d3ae3273665a7a429c0e"
 ],
@@ -1765,6 +1896,7 @@
 ],
 "tests/behavior_pack.mjs": [
 "1e6d9ad589df2d838ee5d99b2c0e7d44fa4e15d2",
+"ab59ffe4947ab343d7fe86b040ca1af312b2ec8a",
 "c5f09c35cdb19f9a6390c795109021ec7a9836e2"
 ],
 "tests/browser.mjs": [
@@ -1776,6 +1908,7 @@
 "699f47b4202c0af2754681edb7c17734db928d8b",
 "7bcb8550278c15524dac9d1c49977cab99431972",
 "a40bbd300d95a0f2fb8471107a33e78e74c7a3a7",
+"a8590731ca9fd4d04b0ae2c3f017d569ea38aa0e",
 "f63e4f99d1116abeb36fdffc443879f30cfee16f"
 ],
 "tests/export_space.mjs": [

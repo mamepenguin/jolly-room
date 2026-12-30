@@ -23,10 +23,10 @@ const pack = path.basename(path.dirname(read(path.join(APP, 'instances', `${inst
 // a pack that stands by itself is tried as it is and through one that extends it, as every new character has it
 const ALONE = !read(path.join(APP, 'packs/behaviors', pack, 'pack.json')).extends;
 
-/** The tool and the packs' JSON, alone in a folder. */
+/** The tool and the packs' JSON, with a room's own shapes, alone in a folder. */
 function copy(name, { memory = true, heir = false } = {}) {
   const dir = path.join(root, name);
-  for (const part of ['instances', 'packs']) fs.cpSync(path.join(APP, part), path.join(dir, 'app', part), { recursive: true, filter: (f) => fs.statSync(f).isDirectory() || f.endsWith('.json') });
+  for (const part of ['instances', 'packs']) fs.cpSync(path.join(APP, part), path.join(dir, 'app', part), { recursive: true, filter: (f) => fs.statSync(f).isDirectory() || /\.(json|js)$/.test(f) });
   fs.mkdirSync(path.join(dir, 'scripts')); for (const f of ['behavior_pack.py', 'packs.py']) fs.copyFileSync(path.join(TOOLS, f), path.join(dir, 'scripts', f));
   const file = path.join(dir, 'app/instances', `${instance}.json`), { packs, ...rest } = read(file);
   if (!memory) delete packs.memory;
